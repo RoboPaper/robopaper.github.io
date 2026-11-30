@@ -1,0 +1,19 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const baseURL = process.env.ROBOPAPER_BASE_URL ?? 'http://127.0.0.1:4173';
+export default defineConfig({
+  testDir: './tests',
+  testMatch: process.env.ROBOPAPER_LIVE ? '**/live.spec.ts' : '**/ui.spec.ts',
+  timeout: process.env.ROBOPAPER_LIVE ? 300_000 : 35_000,
+  fullyParallel: false,
+  workers: process.env.ROBOPAPER_LIVE ? 1 : 2,
+  use: { baseURL, deviceScaleFactor: 1, viewport: { width: 1440, height: 1000 } },
+  projects: [
+    { name: 'chromium', use: devices['Desktop Chrome'] },
+    ...(!process.env.ROBOPAPER_LIVE ? [{ name: 'webkit', use: devices['Desktop Safari'] }] : []),
+  ],
+  webServer: process.env.ROBOPAPER_BASE_URL ? undefined : {
+    command: 'pnpm preview --port 4173 --strictPort',
+    url: baseURL, reuseExistingServer: !process.env.CI,
+  },
+});
