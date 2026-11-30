@@ -80,14 +80,20 @@ export default function PdfReader({ load, name, size, initial = baseProgress, on
     const events = new EventBus();
     const link = new PDFLinkService({ eventBus: events, externalLinkTarget: 2, externalLinkRel: 'noopener noreferrer nofollow' });
     const finder = new PDFFindController({ eventBus: events, linkService: link });
-    const viewer = new PDFViewer({ container: node, viewer: pdfNode, eventBus: events, linkService: link, findController: finder,
-      imageResourcesPath: '/pdf/images/', annotationMode: 1, maxCanvasPixels: 16_777_216, enableAutoLinking: false });
+    const viewerOptions = { container: node, viewer: pdfNode, eventBus: events, linkService: link, findController: finder,
+      imageResourcesPath: '/pdf/images/', annotationMode: 1, maxCanvasPixels: 16_777_216, enableAutoLinking: false, abortSignal: abort.signal };
+    const viewer = new PDFViewer(viewerOptions);
     link.setViewer(viewer);
     api.current = viewer;
     links.current = link;
     bus.current = events;
     let task: ReturnType<typeof loadPDF> | null = null;
     let ready = false;
+    const fitObserver = new ResizeObserver(() => {
+      const zoom = viewer.currentScaleValue;
+      if (ready && (zoom === 'page-width' || zoom === 'page-fit')) viewer.currentScaleValue = zoom;
+    });
+    fitObserver.observe(node);
     const setReadProgress = () => {
       if (!ready || abort.signal.aborted) return;
       const zoom = viewer.currentScaleValue;
@@ -147,6 +153,7 @@ export default function PdfReader({ load, name, size, initial = baseProgress, on
       }
     })();
     return () => {
+      fitObserver.disconnect();
       abort.abort();
       if (ready && bytes.current) viewer.cleanup();
       viewer.setDocument(null);

@@ -28,7 +28,18 @@ test('sorts, filters and opens papers through table, folders and keyboard search
 test('renders selectable PDF pages, navigates and changes canvas colors', async ({ page }) => {
   await page.goto('/#/reader/demo-1');
   await expect(page.locator('.canvasWrapper canvas').first()).toBeVisible();
-  await expect(page.locator('.textLayer').getByText('Abstract', { exact: true })).toBeVisible();
+  const abstract = page.locator('.textLayer').getByText('Abstract', { exact: true });
+  await expect(abstract).toBeVisible();
+  expect(await abstract.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = document.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const text = selection.toString();
+    selection.removeAllRanges();
+    return text;
+  })).toBe('Abstract');
   await page.getByRole('button', {name:'Next PDF page'}).click();
   await expect(page.getByLabel('PDF page number')).toHaveValue('2');
   await page.getByRole('button', {name:'Outline', exact:true}).click();
@@ -61,6 +72,11 @@ test('renders selectable PDF pages, navigates and changes canvas colors', async 
   const saved = page.waitForEvent('download');
   await page.getByRole('button', {name:'Download PDF', exact:true}).first().click();
   expect((await saved).suggestedFilename()).toMatch(/\.pdf$/);
+  await page.setViewportSize({ width: 410, height: 800 });
+  await expect(page.getByRole('complementary', {name:'Library explorer'})).toHaveCount(0);
+  await expect(page.getByRole('complementary', {name:'Paper inspector'})).toHaveCount(0);
+  await page.getByRole('button', {name:'Toggle library explorer'}).click();
+  await expect(page.getByRole('complementary', {name:'Library explorer'})).toBeVisible();
 });
 
 test('captures light and dark overview, reader and settings states', async ({ page, browserName }) => {
@@ -81,4 +97,18 @@ test('captures light and dark overview, reader and settings states', async ({ pa
     await expect(page.getByRole('heading', {name:'GitHub connection'})).toBeVisible();
     await page.screenshot({path: resolve(output, `settings-${theme}.png`), fullPage: true});
   }
+});
+
+test('applies and remembers manual and system theme settings', async ({ page }) => {
+  await page.emulateMedia({colorScheme:'light'});
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'dark', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'light', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: 'system', exact: true }).click();
+  await page.emulateMedia({colorScheme:'dark'});
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });

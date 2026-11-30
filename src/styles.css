@@ -136,8 +136,11 @@ kbd { font: inherit; font-size: .77rem; line-height: 1.4; white-space: nowrap; b
 .side-row.selected, .category-line.selected { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
 .side-row.selected svg { color: var(--accent); }
 .side-row.selected small, .category-line.selected small { color: var(--accent); }
-.category-line { min-height: 33px; border-radius: 7px; }
+.category-line { position: relative; min-height: 33px; border-radius: 7px; }
 .category-button { flex: 1; gap: 7px; text-align: left; line-height: 1.2; min-height: 32px; padding-right: 9px; color: var(--secondary); }
+.category-actions { position: absolute; right: 4px; width: 24px; height: 24px; display: inline-grid; place-items: center; border-radius: 5px; color: var(--secondary); background: var(--side); opacity: 0; }
+.category-line:hover .category-actions, .category-line:focus-within .category-actions, .category-actions[aria-expanded=true] { opacity: 1; }
+.category-actions:hover { background: var(--surface); }
 .tree-toggle { flex: 0 0 22px; height: 30px; display: grid; place-items: center; color: var(--muted); }
 .tree-toggle:disabled { visibility: hidden; }
 .tree-indent { margin-left: 9px; padding-left: 5px; border-left: 1px solid var(--line-strong); }

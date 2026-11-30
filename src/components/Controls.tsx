@@ -30,7 +30,7 @@ export function TagPill({ tag, onClick }: { tag: Tag; onClick?: () => void }) {
 export function SearchButton({ label = 'Search papers' }: { label?: string }) {
   const w = useWorkspace();
   return <button className="search-button" onClick={() => w.setDialog({ type: 'search' })}>
-    <Search size={16} /><span>{label}</span><kbd>⌘ K</kbd>
+    <Search size={16} /><span>{label}</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
   </button>;
 }
 export function ErrorText({ error }: { error: string }) {

@@ -9,7 +9,7 @@
 
 ## Add and organize papers
 
-Choose **Add paper → Upload PDF**, select or drop a file up to 25 MiB, confirm the embedded metadata, and add a title if the PDF has none. Use **Preview** to inspect the local PDF and **Save paper** to commit it. One paper can belong to multiple categories. Fill **New tags** to create and assign tags in the same commit.
+Choose **Add paper → Upload PDF**, select or drop a file up to 25 MiB, confirm the embedded metadata, and add a title if the PDF has none. Use **Preview** to inspect the local PDF and **Save paper** to commit it. One paper can belong to multiple categories. Fill **New root category** or **New tags** to create and assign them in the same commit.
 
 Choose **Add paper → Import arXiv** and enter an abstract URL, PDF URL, identifier or versioned identifier. Select **Fetch metadata**, edit the resolved fields, then **Confirm import**. GitHub Actions downloads the confirmed version and commits the PDF and indexes. For a newer version of an existing paper, RoboPaper keeps its identifier, rating, reading status, notes, reading position and assigned categories/tags.
 

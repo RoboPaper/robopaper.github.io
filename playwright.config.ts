@@ -7,9 +7,9 @@ export default defineConfig({
   timeout: process.env.ROBOPAPER_LIVE ? 300_000 : 35_000,
   fullyParallel: false,
   workers: process.env.ROBOPAPER_LIVE ? 1 : 2,
-  use: { baseURL, deviceScaleFactor: 1, viewport: { width: 1440, height: 1000 } },
+  use: { baseURL, actionTimeout: 30_000, deviceScaleFactor: 1, viewport: { width: 1440, height: 1000 } },
   projects: [
-    { name: 'chromium', use: devices['Desktop Chrome'] },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], channel: process.env.ROBOPAPER_CHROME ? 'chrome' : undefined } },
     ...(!process.env.ROBOPAPER_LIVE ? [{ name: 'webkit', use: devices['Desktop Safari'] }] : []),
   ],
   webServer: process.env.ROBOPAPER_BASE_URL ? undefined : {

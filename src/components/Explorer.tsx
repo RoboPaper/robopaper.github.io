@@ -1,4 +1,4 @@
-import { Archive, BookOpen, ChevronDown, ChevronRight, FileText, Folder, FolderPlus, History, Inbox, Plus, Settings2, Star } from 'lucide-react';
+import { Archive, BookOpen, ChevronDown, ChevronRight, FileText, Folder, FolderPlus, History, Inbox, MoreHorizontal, Plus, Settings2, Star } from 'lucide-react';
 import { useState } from 'react';
 import { usePref } from '../app/preferences';
 import { useWorkspace } from '../app/workspace';
@@ -81,6 +81,7 @@ export function Explorer({ selected, reader = false }: { selected?: string; read
         }}>
           <Folder size={16} className={`hue ${categoryHue(cat)}`} /><span>{cat.name}</span><small>{count}</small>
         </button>
+        {w.client && <button className="category-actions" aria-label={`Manage ${cat.name}`} aria-expanded={menu === cat.id} onClick={() => setMenu(menu === cat.id ? null : cat.id)}><MoreHorizontal size={15} /></button>}
       </div>
       {menu === cat.id && <div className="tree-menu">
         <button onClick={() => { w.setDialog({ type: 'category', category: cat.id }); setMenu(null); }}>Edit category</button>

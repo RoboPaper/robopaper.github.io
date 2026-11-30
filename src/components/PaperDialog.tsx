@@ -3,9 +3,8 @@ import { lazy, Suspense, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { messages, paperPatch, useWorkspace } from '../app/workspace';
 import { digest } from '../services/github';
-import { blankEditable, editableSchema, now, parseArxiv, statuses, tagSchema } from '../services/model';
+import { blankEditable, categorySchema, editableSchema, now, parseArxiv, statuses, tagSchema } from '../services/model';
 import type { Editable, Paper, Tag } from '../services/model';
-import { inspectPDF } from '../services/pdfEngine';
 import { ErrorText, Modal, Rating, statusLabel } from './Controls';
 
 const PdfReader = lazy(() => import('./PdfReader'));
@@ -23,9 +22,11 @@ export function PaperDialog({ paper, close }: { paper?: Paper; close: () => void
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   const [preview, setPreview] = useState(false);
   const [newTags, setNewTags] = useState('');
+  const [newCategory, setNewCategory] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const operationId = useRef(crypto.randomUUID());
+  const categoryId = useRef(crypto.randomUUID());
   const fileInput = useRef<HTMLInputElement>(null);
   const active = useRef(false);
   const set = <K extends keyof Editable>(key: K, value: Editable[K]) => setValues(previous => ({ ...previous, [key]: value }));
@@ -36,6 +37,7 @@ export function PaperDialog({ paper, close }: { paper?: Paper; close: () => void
     setError('');
     setBusy('Inspecting PDF…');
     try {
+      const { inspectPDF } = await import('../services/pdfEngine');
       const result = await inspectPDF(file);
       const hash = await digest(result.data);
       if (w.library.papers.some(p => p.id !== paper?.id && p.pdf.sha256 === hash)) throw new Error('This PDF already exists in the library.');
@@ -112,7 +114,17 @@ export function PaperDialog({ paper, close }: { paper?: Paper; close: () => void
             if (!existing) library.tags.push(tag);
             if (!nextTags.includes(tag.id)) nextTags.push(tag.id);
           }
-          const final = { ...editable, tag_ids: nextTags };
+          const nextCategories = [...editable.category_ids];
+          if (newCategory.trim()) {
+            const name = newCategory.trim();
+            const roots = library.categories.filter(c => c.parent_id === null);
+            const existing = roots.find(c => c.name.toLowerCase() === name.toLowerCase());
+            const category = existing ?? categorySchema.parse({ id: categoryId.current, name, parent_id: null,
+              order: Math.max(-1, ...roots.map(c => c.order)) + 1 });
+            if (!existing) library.categories.push(category);
+            if (!nextCategories.includes(category.id)) nextCategories.push(category.id);
+          }
+          const final = { ...editable, category_ids: nextCategories, tag_ids: nextTags };
           const patch = paper ? Object.fromEntries(Object.entries(final).filter(([key, value]) =>
             JSON.stringify(value) !== JSON.stringify(paper[key as keyof Editable]))) as Partial<Paper> : {};
           const files: { path: string; data: Uint8Array | null }[] = [];
@@ -169,7 +181,8 @@ export function PaperDialog({ paper, close }: { paper?: Paper; close: () => void
             {w.library.categories.map(c => <option key={c.id} value={c.id}>{c.parent_id ? '↳ ' : ''}{c.name}</option>)}</select></label>
           <label>Tags<select multiple size={4} disabled={Boolean(arxivUpdate)} value={values.tag_ids} onChange={e => set('tag_ids', Array.from(e.target.selectedOptions, o => o.value))}>
             {w.library.tags.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-          {!arxivUpdate && <label className="full">New tags · comma-separated<input value={newTags} onChange={e => setNewTags(e.target.value)} placeholder="e.g. Tactile, Benchmark" /></label>}
+          {mode === 'upload' && <label>New root category<input value={newCategory} onChange={e => setNewCategory(e.target.value)} placeholder="Optional" maxLength={120} /></label>}
+          {!arxivUpdate && <label className={mode === 'arxiv' ? 'full' : undefined}>New tags · comma-separated<input value={newTags} onChange={e => setNewTags(e.target.value)} placeholder="e.g. Tactile, Benchmark" /></label>}
         </div>}
       </fieldset>
       <ErrorText error={error} />
