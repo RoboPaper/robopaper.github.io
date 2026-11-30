@@ -22,7 +22,7 @@ function CurrentPDF({ paper, tools }: { paper: Paper; tools: React.ReactNode }) 
   const branch = useRef(w.client);
   const latest = useRef<Paper>(paper);
   latest.current = paper;
-  const progressKey = (w.client?.repository ?? 'demo') + '/' + (w.client?.target.branch ?? '') + '/' + paper.pdf.sha256 + '/' + paper.id;
+  const progressKey = (w.client?.repository ?? 'local') + '/' + (w.client?.target.branch ?? '') + '/' + paper.pdf.sha256 + '/' + paper.id;
   const initial = useRef(sessionProgress.get(progressKey) ?? paper.reading_progress);
   const lastReported = useRef<Progress | undefined>(undefined);
   const [sync, setSync] = useState<'saved' | 'local' | 'syncing' | 'error'>(() => sessionProgress.has(progressKey) ? 'local' : 'saved');
