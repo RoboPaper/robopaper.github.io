@@ -27,7 +27,7 @@ export function ApplicationShell({ page, id, children }: { page: WorkspacePage; 
           {w.activity && <span role="status" className="flex min-w-0 max-w-24 items-center gap-1.5 truncate text-xs text-muted-foreground sm:max-w-none sm:gap-2 sm:text-sm">
             <span className="size-2 animate-pulse rounded-full bg-primary" />{w.activity}
           </span>}
-          {w.restoring ? <Badge variant="secondary" className="max-[374px]:hidden">Connecting…</Badge> : w.isDemo && <Badge variant="secondary" className="max-[374px]:hidden">Demo</Badge>}
+          {w.restoring && <Badge variant="secondary" className="max-[374px]:hidden">Connecting…</Badge>}
           <ThemeSwitch />
           <Button variant="ghost" size="icon" className="rounded-full" asChild>
             <a href="#/settings" aria-label={w.client ? 'GitHub connected' : 'Connect GitHub'} title={w.client ? 'GitHub connected' : 'Connect GitHub'}><GitFork /></a>

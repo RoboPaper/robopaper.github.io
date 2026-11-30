@@ -2,13 +2,33 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { demoLibrary } from '../src/services/demo';
+import { fixtureLibrary } from './fixtures/library';
+import { connectedPage, mockGitHub } from './mock-github';
 
 const pdf = (page: Page) => page.locator('embedpdf-viewer');
 const raster = (page: Page) => pdf(page).locator('div[style*="--epdf-page-background"] img[draggable="false"][alt=""][src]').first();
 const nav = (page: Page, name: string) => pdf(page).getByRole('button', { name, exact: true });
 // A cold Pages load must first download and start the PDFium WASM module.
 const firstRasterTimeout = 30_000;
+
+test.beforeEach(async ({ page }) => { await connectedPage(page); });
+
+test('starts empty without a connection and never shows a sample library', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await page.goto(process.env.ROBOPAPER_BASE_URL ?? 'http://127.0.0.1:4173/');
+    await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
+    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
+    await expect(page.getByRole('table')).toContainText('Your library is empty.');
+    const sidebar = page.getByRole('complementary', {name:'Library explorer'});
+    await expect(page.locator('[data-slot=sidebar]')).toContainText('GitHub disconnected');
+    await expect(sidebar.getByText('No categories yet.')).toBeVisible();
+    await expect(sidebar.getByText('No tags yet.')).toBeVisible();
+    await expect(sidebar.getByRole('button', {name:/^Important/})).toHaveCount(0);
+    await expect(page.getByRole('banner').getByText('Demo', {exact:true})).toHaveCount(0);
+  } finally { await context.close(); }
+});
 
 test('sorts, filters and opens papers through table, folders and keyboard search', async ({ page }) => {
   await page.goto('/');
@@ -63,6 +83,35 @@ test('filters by tags and opens papers from the single sidebar in overview and r
   await expect(page).toHaveURL(/#\/reader\/demo-3$/);
   await page.getByRole('link', {name:'RoboPaper home'}).click();
   await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
+});
+
+
+test('expands nested categories and shows every paper under a category in overview', async ({ page }) => {
+  const nested = structuredClone(fixtureLibrary);
+  nested.categories = [
+    ...nested.categories,
+    {id:'world-sub', name:'World Submodels', parent_id:'world', order:0},
+    {id:'world-deep', name:'Deep World Models', parent_id:'world-sub', order:0},
+  ];
+  nested.papers = nested.papers.map(paper => paper.id === 'demo-3'
+    ? {...paper, category_ids:['world-deep']}
+    : paper.id === 'demo-4' ? {...paper, category_ids:['world-sub']} : paper);
+  await mockGitHub(page, nested);
+  await page.goto('/#/reader/demo-3');
+  await expect(page.getByRole('heading', {name:'Learning Interactive World Models from Robot Play'})).toBeVisible();
+  const tree = page.getByRole('tree', {name:'Paper categories'});
+  await tree.getByText('World Models', {exact:true}).click();
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(2);
+  await tree.getByText('World Submodels', {exact:true}).click();
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(2);
+  await tree.getByText('Deep World Models', {exact:true}).click();
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
+  await tree.getByText('World Models', {exact:true}).click();
+  await tree.getByRole('button', {name:'Collapse World Models', exact:true}).click();
+  await expect(tree.getByText('World Submodels', {exact:true})).toHaveCount(0);
+  await tree.getByRole('button', {name:'Expand World Models', exact:true}).click();
+  await expect(tree.getByText('World Submodels', {exact:true})).toBeVisible();
 });
 
 test('reads PDFium pages, navigates and preserves the viewer across layout changes', async ({ page }) => {
@@ -195,41 +244,16 @@ test('copies text selected on an EmbedPDF page', async ({ page, context, browser
   await page.mouse.up();
   await expect(pdf(page).getByRole('toolbar', {name:'Text selection actions'})).toBeVisible();
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+c' : 'Control+c');
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('ROBOPAPER EXAMPLE LIBRARY');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('ROBOPAPER TEST FIXTURE');
 });
 
-const cors = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET, POST, PATCH, PUT, OPTIONS',
-  'access-control-allow-headers': 'Authorization, Accept, Content-Type',
-  'access-control-max-age': '600',
-};
-const connectedLibrary = { ...demoLibrary, papers: demoLibrary.papers.slice(0, 1) };
-
-async function mockGitHub(page: Page) {
-  await page.route('https://api.github.com/**', async route => {
-    const request = route.request();
-    if (request.method() === 'OPTIONS') return route.fulfill({status: 204, headers: cors});
-    const path = new URL(request.url()).pathname;
-    const json = (value: unknown) => route.fulfill({
-      status: 200,
-      headers: {...cors, 'content-type': 'application/json'},
-      body: JSON.stringify(value),
-    });
-    if (path === '/user') return json({login: 'tester'});
-    if (path === '/repos/RoboPaper/paper-library') return json({private: true});
-    if (path === '/repos/RoboPaper/paper-library/git/ref/heads/main') return json({object: {sha: 'a'.repeat(40)}});
-    if (path === '/repos/RoboPaper/paper-library/contents/data/papers.json') return json({schema_version: 1, papers: connectedLibrary.papers});
-    if (path === '/repos/RoboPaper/paper-library/contents/data/categories.json') return json({schema_version: 1, categories: connectedLibrary.categories});
-    if (path === '/repos/RoboPaper/paper-library/contents/data/tags.json') return json({schema_version: 1, tags: connectedLibrary.tags});
-    return route.fulfill({status: 404, headers: {...cors, 'content-type': 'application/json'}, body: JSON.stringify({message: 'not mocked'})});
-  });
-}
-
 test('remembers a GitHub connection across reloads and forgets it on disconnect', async ({ page }) => {
-  await mockGitHub(page);
+  await mockGitHub(page, {...fixtureLibrary, papers: fixtureLibrary.papers.slice(0, 1)});
   await page.goto('/#/settings');
   await expect(page.getByRole('heading', {name: 'GitHub connection'})).toBeVisible();
+  await expect(page.getByText('Connected', {exact: true})).toBeVisible();
+  await page.getByRole('button', {name: 'Disconnect'}).click();
+  await expect(page.getByText('Disconnected from GitHub')).toBeVisible();
   await page.getByLabel('Personal access token').fill('not-a-real-token');
   await page.getByRole('checkbox', {name: /Remember this device/}).check();
   await page.getByRole('button', {name: 'Connect', exact: true}).click();
@@ -255,13 +279,14 @@ test('remembers a GitHub connection across reloads and forgets it on disconnect'
   expect(await page.evaluate(() => sessionStorage.getItem('rp:github-connection'))).toBeNull();
 });
 
-test('uses the native shell and combines facets without making demo write requests', async ({ page }) => {
+test('uses the native shell and combines facets without making write requests', async ({ page }) => {
   const outbound: string[] = [];
-  page.on('request', request => { if (request.url().startsWith('https://api.github.com/')) outbound.push(request.method()); });
+  page.on('request', request => { if (request.url().startsWith('https://api.github.com/') && !['GET','OPTIONS'].includes(request.method())) outbound.push(request.method()); });
   await page.goto('/');
   const main = page.getByRole('main');
   await expect(main.getByRole('heading',{name:'Papers'})).toBeVisible();
   await expect(page.locator('[data-slot=sidebar]')).not.toContainText('RoboPaper/paper-library');
+  await expect(page.locator('[data-slot=sidebar]').getByRole('button', {name:/^Important/})).toHaveCount(0);
   await expect(page.getByRole('banner').getByRole('status')).toHaveCount(0);
   await expect(main.getByRole('button',{name:'Add paper',exact:true})).toHaveCount(1);
   const toggle = page.getByRole('banner').getByRole('button',{name:'Toggle Sidebar'});
@@ -281,16 +306,16 @@ test('uses the native shell and combines facets without making demo write reques
   await main.getByRole('button',{name:'Reset',exact:true}).click();
   await expect(main.getByRole('table').locator('tbody tr')).toHaveCount(8);
   await main.getByRole('button',{name:'Open paper actions'}).first().click();
-  await expect(page.getByRole('menuitem',{name:'Move to category'})).toBeDisabled();
+  await expect(page.getByRole('menuitem',{name:'Move to category'})).toBeEnabled();
   await expect(page.getByRole('menuitem',{name:'Copy BibTeX'})).toBeVisible();
   await page.keyboard.press('Escape');
   await main.getByRole('button',{name:'Add paper',exact:true}).click();
   const add = page.getByRole('dialog',{name:'Add paper'});
   await expect(add.getByRole('tab',{name:'Upload PDF'})).toHaveAttribute('aria-selected','true');
-  await expect(add.getByRole('link',{name:'Connect GitHub to save'})).toBeVisible();
+  await expect(add.getByRole('link',{name:'Connect GitHub to save'})).toHaveCount(0);
   await add.getByRole('tab',{name:'Import arXiv'}).click();
   await add.getByLabel('arXiv URL or identifier').fill('2212.06817v1');
-  await expect(add.getByRole('button',{name:'Fetch metadata'})).toBeDisabled();
+  await expect(add.getByRole('button',{name:'Fetch metadata'})).toBeEnabled();
   await page.keyboard.press('Escape');
   expect(outbound).toEqual([]);
 });

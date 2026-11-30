@@ -78,7 +78,7 @@ function CurrentPDF({ paper, tools }: { paper: Paper; tools: React.ReactNode }) 
   }, [sync]);
 
   return <div className="reader-center"><Suspense fallback={<div className="pdf-overlay">Starting PDF reader…</div>}>
-    <PdfReader name={(paper.short_title || paper.title) + '.pdf'} size={w.isDemo ? undefined : paper.pdf.size_bytes}
+    <PdfReader name={(paper.short_title || paper.title) + '.pdf'} size={paper.pdf.size_bytes}
       initial={initial.current} onProgress={onProgress} load={(signal, progress) => w.pdf(paper, signal, progress)} toolbar={tools} />
     {w.client && <div className="flex min-h-7 items-center justify-between gap-2 border-t bg-background px-3 text-xs text-muted-foreground"><span>{sync === 'saved' ? 'Reading position synced' : sync === 'syncing' ? 'Syncing reading position…' : sync === 'error' ? 'Reading position not synced' : 'Reading position saved in this session'}</span>
       {(sync === 'local' || sync === 'error') && <Button variant="ghost" size="sm" className="h-6" onClick={() => void flush.current?.()}>Sync now</Button>}</div>}

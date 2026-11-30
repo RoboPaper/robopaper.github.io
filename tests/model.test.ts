@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { base64, digest } from '../src/services/github';
-import { demoLibrary, makePdf } from '../src/services/demo';
+import { fixtureLibrary, makePdf } from './fixtures/library';
 import { bibtex, parseArxiv, pdfPathFor, uniquePdfPath, validateLibrary } from '../src/services/model';
 import { paperPatch } from '../src/app/workspace';
 
@@ -14,17 +14,17 @@ describe('Versioned library data', () => {
     expect(() => parseArxiv('2307.15818v0')).toThrow();
   });
   it('builds readable category/title PDF paths and avoids collisions', () => {
-    const category = demoLibrary.categories[0];
-    const path = pdfPathFor({ title: 'A/B: "Touch" 论文', category_ids: [category.id] }, demoLibrary.categories);
+    const category = fixtureLibrary.categories[0];
+    const path = pdfPathFor({ title: 'A/B: "Touch" 论文', category_ids: [category.id] }, fixtureLibrary.categories);
     expect(path).toBe(`pdfs/${category.name}/A-B-Touch-论文.pdf`);
     expect(uniquePdfPath(path, new Set([path.toLowerCase()]))).toBe(path.replace(/\.pdf$/, '-2.pdf'));
     expect(pdfPathFor({ title: '..', category_ids: [] }, [])).toBe('pdfs/Uncategorized/paper.pdf');
-    const unicode = structuredClone(demoLibrary);
+    const unicode = structuredClone(fixtureLibrary);
     unicode.papers[0].pdf.path = 'pdfs/视觉/论文.pdf';
     expect(validateLibrary(unicode)).toBe(unicode);
   });
   it('validates references and enforces a forest of categories', () => {
-    const fresh = structuredClone(demoLibrary);
+    const fresh = structuredClone(fixtureLibrary);
     expect(validateLibrary(fresh)).toBe(fresh);
     fresh.categories[0].parent_id = fresh.categories[1].id;
     fresh.categories[1].parent_id = fresh.categories[0].id;
@@ -34,12 +34,12 @@ describe('Versioned library data', () => {
     expect(() => validateLibrary(fresh)).toThrow(/reference/);
   });
   it('rejects a second record for the same attachment', () => {
-    const fresh = structuredClone(demoLibrary);
+    const fresh = structuredClone(fixtureLibrary);
     fresh.papers[1].pdf.sha256 = fresh.papers[0].pdf.sha256;
     expect(() => validateLibrary(fresh)).toThrow(/already exists/);
   });
   it('applies narrow changes to current data and rejects stale field edits', () => {
-    const fresh = structuredClone(demoLibrary);
+    const fresh = structuredClone(fixtureLibrary);
     const initial = structuredClone(fresh.papers[0]);
     fresh.papers[0].title = 'Remote title';
     paperPatch(fresh, initial.id, { importance: 2 }, initial);
@@ -48,7 +48,7 @@ describe('Versioned library data', () => {
     expect(() => paperPatch(fresh, initial.id, { title: 'Local title' }, initial)).toThrow(/another device/);
   });
   it('preserves Unicode citations and escapes BibTeX punctuation', () => {
-    expect(bibtex({ ...demoLibrary.papers[0], title: '触觉 & {机器人}' })).toContain('触觉 \\& \\{机器人\\}');
+    expect(bibtex({ ...fixtureLibrary.papers[0], title: '触觉 & {机器人}' })).toContain('触觉 \\& \\{机器人\\}');
   });
   it('hashes and base64-encodes a multi-megabyte PDF byte-for-byte', async () => {
     const bytes = makePdf('Test', 1, 2 * 1024 * 1024);
@@ -60,7 +60,7 @@ describe('Versioned library data', () => {
 
 it('ranks titles and resolves versioned arXiv and DOI queries exactly', async () => {
   const { paperSearch } = await import('../src/services/search');
-  const library = structuredClone(demoLibrary);
+  const library = structuredClone(fixtureLibrary);
   const primary = library.papers[0];
   primary.short_title = 'Precision Policy';
   primary.arxiv_id = '2307.15818';

@@ -95,7 +95,6 @@ function Connection() {
 }
 
 function Appearance() {
-  const w = useWorkspace();
   const {theme,setTheme} = useTheme();
   const layout = useLayout();
   return <ContentSection title="Appearance" description="Customize the workspace theme and sidebar.">
@@ -111,7 +110,6 @@ function Appearance() {
         options={['inset','sidebar','floating'].map(value => ({value,label:value}))} onChange={value => layout.setVariant(value as typeof layout.variant)} /></Label>
       <Label className="grid gap-2">Sidebar collapse<Choice label="Sidebar collapse" value={layout.collapsible}
         options={[{value:'icon',label:'Icon rail'},{value:'offcanvas',label:'Hide completely'}]} onChange={value => layout.setCollapsible(value as typeof layout.collapsible)} /></Label>
-      <Label><Checkbox checked={w.demo} onCheckedChange={checked => w.setDemo(checked === true)} /> Show the read-only example library when disconnected</Label>
     </div>
   </ContentSection>;
 }
@@ -147,7 +145,7 @@ function Exports() {
   const w = useWorkspace();
   return <ContentSection title="Import & export" description="Add papers or export library metadata and citations.">
     <div className="flex flex-wrap gap-2">
-      <Button onClick={() => w.add('arxiv')} disabled={!w.client && !w.isDemo}>Import arXiv</Button>
+      <Button onClick={() => w.add('arxiv')} disabled={!w.client}>Import arXiv</Button>
       <Button variant="outline" disabled={!w.client} onClick={() => download(new Blob([JSON.stringify({schema_version:1,...w.library},null,2)],{type:'application/json'}),'robopaper-library.json')}>Export JSON</Button>
       <Button variant="outline" disabled={!w.client} onClick={() => download(new Blob([w.library.papers.map(bibtex).join('\n\n')],{type:'text/plain'}),'robopaper.bib')}>Export BibTeX</Button>
     </div>

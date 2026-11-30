@@ -67,7 +67,7 @@ export function AppSidebar({ page, selected, embedded = false, className }: {
           </SidebarMenuItem>
         </SidebarMenu>
         <p className={cn('truncate px-2 py-1 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden', embedded && 'border-t pt-3')}>
-          {w.client ? 'Private library connected' : w.isDemo ? 'Example library' : 'GitHub disconnected'}
+          {w.client ? 'Private library connected' : 'GitHub disconnected'}
         </p>
       </SidebarFooter>
       {!embedded && <SidebarRail />}

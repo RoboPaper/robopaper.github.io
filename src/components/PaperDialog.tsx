@@ -161,7 +161,7 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
   const formReady = Boolean(paper || mode === 'upload' || resolved);
   const arxivUpdate = resolved && w.library.papers.some(p => p.arxiv_id?.toLowerCase() === values.arxiv_id?.toLowerCase());
   return <Modal title={paper ? 'Edit paper' : 'Add paper'}
-    description={w.isDemo ? 'Preview the add-paper workflow in the read-only example library.' : paper ? 'Update the record or replace its PDF attachment.' : 'Upload a PDF or import a paper from arXiv.'}
+    description={paper ? 'Update the record or replace its PDF attachment.' : 'Upload a PDF or import a paper from arXiv.'}
     onClose={close} wide busy={Boolean(busy)}>
     {!paper && <Tabs value={mode} onValueChange={value => {setMode(value as typeof mode); setError('');}}>
       <TabsList>
@@ -210,7 +210,7 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
       <ErrorText error={error} />
       <DialogFooter>
         <span role="status" className="me-auto flex items-center gap-2 text-sm text-muted-foreground">{busy && <><Loader2 className="size-4 animate-spin" />{busy}</>}</span>
-        {w.isDemo ? <Button variant="outline" asChild><a href="#/settings" onClick={close}>Connect GitHub to save</a></Button> :
+        {!w.client ? <Button variant="outline" asChild><a href="#/settings" onClick={close}>Connect GitHub to save</a></Button> :
           <><Button type="button" variant="outline" disabled={Boolean(busy)} onClick={close}>Cancel</Button>
             <Button type="submit" disabled={Boolean(busy) || !formReady}>{paper ? 'Save changes' : mode === 'arxiv' ? 'Confirm import' : 'Save paper'}</Button></>}
       </DialogFooter>

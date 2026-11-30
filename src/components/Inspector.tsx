@@ -139,7 +139,7 @@ export default function Inspector({ paper }: { paper: Paper }) {
           }}><Download />{fetching ? 'Loading PDF…' : 'Download PDF'}</Button>
           {w.client && <Button variant="ghost" size="sm" className="justify-start text-destructive" disabled={disabled} onClick={() => w.setDialog({type:'delete',paper})}><Trash2 />Delete paper</Button>}
         </section>
-        <p className="flex items-start gap-2 text-xs break-all text-muted-foreground"><FileText className="size-4 shrink-0" />{w.isDemo ? 'Original example PDF' : paper.pdf.path}</p>
+        <p className="flex items-start gap-2 text-xs break-all text-muted-foreground"><FileText className="size-4 shrink-0" />{paper.pdf.path}</p>
       </div>
     </ScrollArea>
   </aside>;

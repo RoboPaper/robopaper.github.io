@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { makePdf } from '../src/services/demo';
+import { makePdf } from './fixtures/library';
 import { MAX_PDF } from '../src/services/model';
 
 const repository = 'RoboPaper/paper-library';

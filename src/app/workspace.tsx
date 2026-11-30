@@ -3,13 +3,12 @@ import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import { paperSearch } from '../services/search';
-import { demoLibrary, makePdf } from '../services/demo';
 import { GitHub, GitHubError } from '../services/github';
 import type { Change, Target } from '../services/github';
 import { clearConnection, readSavedConnection, saveConnection } from '../services/connectionStore';
 import { emptyLibrary, now } from '../services/model';
 import type { Library, Paper } from '../services/model';
-import { readPref, usePref } from './preferences';
+import { readPref } from './preferences';
 
 export type Dialog = { type: 'add' | 'edit' | 'delete' | 'category' | 'tags' | 'batch' | 'move' | 'paper-tags' | 'search'; paper?: Paper; category?: string; ids?: string[]; mode?: 'upload' | 'arxiv' };
 type Scope = 'all' | 'important' | 'inbox' | 'added' | 'read' | `category:${string}`;
@@ -32,7 +31,6 @@ function useWorkspaceState() {
   const [library, setLibrary] = useState<Library>(emptyLibrary);
   const [client, setClient] = useState<GitHub | null>(null);
   const [account, setAccount] = useState<string | null>(null);
-  const [demo, setDemo] = usePref('demo', true);
   const [pending, setPending] = useState(false);
   const [activity, setActivity] = useState('');
   const [restoring, setRestoring] = useState(true);
@@ -45,8 +43,7 @@ function useWorkspaceState() {
   const boot = useRef(false);
   const recent = useRef<Map<string, Uint8Array>>(new Map());
   const readPositions = useRef(new Map<string, Paper['reading_progress']>());
-  const current = client ? library : demo ? demoLibrary : emptyLibrary;
-  const isDemo = !client && demo;
+  const current = client ? library : emptyLibrary;
   const search = useMemo(() => paperSearch(current), [current]);
   function notify(text: string, error = false) {
     toast.custom(id => <div role={error ? 'alert' : 'status'} className={`notification flex items-center gap-2 rounded-lg border bg-popover p-3 text-sm shadow-lg ${error ? 'text-destructive' : 'text-popover-foreground'}`}>
@@ -67,7 +64,7 @@ function useWorkspaceState() {
       .finally(() => setRestoring(false));
   }, []);
   function add(mode: 'upload' | 'arxiv' = 'upload') {
-    if (client || isDemo) setDialog({ type: 'add', mode });
+    if (client) setDialog({ type: 'add', mode });
     else location.hash = '/settings';
   }
   function open(id: string) {
@@ -153,7 +150,6 @@ function useWorkspaceState() {
   }
   const refresh = () => transact('Library refreshed', api => api.snapshot().then(result => result.library), 'Refreshing library…').catch(error => notify(messages(error), true));
   async function pdf(paper: Paper, signal?: AbortSignal, progress?: (bytes: number) => void) {
-    if (isDemo) return makePdf(paper.title);
     const api = active.current;
     if (!api) throw new Error('Connect to GitHub to load this PDF.');
     const key = paper.pdf.sha256;
@@ -174,7 +170,7 @@ function useWorkspaceState() {
     return bytes;
   }
 
-  return { library: current, client, account, isDemo, restoring, demo, setDemo, notify, pending, activity, dialog, setDialog,
+  return { library: current, client, account, restoring, notify, pending, activity, dialog, setDialog,
     scope, setScope, tag, setTag, search, open, lastPaper, add, connect, disconnect, transact, commit, syncReading, quick, refresh, pdf, readPositions: readPositions.current };
 }
 

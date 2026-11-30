@@ -1,5 +1,5 @@
-import { blankEditable } from './model';
-import type { Library, Paper, Status } from './model';
+import { blankEditable } from '../../src/services/model';
+import type { Library, Paper, Status } from '../../src/services/model';
 
 const subjects = [
   ['vla', 'Vision-Language-Action', '#36866b'],
@@ -21,12 +21,12 @@ const rows = [
   ['Closing the Loop with Visual-Tactile Feedback', 'E. Moore, M. Ito, A. Zhang et al.', '2025', 'Robotics Workshop', 'dex', '2,7', 0, 'unread'],
 ] as const;
 
-export const demoLibrary: Library = {
+export const fixtureLibrary: Library = {
   categories: subjects.map(([id, name], order) => ({ id, name, parent_id: null, order })),
   tags: labels.map((name, i) => ({ id: 'tag-' + i, name, color: subjects[i % subjects.length][2] })),
   papers: rows.map(([title, authors, year, venue, category, tags, importance, status], i): Paper => ({
     ...blankEditable, id: `demo-${i+1}`, title, authors: authors.split(', '), year: Number(year), venue,
-    abstract: 'This original sample document illustrates how RoboPaper organizes an abstract, metadata and a readable PDF. It is part of the read-only example library.',
+    abstract: 'This test document exercises how RoboPaper organizes an abstract, metadata and a readable PDF.',
     category_ids: [category], tag_ids: tags.split(',').map(tag => 'tag-' + tag), importance, status: status as Status,
     pdf: { repository: 'RoboPaper/paper-library', path: `pdfs/demo/demo-${i+1}.pdf`, sha256: i.toString().repeat(64), size_bytes: 1 },
     created_at: `2026-11-${24-i}T00:00:00.000Z`, updated_at: '2026-11-26T00:00:00.000Z',
@@ -84,7 +84,7 @@ export function makePdf(title: string, pages = 5, attachmentSize = 0) {
     ];
     const stream = [
       '0.12 0.36 0.29 rg 48 725 500 2 re f',
-      '0.12 0.20 0.17 rg BT /F1 10 Tf 48 745 Td (ROBOPAPER EXAMPLE LIBRARY) Tj ET',
+      '0.12 0.20 0.17 rg BT /F1 10 Tf 48 745 Td (ROBOPAPER TEST FIXTURE) Tj ET',
       'BT /F1 21 Tf 48 683 Td 27 TL',
       ...titleLines.map((line, n) => `${n ? 'T* ' : ''}(${ascii(line.trim())}) Tj`), 'ET',
       `BT /F1 15 Tf 48 586 Td (${headings[i % headings.length]}) Tj ET`,
