@@ -11,7 +11,7 @@ const firstRasterTimeout = 30_000;
 
 test('sorts, filters and opens papers through table, folders and keyboard search', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', {name:'Paper library'})).toBeVisible();
+  await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
   const explorer = page.getByRole('tree', {name:'Paper categories'});
   await explorer.getByText('World Models', {exact:true}).click();
@@ -20,24 +20,27 @@ test('sorts, filters and opens papers through table, folders and keyboard search
   await page.getByRole('button', {name:'Table display options'}).click();
   await page.getByRole('menuitemcheckbox', {name:'Tags',exact:true}).click();
   await expect(page.getByRole('columnheader', {name:/^Tags/})).toHaveCount(0);
-  await page.getByRole('button', {name:'Table display options'}).click();
+
   await page.getByRole('menuitemcheckbox', {name:'Tags',exact:true}).click();
   await expect(page.getByRole('columnheader', {name:/^Tags/})).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.getByRole('searchbox', {name:'Search library'}).fill('tactle priors');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
   await page.getByRole('searchbox', {name:'Search library'}).clear();
-  await page.getByLabel('Importance filter').selectOption('4+');
+  await page.getByRole('button',{name:'Importance filter',exact:true}).click();
+  await page.getByRole('option',{name:/^4\+ stars/}).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(4);
-  await page.getByLabel('Importance filter').selectOption('');
-  await page.getByRole('button', {name:'Folders', exact:true}).click();
+  await page.getByRole('button',{name:'Reset',exact:true}).click();
+  await page.getByRole('tab', {name:'Folders', exact:true}).click();
   await expect(page.locator('.folder-paper')).toHaveCount(8);
-  await page.getByRole('button', {name:'Collapse all'}).click();
+  await page.getByRole('button', {name:'Collapse all', exact:true}).click();
   await expect(page.locator('.folder-paper')).toHaveCount(0);
-  await page.getByRole('button', {name:'Expand all'}).click();
+  await page.getByRole('button', {name:'Expand all', exact:true}).click();
   await expect(page.locator('.folder-paper')).toHaveCount(8);
   await page.keyboard.press('Control+k');
-  await page.getByRole('dialog', {name:'Search papers'}).getByRole('combobox', {name:'Search papers'}).fill('Robot Play');
-  await page.getByRole('dialog', {name:'Search papers'}).getByRole('combobox', {name:'Search papers'}).press('Enter');
+  await page.getByRole('dialog', {name:'Search papers'}).getByRole('combobox').fill('Robot Play');
+  await page.getByRole('dialog', {name:'Search papers'}).getByRole('combobox').press('Enter');
   await expect(page).toHaveURL(/#\/reader\/demo-3$/);
   await expect(page.getByRole('heading', {name:'Learning Interactive World Models from Robot Play'})).toBeVisible();
 });
@@ -65,12 +68,15 @@ test('reads PDFium pages, navigates and preserves the viewer across layout chang
   await search.getByRole('textbox', { name:'Search document…' }).fill('manipulation');
   await expect(search.getByText(/(?:of|\/)\s*5|5\s+(?:match|result)/i).first()).toBeVisible();
   await search.getByRole('button', {name:'Close', exact:true}).click();
-  await page.getByLabel('PDF page colors').selectOption('night');
+  await page.getByRole('combobox', {name:'PDF page colors'}).click();
+  await page.getByRole('option',{name:'Night',exact:true}).click();
   await expect(raster(page)).toHaveCSS('filter', /invert/);
   await expect(nav(page, 'Search')).toHaveCSS('filter', 'none');
-  await page.getByLabel('PDF page colors').selectOption('sepia');
+  await page.getByRole('combobox', {name:'PDF page colors'}).click();
+  await page.getByRole('option',{name:'Sepia',exact:true}).click();
   await expect(raster(page)).toHaveCSS('filter', /sepia/);
-  await page.getByLabel('PDF page colors').selectOption('original');
+  await page.getByRole('combobox', {name:'PDF page colors'}).click();
+  await page.getByRole('option',{name:'Original',exact:true}).click();
   await expect(raster(page)).toHaveCSS('filter', 'none');
   await nav(page, 'View Controls').click();
   await pdf(page).getByRole('menuitem', {name:'Rotate Clockwise',exact:true}).click();
@@ -95,7 +101,7 @@ test('reads PDFium pages, navigates and preserves the viewer across layout chang
   await expect(page.getByRole('complementary', {name:'Library explorer'})).toHaveCount(0);
   await expect(page.getByRole('complementary', {name:'Paper inspector'})).toHaveCount(0);
   await page.getByRole('button', {name:'Toggle library explorer'}).click();
-  await expect(page.getByRole('dialog', {name:'Paper library'})).toBeVisible();
+  await expect(page.getByRole('dialog', {name:'Sidebar'})).toBeVisible();
   await expect(page.getByRole('complementary', {name:'Library explorer'})).toBeVisible();
 });
 
@@ -108,7 +114,7 @@ test('captures light and dark overview, reader and settings states', async ({ pa
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await page.goto('/');
-    await expect(page.getByRole('heading', {name:'Paper library'})).toBeVisible();
+    await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await page.screenshot({path: resolve(output, `overview-${theme}.png`), fullPage: true});
     await page.goto('/#/reader/demo-1');
@@ -120,16 +126,17 @@ test('captures light and dark overview, reader and settings states', async ({ pa
   }
   await page.emulateMedia({colorScheme:'light'});
   await page.goto('/');
-  await page.getByRole('button', {name:'Folders',exact:true}).click();
+  await page.getByRole('tab', {name:'Folders',exact:true}).click();
   await expect(page.locator('.folder-paper')).toHaveCount(8);
   await page.screenshot({path:resolve(output,'folder-view.png'),fullPage:true});
-  await page.getByRole('button', {name:'Table',exact:true}).click();
+  await page.getByRole('tab', {name:'Table',exact:true}).click();
   await page.setViewportSize({width:1920,height:1080});
   await page.screenshot({path:resolve(output,'overview-wide.png')});
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
   await page.screenshot({path:resolve(output,'reader-wide.png')});
-  await page.getByLabel('PDF page colors').selectOption('night');
+  await page.getByRole('combobox', {name:'PDF page colors'}).click();
+  await page.getByRole('option',{name:'Night',exact:true}).click();
   await expect(raster(page)).toHaveCSS('filter',/invert/);
   await page.screenshot({path:resolve(output,'pdf-night.png')});
   await page.setViewportSize({width:430,height:900});
@@ -139,14 +146,14 @@ test('captures light and dark overview, reader and settings states', async ({ pa
 
 test('applies and remembers manual and system theme settings', async ({ page }) => {
   await page.emulateMedia({colorScheme:'light'});
-  await page.goto('/#/settings');
-  await page.getByRole('button', { name: 'dark', exact: true }).click();
+  await page.goto('/#/settings/appearance');
+  await page.getByRole('button', { name: /^dark$/i }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'light', exact: true }).click();
+  await page.getByRole('button', { name: /^light$/i }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', { name: 'system', exact: true }).click();
+  await page.getByRole('button', { name: /^system$/i }).click();
   await page.emulateMedia({colorScheme:'dark'});
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
@@ -169,4 +176,42 @@ test('copies text selected on an EmbedPDF page', async ({ page, context, browser
   await expect(pdf(page).getByRole('toolbar', {name:'Text selection actions'})).toBeVisible();
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+c' : 'Control+c');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('ROBOPAPER EXAMPLE LIBRARY');
+});
+
+test('uses the native shell and combines facets without making demo write requests', async ({ page }) => {
+  const outbound: string[] = [];
+  page.on('request', request => { if (request.url().startsWith('https://api.github.com/')) outbound.push(request.method()); });
+  await page.goto('/');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading',{name:'Papers'})).toBeVisible();
+  await expect(main.getByRole('button',{name:'Add paper',exact:true})).toHaveCount(1);
+  const toggle = page.getByRole('banner').getByRole('button',{name:'Toggle Sidebar'});
+  await toggle.click();
+  await expect(page.locator('[data-slot=sidebar][data-state=collapsed]')).toBeVisible();
+  await toggle.click();
+  await expect(page.locator('[data-slot=sidebar][data-state=expanded]')).toBeVisible();
+  const facet = main.getByRole('button',{name:'Status filter',exact:true});
+  await facet.click();
+  const search = page.getByPlaceholder('Status',{exact:true});
+  await search.fill('unread');
+  await page.getByRole('option',{name:/^Unread/}).click();
+  await search.clear();
+  await page.getByRole('option',{name:/^Reading/}).click();
+  await page.keyboard.press('Escape');
+  await expect(main.getByRole('table').locator('tbody tr')).toHaveCount(6);
+  await main.getByRole('button',{name:'Reset',exact:true}).click();
+  await expect(main.getByRole('table').locator('tbody tr')).toHaveCount(8);
+  await main.getByRole('button',{name:'Open paper actions'}).first().click();
+  await expect(page.getByRole('menuitem',{name:'Move to category'})).toBeDisabled();
+  await expect(page.getByRole('menuitem',{name:'Copy BibTeX'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await main.getByRole('button',{name:'Add paper',exact:true}).click();
+  const add = page.getByRole('dialog',{name:'Add paper'});
+  await expect(add.getByRole('tab',{name:'Upload PDF'})).toHaveAttribute('aria-selected','true');
+  await expect(add.getByRole('link',{name:'Connect GitHub to save'})).toBeVisible();
+  await add.getByRole('tab',{name:'Import arXiv'}).click();
+  await add.getByLabel('arXiv URL or identifier').fill('2212.06817v1');
+  await expect(add.getByRole('button',{name:'Fetch metadata'})).toBeDisabled();
+  await page.keyboard.press('Escape');
+  expect(outbound).toEqual([]);
 });

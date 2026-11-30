@@ -5,33 +5,41 @@ import { messages, paperPatch, useWorkspace } from '../app/workspace';
 import type { Dialog } from '../app/workspace';
 import { categorySchema, now, statuses, tagSchema } from '../services/model';
 import type { Status } from '../services/model';
-import { ErrorText, Modal, statusLabel } from './Controls';
+import { Choice, ErrorText, Modal, MultiChoice, statusLabel } from './Controls';
 import { withinCategory } from './Explorer';
 import { PaperDialog } from './PaperDialog';
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from './ui/command';
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
+import { Button } from './ui/button';
+import { Checkbox } from './ui/checkbox';
+import { DialogFooter } from './ui/dialog';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
 
 export function LibraryDialog({ spec }: { spec: Dialog }) {
   const w = useWorkspace();
   const close = () => w.setDialog(null);
   if (spec.type === 'search') return <SearchDialog close={close} />;
-  if (spec.type === 'add' || spec.type === 'edit') return <PaperDialog paper={spec.paper} close={close} />;
+  if (spec.type === 'add' || spec.type === 'edit') return <PaperDialog paper={spec.paper} close={close} initialMode={spec.mode} />;
   return <Maintenance spec={spec} close={close} />;
 }
 function SearchDialog({ close }: { close: () => void }) {
   const w = useWorkspace();
   const [query, setQuery] = useState('');
   const results = w.search(query).slice(0, 16);
-  return <Modal title="Search papers" onClose={close}>
-    <Command shouldFilter={false} label="Search papers">
-      <CommandInput autoFocus value={query} placeholder="Titles, authors, tags, arXiv ID or DOI…" aria-label="Global search input" onValueChange={setQuery} />
-      <CommandList className="search-results">
-        {results.map(p => <CommandItem value={p.id} key={p.id} onSelect={() => { w.open(p.id); close(); }}>
-          <FileText size={17} /><span><strong>{p.title}</strong><small>{p.authors.join(', ')}</small></span>
+  return <CommandDialog title="Search papers" description="Search the research library by title, author, tag or identifier."
+    open onOpenChange={open => {if (!open) close();}} showCloseButton={false} shouldFilter={false}>
+    <CommandInput autoFocus value={query} placeholder="Titles, authors, tags, arXiv ID or DOI…" onValueChange={setQuery} />
+    <CommandList>
+      <CommandEmpty>No matching papers.</CommandEmpty>
+      <CommandGroup heading={query ? 'Papers' : 'Recent papers'}>
+        {results.map(p => <CommandItem value={p.id} key={p.id} onSelect={() => {w.open(p.id); close();}}>
+          <FileText /><span className="min-w-0"><span className="block truncate font-medium">{p.title}</span>
+            <span className="block truncate text-xs text-muted-foreground">{p.authors.join(', ')}</span></span>
         </CommandItem>)}
-        <CommandEmpty>No matching papers.</CommandEmpty>
-      </CommandList>
-    </Command>
-  </Modal>;
+      </CommandGroup>
+    </CommandList>
+  </CommandDialog>;
 }
 
 function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
@@ -47,6 +55,7 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
   const [merge, setMerge] = useState('');
   const [status, setStatus] = useState<Status | ''>('');
   const [categoryId, setCategoryId] = useState('');
+  const [assignments, setAssignments] = useState(spec.type === 'move' ? spec.paper?.category_ids ?? [] : spec.paper?.tag_ids ?? []);
   const [deleteFiles, setDeleteFiles] = useState(true);
   const [includeChildren, setIncludeChildren] = useState(false);
   const [error, setError] = useState('');
@@ -106,6 +115,10 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
           return { library };
         });
         if (action !== 'save' && w.tag === tag?.id) w.setTag(action === 'merge' ? merge : '');
+      } else if ((spec.type === 'move' || spec.type === 'paper-tags') && spec.paper) {
+        const paper = spec.paper;
+        await w.commit(spec.type === 'move' ? 'Moved paper' : 'Updated paper tags', library =>
+          paperPatch(library,paper.id,spec.type === 'move' ? {category_ids:assignments} : {tag_ids:assignments},paper));
       } else if (spec.type === 'batch') {
         await w.commit('Updated selected papers', library => {
           for (const p of library.papers) if (spec.ids?.includes(p.id)) {
@@ -122,45 +135,87 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
     } catch (e) { setError(messages(e)); }
   }
 
-  const title = spec.type === 'delete' ? 'Delete paper' : spec.type === 'tags' ? 'Manage tags' :
-    spec.type === 'batch' ? 'Batch edit' : category ? 'Edit category' : 'New category';
-  const handle = (e: FormEvent) => {
-    e.preventDefault();
+  const title = spec.type === 'tags' ? 'Manage tags' : spec.type === 'batch' ? 'Batch edit' :
+    spec.type === 'move' ? 'Move to category' : spec.type === 'paper-tags' ? 'Manage paper tags' : category ? 'Edit category' : 'New category';
+  const handle = (event: FormEvent) => {
+    event.preventDefault();
     void perform(spec.type === 'delete' ? 'remove' : 'save');
   };
-  const disabledParents = category ? withinCategory(categories, category.id) : new Set<string>();
+  const disabledParents = category ? withinCategory(categories,category.id) : new Set<string>();
+  const categoryOptions = categories.map(c => ({value:c.id,label:(c.parent_id ? '↳ ' : '')+c.name}));
+  const tagOptions = tags.map(t => ({value:t.id,label:t.name}));
+  if (spec.type === 'delete') return <AlertDialog open onOpenChange={open => {if (!open && !w.pending) close();}}>
+    <AlertDialogContent onEscapeKeyDown={event => {if (w.pending) event.preventDefault();}}>
+      <AlertDialogHeader>
+        <AlertDialogTitle>Delete paper</AlertDialogTitle>
+        <AlertDialogDescription>Remove {spec.paper?.title} from your library?</AlertDialogDescription>
+      </AlertDialogHeader>
+      <form onSubmit={handle} className="space-y-4">
+        {spec.paper?.pdf.repository.toLowerCase() === w.client?.repository.toLowerCase() && <Label>
+          <Checkbox checked={deleteFiles} disabled={w.pending} onCheckedChange={checked => setDeleteFiles(checked === true)} /> Remove the PDF from the current branch
+        </Label>}
+        <ErrorText error={error} />
+        <AlertDialogFooter>
+          <Button type="button" variant="outline" disabled={w.pending} onClick={close}>Cancel</Button>
+          <Button type="submit" variant="destructive" disabled={w.pending}>{w.pending ? 'Deleting…' : 'Delete paper'}</Button>
+        </AlertDialogFooter>
+      </form>
+    </AlertDialogContent>
+  </AlertDialog>;
   return <Modal title={title} onClose={close} busy={w.pending}>
-    <form onSubmit={handle} className="form-stack">
-      {spec.type === 'delete' && <><p>Remove <strong>{spec.paper?.title}</strong> from your library?</p>
-        {spec.paper?.pdf.repository.toLowerCase() === w.client?.repository.toLowerCase() && <label className="check"><input type="checkbox" checked={deleteFiles} onChange={e => setDeleteFiles(e.target.checked)} /> Remove the PDF from the current branch</label>}</>}
+    <form onSubmit={handle} className="space-y-4">
       {spec.type === 'category' && <>
-        <label>Name<input autoFocus value={name} onChange={e => setName(e.target.value)} required /></label>
-        <label>Parent category<select value={parent} onChange={e => setParent(e.target.value)}><option value="">Library root</option>{categories.filter(c => !disabledParents.has(c.id)).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        <label>Sort position<input type="number" min={0} value={order} onChange={e => setOrder(Number(e.target.value))} required /></label>
-        {category && confirm && <><p>Remove this category? Assigned papers and their PDF files will be retained.</p>
-          <label className="check"><input type="checkbox" checked={includeChildren} onChange={e => setIncludeChildren(e.target.checked)} /> Also remove child categories</label>
-          {!includeChildren && <p className="muted">Child categories move to the parent folder.</p>}</>}
-        {category && <button className="danger-text" type="button" disabled={w.pending} onClick={() => confirm ? void perform('remove') : setConfirm(true)}>{confirm ? 'Confirm category deletion' : 'Delete category'}</button>}
+        <Label className="grid gap-2">Name<Input autoFocus value={name} onChange={e => setName(e.target.value)} required /></Label>
+        <Label className="grid gap-2">Parent category<Choice label="Parent category" value={parent} onChange={setParent}
+          options={[{value:'',label:'Library root'},...categoryOptions.filter(c => !disabledParents.has(c.value))]} /></Label>
+        <Label className="grid gap-2">Sort position<Input type="number" min={0} value={order} onChange={e => setOrder(Number(e.target.value))} required /></Label>
+        {category && confirm && <><p className="text-sm">Remove this category? Assigned papers and their PDF files will be retained.</p>
+          <Label><Checkbox checked={includeChildren} onCheckedChange={checked => setIncludeChildren(checked === true)} /> Also remove child categories</Label>
+          {!includeChildren && <p className="text-sm text-muted-foreground">Child categories move to the parent folder.</p>}</>}
+        {category && <Button variant={confirm ? 'destructive' : 'ghost'} className={confirm ? undefined : 'text-destructive'} type="button" disabled={w.pending}
+          onClick={() => confirm ? void perform('remove') : setConfirm(true)}>{confirm ? 'Confirm category deletion' : 'Delete category'}</Button>}
       </>}
       {spec.type === 'tags' && <>
-        <label>Tag<select value={tagId} onChange={e => {
-          const found = tags.find(t => t.id === e.target.value);
-          setTagId(e.target.value); setName(found?.name ?? ''); setColor(found?.color ?? '#6f9e91'); setMerge(''); setConfirm(false);
-        }}><option value="">Create a tag</option>{tags.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-        <div className="form-grid"><label>Name<input value={name} onChange={e => setName(e.target.value)} required /></label><label>Color<input type="color" value={color} onChange={e => setColor(e.target.value)} /></label></div>
-        {tag && <><label>Merge into<select value={merge} onChange={e => setMerge(e.target.value)}><option value="">Choose a destination</option>{tags.filter(t => t.id !== tagId).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-          <div className="row-actions"><button className="subtle" type="button" disabled={!merge || w.pending} onClick={() => {
-            if (window.confirm('Merge this tag into the selected destination across all papers?')) void perform('merge');
-          }}>Merge tags</button><button className="danger-text" type="button" disabled={w.pending} onClick={() => confirm ? void perform('remove') : setConfirm(true)}>{confirm ? 'Confirm tag deletion' : 'Delete tag'}</button></div></>}
+        <Label className="grid gap-2">Tag<Choice label="Tag" value={tagId} options={[{value:'',label:'Create a tag'},...tagOptions]} onChange={value => {
+          const found = tags.find(t => t.id === value);
+          setTagId(value); setName(found?.name ?? ''); setColor(found?.color ?? '#6f9e91'); setMerge(''); setConfirm(false);
+        }} /></Label>
+        <div className="grid grid-cols-2 gap-4">
+          <Label className="grid gap-2">Name<Input value={name} onChange={e => setName(e.target.value)} required /></Label>
+          <Label className="grid gap-2">Color<Input type="color" className="w-20 p-1" value={color} onChange={e => setColor(e.target.value)} /></Label>
+        </div>
+        {tag && <>
+          <Label className="grid gap-2">Merge into<Choice label="Merge into" value={merge} onChange={setMerge}
+            options={[{value:'',label:'Choose a destination'},...tagOptions.filter(t => t.value !== tagId)]} /></Label>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" type="button" disabled={!merge || w.pending} onClick={() => {
+              if (window.confirm('Merge this tag into the selected destination across all papers?')) void perform('merge');
+            }}>Merge tags</Button>
+            <Button variant={confirm ? 'destructive' : 'ghost'} className={confirm ? undefined : 'text-destructive'} type="button" disabled={w.pending}
+              onClick={() => confirm ? void perform('remove') : setConfirm(true)}>{confirm ? 'Confirm tag deletion' : 'Delete tag'}</Button>
+          </div>
+        </>}
       </>}
+      {(spec.type === 'move' || spec.type === 'paper-tags') && <div className="space-y-2">
+        <p className="text-sm text-muted-foreground">{spec.paper?.title}</p>
+        <MultiChoice label={spec.type === 'move' ? 'Categories' : 'Tags'} values={assignments}
+          options={spec.type === 'move' ? categoryOptions : tagOptions} onChange={setAssignments} />
+      </div>}
       {spec.type === 'batch' && <>
-        <p>Apply changes to {spec.ids?.length} selected papers.</p>
-        <label>Add category<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Keep current categories</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        <label>Add tag<select value={tagId} onChange={e => setTagId(e.target.value)}><option value="">Keep current tags</option>{tags.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-        <label>Reading status<select value={status} onChange={e => setStatus(e.target.value as Status)}><option value="">Keep current status</option>{statuses.map(s => <option key={s} value={s}>{statusLabel[s]}</option>)}</select></label>
+        <p className="text-sm text-muted-foreground">Apply changes to {spec.ids?.length} selected papers.</p>
+        <Label className="grid gap-2">Add category<Choice label="Add category" value={categoryId} onChange={setCategoryId}
+          options={[{value:'',label:'Keep current categories'},...categoryOptions]} /></Label>
+        <Label className="grid gap-2">Add tag<Choice label="Add tag" value={tagId} onChange={setTagId}
+          options={[{value:'',label:'Keep current tags'},...tagOptions]} /></Label>
+        <Label className="grid gap-2">Reading status<Choice label="Reading status" value={status} onChange={value => setStatus(value as Status|'')}
+          options={[{value:'',label:'Keep current status'},...statuses.map(value => ({value,label:statusLabel[value]}))]} /></Label>
       </>}
       <ErrorText error={error} />
-      <div className="modal-actions"><span role="status">{w.pending && 'Saving to GitHub…'}</span><button type="button" className="subtle" disabled={w.pending} onClick={close}>Cancel</button><button className={spec.type === 'delete' ? 'danger' : 'primary'} disabled={w.pending}>{spec.type === 'delete' ? 'Delete paper' : 'Save changes'}</button></div>
+      <DialogFooter>
+        <span className="me-auto text-sm text-muted-foreground" role="status">{w.pending && 'Saving to GitHub…'}</span>
+        <Button type="button" variant="outline" disabled={w.pending} onClick={close}>Cancel</Button>
+        <Button type="submit" disabled={w.pending}>Save changes</Button>
+      </DialogFooter>
     </form>
   </Modal>;
 }

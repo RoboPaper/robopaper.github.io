@@ -15,6 +15,7 @@ export default defineConfig({
       const folder = new URL('./public/licenses/', import.meta.url);
       mkdirSync(folder, { recursive: true });
       cpSync(new URL('./licenses/shadcn-admin.txt', import.meta.url), new URL('shadcn-admin.txt', folder));
+      cpSync(new URL('./node_modules/@fontsource-variable/inter/LICENSE', import.meta.url), new URL('inter-OFL.txt', folder));
       const runtime = new URL('./node_modules/@embedpdf/engine-runtime-wasm32/', import.meta.url);
       cpSync(new URL('LICENSE', runtime), new URL('embedpdf-license.txt', folder));
       cpSync(new URL('NOTICE.md', runtime), new URL('embedpdf-pdfium-notice.md', folder));

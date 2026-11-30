@@ -5,17 +5,22 @@ import { messages, paperPatch, useWorkspace } from '../app/workspace';
 import { digest } from '../services/github';
 import { blankEditable, categorySchema, editableSchema, now, parseArxiv, statuses, tagSchema } from '../services/model';
 import type { Editable, Paper, Tag } from '../services/model';
-import { ErrorText, Modal, Rating, statusLabel } from './Controls';
+import { Choice, ErrorText, Modal, MultiChoice, Rating, statusLabel } from './Controls';
 import { Input } from './ui/input';
+import { Button } from './ui/button';
+import { DialogFooter } from './ui/dialog';
+import { Label } from './ui/label';
+import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
+import { Textarea } from './ui/textarea';
 
 const PdfReader = lazy(() => import('./PdfReader'));
 type Attachment = { data: Uint8Array; name: string; hash: string };
 const lines = (value: string) => value.split(/[\r\n;]+/).map(v => v.trim()).filter(Boolean);
 const newTagNames = (value: string) => value.split(/[,，\n]/).map(v => v.trim()).filter(Boolean);
 
-export function PaperDialog({ paper, close }: { paper?: Paper; close: () => void }) {
+export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: Paper; close: () => void; initialMode?: 'upload'|'arxiv' }) {
   const w = useWorkspace();
-  const [mode, setMode] = useState<'upload' | 'arxiv'>('upload');
+  const [mode, setMode] = useState<'upload' | 'arxiv'>(initialMode);
   const [values, setValues] = useState<Editable>(() => paper ? editableSchema.parse(paper) : { ...blankEditable });
   const [authors, setAuthors] = useState(values.authors.join('\n'));
   const [source, setSource] = useState('');
@@ -150,46 +155,60 @@ export function PaperDialog({ paper, close }: { paper?: Paper; close: () => void
 
   const formReady = Boolean(paper || mode === 'upload' || resolved);
   const arxivUpdate = resolved && w.library.papers.some(p => p.arxiv_id?.toLowerCase() === values.arxiv_id?.toLowerCase());
-  return <Modal title={paper ? 'Edit paper' : 'Add paper'} onClose={close} wide busy={Boolean(busy)}>
-    {!paper && <div className="dialog-tabs segmented"><button className={mode === 'upload' ? 'on' : ''} onClick={() => { setMode('upload'); setError(''); }} disabled={Boolean(busy)}><UploadCloud size={16} />Upload PDF</button>
-      <button className={mode === 'arxiv' ? 'on' : ''} onClick={() => { setMode('arxiv'); setError(''); }} disabled={Boolean(busy)}><CloudDownload size={16} />Import arXiv</button></div>}
-    <form onSubmit={submit} className="form-stack">
-      <fieldset disabled={Boolean(busy)}>
-        {mode === 'arxiv' ? <div className="import-input">
-          <label>arXiv URL or identifier<Input placeholder="2301.00001v2" value={source} onChange={e => { setSource(e.target.value); setResolved(''); }} /></label>
-          <button type="button" className="subtle" onClick={() => void fetchMetadata()} disabled={!source.trim()}>Fetch metadata</button>
-        </div> : <div className="upload-block" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void pick(e.dataTransfer.files[0]); }}>
-          <input type="file" accept="application/pdf,.pdf" ref={fileInput} onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} aria-label="Choose PDF file" />
-          <FileText size={22} /><div><strong>{attachment?.name ?? (paper ? 'Replace PDF attachment' : 'Drop a PDF here')}</strong><small>{attachment ? (attachment.data.length / 1024).toFixed(1) + ' KiB' : 'PDF files up to 25 MiB'}</small></div>
-          {attachment && <button className="subtle" type="button" onClick={() => setPreview(!preview)}>{preview ? 'Hide preview' : 'Preview'}</button>}
-          <button className="subtle" type="button" onClick={() => fileInput.current?.click()}>{paper || attachment ? 'Choose file' : 'Browse files'}</button>
+  return <Modal title={paper ? 'Edit paper' : 'Add paper'}
+    description={w.isDemo ? 'Preview the add-paper workflow in the read-only example library.' : paper ? 'Update the record or replace its PDF attachment.' : 'Upload a PDF or import a paper from arXiv.'}
+    onClose={close} wide busy={Boolean(busy)}>
+    {!paper && <Tabs value={mode} onValueChange={value => {setMode(value as typeof mode); setError('');}}>
+      <TabsList>
+        <TabsTrigger value="upload" disabled={Boolean(busy)}><UploadCloud />Upload PDF</TabsTrigger>
+        <TabsTrigger value="arxiv" disabled={Boolean(busy)}><CloudDownload />Import arXiv</TabsTrigger>
+      </TabsList>
+    </Tabs>}
+    <form onSubmit={submit} className="space-y-4">
+      <fieldset disabled={Boolean(busy)} className="min-w-0 space-y-4">
+        {mode === 'arxiv' ? <div className="flex flex-wrap items-end gap-2">
+          <Label className="grid min-w-40 flex-1 gap-2">arXiv URL or identifier<Input placeholder="2301.00001v2" value={source} onChange={e => { setSource(e.target.value); setResolved(''); }} /></Label>
+          <Button type="button" variant="outline" onClick={() => void fetchMetadata()} disabled={!source.trim() || !w.client}>Fetch metadata</Button>
+        </div> : <div className="flex flex-wrap items-center gap-3 rounded-md border border-dashed bg-muted/25 p-3"
+          onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void pick(e.dataTransfer.files[0]); }}>
+          <input type="file" className="sr-only" tabIndex={-1} accept="application/pdf,.pdf" ref={fileInput} onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} aria-label="Choose PDF file" />
+          <FileText className="size-5 shrink-0 text-muted-foreground" />
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{attachment?.name ?? (paper ? 'Replace PDF attachment' : 'Drop a PDF here')}</p>
+            <p className="text-xs text-muted-foreground">{attachment ? (attachment.data.length / 1024).toFixed(1) + ' KiB' : 'PDF files up to 25 MiB'}</p></div>
+          {attachment && <Button variant="ghost" size="sm" type="button" onClick={() => setPreview(!preview)}>{preview ? 'Hide preview' : 'Preview'}</Button>}
+          <Button variant="outline" size="sm" type="button" onClick={() => fileInput.current?.click()}>{paper || attachment ? 'Choose file' : 'Browse files'}</Button>
         </div>}
-        {preview && attachment && mode === 'upload' && <div className="attachment-preview"><Suspense><PdfReader key={attachment.hash} load={async () => attachment.data} name={attachment.name} /></Suspense></div>}
-        {arxivUpdate && <p className="muted">This version will replace the existing PDF. Its reading progress, classification, rating, status and notes will be retained.</p>}
-        {formReady && <div className="form-grid">
-          <label className="full">Full title<Input value={values.title} required maxLength={1000} onChange={e => set('title', e.target.value)} /></label>
-          <label>Short title<Input value={values.short_title} onChange={e => set('short_title', e.target.value)} /></label>
-          <label>Venue<Input value={values.venue} onChange={e => set('venue', e.target.value)} /></label>
-          <label>Year<Input type="number" min={1000} max={9999} value={values.year ?? ''} onChange={e => set('year', Number(e.target.value) || null)} /></label>
-          <label>Reading status<select value={values.status} disabled={Boolean(arxivUpdate)} onChange={e => set('status', e.target.value as Paper['status'])}>{statuses.map(s => <option key={s} value={s}>{statusLabel[s]}</option>)}</select></label>
-          <label>Authors · one per line<textarea rows={3} value={authors} onChange={e => setAuthors(e.target.value)} /></label>
-          <label>Abstract<textarea rows={3} value={values.abstract} onChange={e => set('abstract', e.target.value)} /></label>
-          <label>arXiv ID<Input value={values.arxiv_id ?? ''} readOnly={mode === 'arxiv'} onChange={e => { set('arxiv_id', e.target.value || null); set('arxiv_version', null); }} /></label>
-          <label>DOI<Input value={values.doi ?? ''} onChange={e => set('doi', e.target.value || null)} /></label>
-          {(['paper','project','code'] as const).map(key => <label key={key}>{`${key[0].toUpperCase()}${key.slice(1)} URL`}<Input type="url" value={values.links[key]} onChange={e => set('links', { ...values.links, [key]: e.target.value })} /></label>)}
-          <div className="field">Importance<Rating value={values.importance} onChange={arxivUpdate ? undefined : value => set('importance', value)} /></div>
-          <label>Categories<select multiple size={4} disabled={Boolean(arxivUpdate)} value={values.category_ids} onChange={e => set('category_ids', Array.from(e.target.selectedOptions, o => o.value))}>
-            {w.library.categories.map(c => <option key={c.id} value={c.id}>{c.parent_id ? '↳ ' : ''}{c.name}</option>)}</select></label>
-          <label>Tags<select multiple size={4} disabled={Boolean(arxivUpdate)} value={values.tag_ids} onChange={e => set('tag_ids', Array.from(e.target.selectedOptions, o => o.value))}>
-            {w.library.tags.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-          {mode === 'upload' && <label>New root category<Input value={newCategory} onChange={e => setNewCategory(e.target.value)} placeholder="Optional" maxLength={120} /></label>}
-          {!arxivUpdate && <label className={mode === 'arxiv' ? 'full' : undefined}>New tags · comma-separated<Input value={newTags} onChange={e => setNewTags(e.target.value)} placeholder="e.g. Tactile, Benchmark" /></label>}
+        {preview && attachment && mode === 'upload' && <div className="flex h-80 overflow-hidden rounded-md border"><Suspense><PdfReader key={attachment.hash} load={async () => attachment.data} name={attachment.name} /></Suspense></div>}
+        {arxivUpdate && <p className="text-sm text-muted-foreground">This version replaces the PDF and preserves your reading progress, classification, rating, status and notes.</p>}
+        {formReady && <div className="grid gap-4 sm:grid-cols-2">
+          <Label className="grid gap-2 sm:col-span-2">Full title<Input value={values.title} required maxLength={1000} onChange={e => set('title',e.target.value)} /></Label>
+          <Label className="grid gap-2">Short title<Input value={values.short_title} onChange={e => set('short_title',e.target.value)} /></Label>
+          <Label className="grid gap-2">Venue<Input value={values.venue} onChange={e => set('venue',e.target.value)} /></Label>
+          <Label className="grid gap-2">Year<Input type="number" min={1000} max={9999} value={values.year ?? ''} onChange={e => set('year',Number(e.target.value) || null)} /></Label>
+          <Label className="grid gap-2">Reading status<Choice label="Reading status" value={values.status} disabled={Boolean(arxivUpdate || busy)}
+            options={statuses.map(value => ({value,label:statusLabel[value]}))} onChange={value => set('status',value as Editable['status'])} /></Label>
+          <Label className="grid gap-2">Authors · one per line<Textarea rows={3} value={authors} onChange={e => setAuthors(e.target.value)} /></Label>
+          <Label className="grid gap-2">Abstract<Textarea rows={3} value={values.abstract} onChange={e => set('abstract',e.target.value)} /></Label>
+          <Label className="grid gap-2">arXiv ID<Input value={values.arxiv_id ?? ''} readOnly={mode === 'arxiv'} onChange={e => {set('arxiv_id',e.target.value || null); set('arxiv_version',null);}} /></Label>
+          <Label className="grid gap-2">DOI<Input value={values.doi ?? ''} onChange={e => set('doi',e.target.value || null)} /></Label>
+          {(['paper','project','code'] as const).map(key => <Label className="grid gap-2" key={key}>{`${key[0].toUpperCase()}${key.slice(1)} URL`}<Input type="url" value={values.links[key]} onChange={e => set('links',{...values.links,[key]:e.target.value})} /></Label>)}
+          <div className="space-y-2 text-sm font-medium">Importance<Rating value={values.importance} onChange={arxivUpdate ? undefined : value => set('importance',value)} /></div>
+          <div className="min-w-0 space-y-2 text-sm font-medium">Categories<MultiChoice label="Categories" values={values.category_ids}
+            disabled={Boolean(arxivUpdate || busy)} options={w.library.categories.map(c => ({value:c.id,label:(c.parent_id ? '↳ ' : '')+c.name}))}
+            onChange={ids => set('category_ids',ids)} /></div>
+          <div className="min-w-0 space-y-2 text-sm font-medium">Tags<MultiChoice label="Tags" values={values.tag_ids}
+            disabled={Boolean(arxivUpdate || busy)} options={w.library.tags.map(t => ({value:t.id,label:t.name}))} onChange={ids => set('tag_ids',ids)} /></div>
+          {mode === 'upload' && <Label className="grid gap-2">New root category<Input value={newCategory} onChange={e => setNewCategory(e.target.value)} placeholder="Optional" maxLength={120} /></Label>}
+          {!arxivUpdate && <Label className="grid gap-2">New tags · comma-separated<Input value={newTags} onChange={e => setNewTags(e.target.value)} placeholder="e.g. Tactile, Benchmark" /></Label>}
         </div>}
       </fieldset>
       <ErrorText error={error} />
-      <div className="modal-actions"><span role="status">{busy && <><Loader2 size={15} className="spin" />{busy}</>}</span>
-        <button className="subtle" type="button" disabled={Boolean(busy)} onClick={close}>Cancel</button>
-        <button className="primary" disabled={Boolean(busy) || !formReady}>{paper ? 'Save changes' : mode === 'arxiv' ? 'Confirm import' : 'Save paper'}</button></div>
+      <DialogFooter>
+        <span role="status" className="me-auto flex items-center gap-2 text-sm text-muted-foreground">{busy && <><Loader2 className="size-4 animate-spin" />{busy}</>}</span>
+        {w.isDemo ? <Button variant="outline" asChild><a href="#/settings" onClick={close}>Connect GitHub to save</a></Button> :
+          <><Button type="button" variant="outline" disabled={Boolean(busy)} onClick={close}>Cancel</Button>
+            <Button type="submit" disabled={Boolean(busy) || !formReady}>{paper ? 'Save changes' : mode === 'arxiv' ? 'Confirm import' : 'Save paper'}</Button></>}
+      </DialogFooter>
     </form>
   </Modal>;
 }

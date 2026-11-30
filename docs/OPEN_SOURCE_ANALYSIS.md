@@ -12,7 +12,7 @@
 
 | Project | Reviewed revision and license | Role |
 | --- | --- | --- |
-| [Shadcn Admin](https://github.com/satnaing/shadcn-admin) | v2.2.1, `0b401cae16ef309cf79a1fe1638f46c4778f06fa`, MIT | React 19, Vite, Tailwind 4, Radix and cmdk. Adapted header, sidebar, main layout, theme provider and selected UI components. The upstream MIT notice is included. |
+| [Shadcn Admin](https://github.com/satnaing/shadcn-admin) | package 2.2.1, `0b401cae16ef309cf79a1fe1638f46c4778f06fa`, MIT | React 19, Vite, Tailwind 4, Radix and cmdk. Adapted header, sidebar, main layout, theme provider and selected UI components. The upstream MIT notice is included. |
 | [EmbedPDF](https://github.com/embedpdf/embed-pdf-viewer) | 3.4.0, Apache-2.0 | PDFium/WASM, stock viewer tools and a page-only color treatment. Serve runtime assets on the Pages origin. |
 | [TanStack Table](https://github.com/TanStack/table) | 8.21.3, MIT | Same stable API series used by the pinned Shadcn Admin commit. Row models, sorting, filters, visibility, resizing, selection and pagination. Keep the v8 API for upstream compatibility. |
 | [React Arborist](https://github.com/jameskerr/react-arborist) | 5.0.0, MIT | Controlled virtualized Explorer, keyboard navigation and dnd-kit. Occurrence IDs distinguish the same paper in several folders. |
@@ -23,7 +23,7 @@
 | [Paperlib](https://github.com/Future-Scholars/paperlib) | `da10c04ab827dc08463e89fe7ca0e51637d827bf`, GPL-3.0 | Vue/Electron desktop application. Reference for independent tags and folders, nested groups and bibliography workflows. |
 | [Paperthread](https://github.com/jaeyoon-kim-dev/pdf-viewer) | `e2f0e8a34c9b81b8fda2c392a00be0c410ad5083`, no license identified in the reviewed repository | Next.js, PDF.js and SQLite. Reference for compact zoom/outline controls, page color preferences and reading position. |
 
-Papra, Open Paper, Paperlib and Paperthread inform product design only. Their code, assets and backend services are outside the integration. Shadcn Admin’s business examples and its auth/query stack are outside the imported slice. RoboPaper’s CSS variables provide the shadcn tokens and retain its teal accents, compact table and reading-first layout.
+Papra, Open Paper, Paperlib and Paperthread inform product design only. Their code, assets and backend services are outside the integration. Shadcn Admin’s business examples and its auth/query stack are outside the imported slice. The pinned Shadcn Admin OKLCH theme governs the application shell and shared controls.
 
 [Shadcn Admin demo](https://shadcn-admin.netlify.app/) · [Papra demo](https://demo.papra.app/) · [Open Paper](https://openpaper.ai/) · [Paperlib screenshots and features](https://paperlib.app/en/) · [Paperthread features](https://github.com/jaeyoon-kim-dev/pdf-viewer#features)
 
@@ -35,7 +35,7 @@ Papra, Open Paper, Paperlib and Paperthread inform product design only. Their co
 - Paperlib’s official screenshot, documentation and `sidebar-library-view.vue` expose separate tag, folder and smart-filter trees. RoboPaper retains separate tag and category identities and a lightweight set of built-in views. [Paperlib UI and features](https://paperlib.app/en/)
 - Paperthread’s `components/reader.tsx` and README were inspected for page-color and reading-position controls. The reviewed project documents a self-hosted setup and provides no public demo listed in its README. [Paperthread reader](https://github.com/jaeyoon-kim-dev/pdf-viewer/blob/e2f0e8a34c9b81b8fda2c392a00be0c410ad5083/components/reader.tsx)
 
-React 19.3.1, TypeScript 5.9.3, Vite 8.4.0 and Tailwind 4.3.5 are pinned. Tailwind utilities are compiled against RoboPaper’s tokens, with the existing workspace styles providing the base. TanStack 8.21.3 follows the API used by Shadcn Admin. The folder view projects the same sorted and filtered rows into all assigned categories so multi-category papers appear in each folder. React Arborist 5 uses dnd-kit for pointer reordering and its own keyboard selection and rename behavior. Its publication-age exception is pinned to that exact version in pnpm.
+React 19.3.1, TypeScript 5.9.3, Vite 8.4.0 and Tailwind 4.3.5 are pinned. Tailwind compiles the original theme and base styles. Reader geometry and PDF colors use scoped styles. TanStack 8.21.3 follows the API used by Shadcn Admin. The folder view projects the same sorted and filtered rows into all assigned categories so multi-category papers appear in each folder. React Arborist 5 uses dnd-kit for pointer reordering and its own keyboard selection and rename behavior. Its publication-age exception is pinned to that exact version in pnpm.
 
 The build serves Shadcn Admin’s MIT notice, EmbedPDF’s Apache license and the runtime notice under `/licenses/`. The built-in EmbedPDF viewer and the file validator share the same local engine family and WASM asset. Original, Night, Sepia and Auto affect only page rasters, with selection, search and reader chrome kept on separate layers. The small adapter uses a version-pinned shadow DOM selector because the stock viewer has no public document-raster filter option. A browser test checks both application and removal of the filter.
 

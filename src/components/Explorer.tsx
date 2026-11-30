@@ -1,8 +1,12 @@
-import { Archive, BookOpen, ChevronDown, ChevronRight, FileText, Folder, FolderPlus, History, Inbox, MoreHorizontal, Plus, Settings2, Star } from 'lucide-react';
+import { Archive, BookOpen, ChevronDown, ChevronRight, FileText, Folder, FolderPlus, History, Inbox, MoreHorizontal, Settings2, Star } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Tree } from 'react-arborist';
 import type { NodeRendererProps, RowRendererProps } from 'react-arborist';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { SidebarGroup, SidebarGroupLabel, SidebarMenuButton } from './ui/sidebar';
+import { cn } from '@/lib/utils';
 import { now } from '../services/model';
 import { usePref } from '../app/preferences';
 import { useWorkspace } from '../app/workspace';
@@ -96,19 +100,19 @@ function ExplorerRow({ node, style, dragHandle }: NodeRendererProps<TreeItem>) {
   const [menu, setMenu] = useState(false);
   const row = node.data;
   const Icon = row.kind === 'paper' ? FileText : row.kind === 'virtual' ? virtual.find(item => item[0] === row.scope)![2] : Folder;
-  if (row.kind === 'section') return <div style={style} className="side-heading tree-section" onClick={e => e.stopPropagation()}>
-    <button className="tree-toggle" aria-label={node.isOpen ? 'Collapse categories' : 'Expand categories'} onClick={() => node.toggle()}>{node.isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</button>
-    <span>Categories</span>
-    <button className="icon-button" title="New category" aria-label="New category" disabled={!w.client || w.pending}
-      onClick={() => w.setDialog({ type: 'category' })}><FolderPlus size={16} /></button>
+  if (row.kind === 'section') return <div style={style} className="flex h-8 items-center gap-1 px-1 text-xs font-medium text-sidebar-foreground/70" onClick={e => e.stopPropagation()}>
+    <Button variant="ghost" size="icon" className="size-6" aria-label={node.isOpen ? 'Collapse categories' : 'Expand categories'} onClick={() => node.toggle()}>{node.isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</Button>
+    <span className="flex-1">Categories</span>
+    <Button variant="ghost" size="icon" className="size-7" title="New category" aria-label="New category" disabled={!w.client || w.pending}
+      onClick={() => w.setDialog({ type: 'category' })}><FolderPlus /></Button>
   </div>;
-  if (node.isEditing) return <form style={style} className="tree-edit" onSubmit={event => {
+  if (node.isEditing) return <form style={style} className="flex h-8 items-center" onSubmit={event => {
     event.preventDefault(); event.stopPropagation();
     node.submit(String(new FormData(event.currentTarget).get('name') ?? ''));
-  }}><input autoFocus name="name" aria-label="Category name" defaultValue={row.name} required maxLength={120}
+  }}><Input className="h-7" autoFocus name="name" aria-label="Category name" defaultValue={row.name} required maxLength={120}
     onBlur={() => node.reset()} onKeyDown={event => { event.stopPropagation(); if (event.key === 'Escape') node.reset(); }} /></form>;
   const hasChildren = Boolean(row.children?.length);
-  return <div ref={dragHandle} style={style} className={`side-row arborist-row ${row.kind} ${node.isSelected ? 'selected' : ''} ${node.willReceiveDrop ? 'receiving' : ''}`}
+  return <div ref={dragHandle} style={style} className={cn('flex h-8 w-full min-w-0 items-center rounded-md text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-within:ring-2 focus-within:ring-sidebar-ring', node.isSelected && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground', node.willReceiveDrop && 'ring-1 ring-inset ring-sidebar-ring')}
     title={row.name} onContextMenu={event => { if (w.client && row.kind === 'category') { event.preventDefault(); setMenu(true); } }}
     onDragOver={event => { if (w.client && row.kind === 'category' && event.dataTransfer.types.includes('application/x-robopaper')) event.preventDefault(); }}
     onDrop={event => {
@@ -124,14 +128,15 @@ function ExplorerRow({ node, style, dragHandle }: NodeRendererProps<TreeItem>) {
         return { library };
       });
     }}>
-    {row.kind !== 'paper' && <button className="tree-toggle" tabIndex={-1} aria-label={`${node.isOpen ? 'Collapse' : 'Expand'} ${row.name}`}
+    {row.kind !== 'paper' && <Button variant="ghost" size="icon" className="size-5 shrink-0 hover:bg-transparent" tabIndex={-1} aria-label={`${node.isOpen ? 'Collapse' : 'Expand'} ${row.name}`}
       disabled={!hasChildren} onClick={event => { event.stopPropagation(); node.toggle(); }}>
       {node.isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-    </button>}
-    <Icon size={16} className={row.kind === 'category' ? `hue ${row.color}` : undefined} />
-    <span>{row.name}</span>{row.count !== undefined && <small>{row.count}</small>}
+    </Button>}
+    <Icon className={cn('mx-1 size-4 shrink-0', row.kind === 'paper' && 'ms-2 text-muted-foreground')} />
+    <span className="min-w-0 flex-1 truncate">{row.name}</span>
+    {row.count !== undefined && <small className="px-2 text-xs tabular-nums text-muted-foreground">{row.count}</small>}
     {w.client && row.kind === 'category' && <DropdownMenu open={menu} onOpenChange={setMenu}>
-      <DropdownMenuTrigger className="category-actions" aria-label={`Manage ${row.name}`} onClick={e => e.stopPropagation()}><MoreHorizontal size={15} /></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-6 shrink-0" aria-label={`Manage ${row.name}`} onClick={e => e.stopPropagation()}><MoreHorizontal /></Button></DropdownMenuTrigger>
       <DropdownMenuContent align="start" onClick={e => e.stopPropagation()} onCloseAutoFocus={event => event.preventDefault()}>
         <DropdownMenuItem onSelect={() => setTimeout(() => { void node.edit(); }, 0)}>Rename</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => w.setDialog({ type: 'category', category: row.categoryId })}>Edit category</DropdownMenuItem>
@@ -141,7 +146,7 @@ function ExplorerRow({ node, style, dragHandle }: NodeRendererProps<TreeItem>) {
   </div>;
 }
 
-export function Explorer({ selected, reader = false }: { selected?: string; reader?: boolean }) {
+export function Explorer({ selected, reader = false, className, onActivate }: { selected?: string; reader?: boolean; className?: string; onActivate?: () => void }) {
   const w = useWorkspace();
   const { papers, categories } = w.library;
   const viewport = useRef<HTMLDivElement>(null);
@@ -162,10 +167,10 @@ export function Explorer({ selected, reader = false }: { selected?: string; read
     ? w.scope.startsWith('category:') ? w.scope : virtualNodeId(w.scope)
     : readerSelection?.endsWith('/paper:' + selected) || !selected ? readerSelection : `${virtualNodeId('all')}/paper:${selected}`;
 
-  return <aside className="explorer" aria-label="Library explorer">
-    <div className="side-section side-heading"><span>Library</span><button className="icon-button" title="Add paper" aria-label="Add paper from library" onClick={w.add}><Plus size={17} /></button></div>
-    <div className="tree-viewport" ref={viewport}>
-      <Tree data={data} height={height} width="100%" indent={13} rowHeight={34} overscanCount={8} aria-label="Paper categories" className="library-tree"
+  return <aside className={cn("flex min-h-0 flex-1 flex-col", className)} aria-label="Library explorer">
+    <SidebarGroup className="min-h-0 flex-1"><SidebarGroupLabel>Library</SidebarGroupLabel>
+    <div className="min-h-0 flex-1" ref={viewport}>
+      <Tree data={data} height={height} width="100%" indent={13} rowHeight={32} overscanCount={8} aria-label="Paper categories" className="library-tree"
         initialOpenState={initialOpen.current} openByDefault={false} selection={active} disableMultiSelection renderRow={ContainedRow}
         onToggle={id => {
           const current = initialOpen.current;
@@ -175,10 +180,11 @@ export function Explorer({ selected, reader = false }: { selected?: string; read
         }}
         onActivate={node => {
           const row = node.data;
-          if (row.kind === 'paper') { setReaderSelection(node.id); w.open(row.paperId); return; }
+          if (row.kind === 'paper') { setReaderSelection(node.id); w.open(row.paperId); onActivate?.(); return; }
           if (row.kind === 'section' || reader) { node.toggle(); return; }
           w.setScope(row.kind === 'category' ? `category:${row.categoryId}` : row.scope);
           w.setTag('');
+          onActivate?.();
         }}
         disableEdit={row => !w.client || w.pending || row.kind !== 'category'}
         disableDrag={row => !w.client || w.pending || (row.kind !== 'category' && row.kind !== 'paper')}
@@ -221,10 +227,7 @@ export function Explorer({ selected, reader = false }: { selected?: string; read
         }}
       >{ExplorerRow}</Tree>
     </div>
-    {w.client && <button className="side-row manage-tags" onClick={() => w.setDialog({ type: 'tags' })}><Settings2 size={15} /><span>Manage tags</span></button>}
-    <div className="side-bottom">
-      <i className={w.client ? 'connected' : ''} />
-      <div><strong>{w.client ? 'GitHub connected' : w.isDemo ? 'Example library' : 'GitHub disconnected'}</strong><span>{w.client?.repository ?? (w.isDemo ? 'Read-only workspace' : 'Personal workspace')}</span></div>
-    </div>
+    {w.client && <SidebarMenuButton onClick={() => w.setDialog({ type: 'tags' })}><Settings2 /><span>Manage tags</span></SidebarMenuButton>}
+    </SidebarGroup>
   </aside>;
 }

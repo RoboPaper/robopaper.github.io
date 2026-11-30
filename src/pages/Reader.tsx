@@ -4,7 +4,10 @@ import { Group, Panel, Separator, useGroupRef } from 'react-resizable-panels';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../components/ui/sheet';
 import { readPref, usePref } from '../app/preferences';
 import { messages, useWorkspace } from '../app/workspace';
-import { Explorer } from '../components/Explorer';
+import { AppSidebar } from '../components/layout/app-sidebar';
+import { Main } from '../components/layout/main';
+import { Button } from '../components/ui/button';
+import { useSidebar } from '../components/ui/sidebar';
 import Inspector from '../components/Inspector';
 import { SearchButton } from '../components/Controls';
 import type { Paper } from '../services/model';
@@ -79,8 +82,8 @@ function CurrentPDF({ paper, tools }: { paper: Paper; tools: React.ReactNode }) 
   return <div className="reader-center"><Suspense fallback={<div className="pdf-overlay">Starting PDF reader…</div>}>
     <PdfReader name={(paper.short_title || paper.title) + '.pdf'} size={w.isDemo ? undefined : paper.pdf.size_bytes}
       initial={initial.current} onProgress={onProgress} load={(signal, progress) => w.pdf(paper, signal, progress)} toolbar={tools} />
-    {w.client && <div className="reading-sync"><span>{sync === 'saved' ? 'Reading position synced' : sync === 'syncing' ? 'Syncing reading position…' : sync === 'error' ? 'Reading position not synced' : 'Reading position saved in this session'}</span>
-      {(sync === 'local' || sync === 'error') && <button className="subtle" onClick={() => void flush.current?.()}>Sync now</button>}</div>}
+    {w.client && <div className="flex min-h-7 items-center justify-between gap-2 border-t bg-background px-3 text-xs text-muted-foreground"><span>{sync === 'saved' ? 'Reading position synced' : sync === 'syncing' ? 'Syncing reading position…' : sync === 'error' ? 'Reading position not synced' : 'Reading position saved in this session'}</span>
+      {(sync === 'local' || sync === 'error') && <Button variant="ghost" size="sm" className="h-6" onClick={() => void flush.current?.()}>Sync now</Button>}</div>}
   </Suspense></div>;
 }
 
@@ -90,14 +93,14 @@ export default function Reader({ id }: { id?: string }) {
   const [savedLayout, setSavedLayout] = usePref('reader-panels', {
     explorer: readPref('reader-left', 18), inspector: readPref('reader-right', 22),
   });
-  const [desktopLeft, setDesktopLeft] = usePref('reader-left-open', true);
+  const { open: desktopLeft, setOpen: setDesktopLeft, openMobile, setOpenMobile } = useSidebar();
   const [desktopRight, setDesktopRight] = usePref('reader-right-open', true);
-  const [mobilePanel, setMobilePanel] = useState<'left' | 'right' | null>(null);
+  const [mobileInspector, setMobileInspector] = useState(false);
   const [maximized, setMaximized] = useState(false);
-  const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 820px)').matches);
+  const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 767px)').matches);
   const group = useGroupRef();
-  const leftOpen = narrow ? mobilePanel === 'left' : desktopLeft && !maximized;
-  const rightOpen = narrow ? mobilePanel === 'right' : desktopRight && !maximized;
+  const leftOpen = narrow ? openMobile : desktopLeft && !maximized;
+  const rightOpen = narrow ? mobileInspector : desktopRight && !maximized;
   const leftSize = !narrow && leftOpen ? savedLayout.explorer : 0;
   const rightSize = !narrow && rightOpen ? savedLayout.inspector : 0;
   const defaultLayout = useRef({ explorer: leftSize, document: 100 - leftSize - rightSize, inspector: rightSize });
@@ -105,7 +108,7 @@ export default function Reader({ id }: { id?: string }) {
     group.current?.setLayout({ explorer: leftSize, document: 100 - leftSize - rightSize, inspector: rightSize });
   }, [leftSize, rightSize, group]);
   useEffect(() => {
-    const query = matchMedia('(max-width: 820px)');
+    const query = matchMedia('(max-width: 767px)');
     const onChange = () => setNarrow(query.matches);
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
@@ -114,7 +117,11 @@ export default function Reader({ id }: { id?: string }) {
     if (paper && paper.id !== w.lastPaper) w.open(paper.id);
   }, [paper, w]);
   function toggleSide(side: 'left' | 'right') {
-    if (narrow) { setMobilePanel(current => current === side ? null : side); return; }
+    if (narrow) {
+      if (side === 'left') { setMobileInspector(false); setOpenMobile(!openMobile); }
+      else { setOpenMobile(false); setMobileInspector(!mobileInspector); }
+      return;
+    }
     if (maximized) {
       setMaximized(false);
       if (side === 'left') setDesktopLeft(true); else setDesktopRight(true);
@@ -130,14 +137,14 @@ export default function Reader({ id }: { id?: string }) {
     setSavedLayout({ explorer: 18, inspector: 22 });
     group.current?.setLayout({ explorer: 18, document: 60, inspector: 22 });
   }
-  const tools = <div className="reader-tools">
-    <button className={`icon-button ${leftOpen ? 'on' : ''}`} aria-label="Toggle library explorer" aria-pressed={leftOpen} onClick={() => toggleSide('left')}><PanelLeft size={17} /></button>
-    <button className={`icon-button ${rightOpen ? 'on' : ''}`} aria-label="Toggle paper inspector" aria-pressed={rightOpen} onClick={() => toggleSide('right')}><PanelRight size={17} /></button>
-    {!narrow && <button className="icon-button" aria-label={maximized ? 'Restore reading layout' : 'Maximize reading area'} aria-pressed={maximized}
-      onClick={() => setMaximized(!maximized)}>{maximized ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>}
+  const tools = <div className="flex shrink-0 items-center gap-0.5 border-e pe-1">
+    <Button variant={leftOpen ? "secondary" : "ghost"} size="icon" className="size-8" aria-label="Toggle library explorer" aria-pressed={leftOpen} onClick={() => toggleSide('left')}><PanelLeft /></Button>
+    <Button variant={rightOpen ? "secondary" : "ghost"} size="icon" className="size-8" aria-label="Toggle paper inspector" aria-pressed={rightOpen} onClick={() => toggleSide('right')}><PanelRight /></Button>
+    {!narrow && <Button variant="ghost" size="icon" className="size-8" aria-label={maximized ? 'Restore reading layout' : 'Maximize reading area'} aria-pressed={maximized}
+      onClick={() => setMaximized(!maximized)}>{maximized ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</Button>}
   </div>;
-  const details = paper ? <Inspector key={paper.id} paper={paper} /> : <aside className="inspector empty-inspector"><SearchButton /></aside>;
-  return <main id="main" className="reader-layout">
+  const details = paper ? <Inspector key={paper.id} paper={paper} /> : <aside className="p-4"><SearchButton /></aside>;
+  return <Main id="main" tabIndex={-1} fixed fluid className="reader-layout min-h-0 p-0">
     <Group className="reader-panel-group" id="reading-workbench" defaultLayout={defaultLayout.current} groupRef={group}
       orientation="horizontal" disabled={narrow} onLayoutChanged={(layout, meta) => {
         if (narrow || maximized || !meta.isUserInteraction) return;
@@ -148,14 +155,14 @@ export default function Reader({ id }: { id?: string }) {
           inspector: preferred.inspector > 0 ? preferred.inspector : savedLayout.inspector });
       }}>
       <Panel id="explorer" className="reader-side-panel" minSize="12%" maxSize="35%" collapsible collapsedSize="0%">
-        {!narrow && leftOpen && <Explorer reader selected={paper?.id} />}
+        {!narrow && leftOpen && <AppSidebar page="reader" selected={paper?.id} embedded />}
       </Panel>
       <Separator id="reader-explorer-divider" className="panel-separator" aria-label="Resize library explorer" title="Double-click to reset reading layout"
         disabled={narrow || maximized} disableDoubleClick onDoubleClick={resetPanels} />
       <Panel id="document" className="document-panel" minSize="30%">
         {paper ? <CurrentPDF key={`${w.client?.repository}/${w.client?.target.branch}/${paper.id}/${paper.pdf.sha256}`} paper={paper} tools={tools} />
-          : <div className="reader-center"><div className="pdf-toolbar">{tools}</div><div className="empty reader-empty">
-            <FileText size={31} /><h2>{id ? 'Paper unavailable' : 'Open a paper'}</h2><p>{!w.client ? 'Connect your library in Settings to read private papers.' : 'Select a paper from your library to start reading.'}</p><SearchButton />
+          : <div className="reader-center"><div className="border-b bg-background p-1">{tools}</div><div className="grid flex-1 place-content-center justify-items-center gap-3 p-4 text-center text-sm text-muted-foreground">
+            <FileText size={28} /><h2 className="text-lg font-semibold text-foreground">{id ? 'Paper unavailable' : 'Open a paper'}</h2><p>{!w.client ? 'Connect your library in Settings to read private papers.' : 'Select a paper from your library to start reading.'}</p><SearchButton />
           </div></div>}
       </Panel>
       <Separator id="reader-inspector-divider" className="panel-separator" aria-label="Resize paper inspector" title="Double-click to reset reading layout"
@@ -164,12 +171,12 @@ export default function Reader({ id }: { id?: string }) {
         {!narrow && rightOpen && details}
       </Panel>
     </Group>
-    {narrow && <Sheet open={mobilePanel !== null} onOpenChange={open => { if (!open) setMobilePanel(null); }}>
-      <SheetContent side={mobilePanel === 'left' ? 'left' : 'right'} className="reader-drawer">
-        <SheetHeader><SheetTitle>{mobilePanel === 'left' ? 'Paper library' : 'Paper details'}</SheetTitle>
-          <SheetDescription className="sr-only">{mobilePanel === 'left' ? 'Explore paper categories.' : 'Inspect and manage the selected paper.'}</SheetDescription></SheetHeader>
-        <div className="reader-drawer-content">{mobilePanel === 'left' ? <Explorer reader selected={paper?.id} /> : details}</div>
+    {narrow && <Sheet open={mobileInspector} onOpenChange={setMobileInspector}>
+      <SheetContent side="right" className="w-[min(360px,88vw)] gap-0">
+        <SheetHeader className="border-b"><SheetTitle>Paper details</SheetTitle>
+          <SheetDescription className="sr-only">Inspect and manage the selected paper.</SheetDescription></SheetHeader>
+        <div className="min-h-0 flex-1">{details}</div>
       </SheetContent>
     </Sheet>}
-  </main>;
+  </Main>;
 }

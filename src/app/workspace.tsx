@@ -10,7 +10,7 @@ import { emptyLibrary, now } from '../services/model';
 import type { Library, Paper } from '../services/model';
 import { readPref, usePref } from './preferences';
 
-export type Dialog = { type: 'add' | 'edit' | 'delete' | 'category' | 'tags' | 'batch' | 'search'; paper?: Paper; category?: string; ids?: string[] };
+export type Dialog = { type: 'add' | 'edit' | 'delete' | 'category' | 'tags' | 'batch' | 'move' | 'paper-tags' | 'search'; paper?: Paper; category?: string; ids?: string[]; mode?: 'upload' | 'arxiv' };
 type Scope = 'all' | 'important' | 'inbox' | 'added' | 'read' | `category:${string}`;
 
 const messages = (error: unknown) => error instanceof Error ? error.message : 'Operation failed.';
@@ -45,13 +45,13 @@ function useWorkspaceState() {
   const isDemo = !client && demo;
   const search = useMemo(() => paperSearch(current), [current]);
   function notify(text: string, error = false) {
-    toast.custom(id => <div role={error ? 'alert' : 'status'} className={`notification ${error ? 'failed' : ''}`}>
+    toast.custom(id => <div role={error ? 'alert' : 'status'} className={`notification flex items-center gap-2 rounded-lg border bg-popover p-3 text-sm shadow-lg ${error ? 'text-destructive' : 'text-popover-foreground'}`}>
       {error ? <CircleAlert size={17} /> : <CircleCheck size={17} />}
-      <span>{text}</span><button className="icon-button" aria-label="Dismiss notification" onClick={() => toast.dismiss(id)}>×</button>
+      <span>{text}</span><button className="ms-auto px-2 text-muted-foreground" aria-label="Dismiss notification" onClick={() => toast.dismiss(id)}>×</button>
     </div>, { duration: error ? 7000 : 3800 });
   }
-  function add() {
-    if (client) setDialog({ type: 'add' });
+  function add(mode: 'upload' | 'arxiv' = 'upload') {
+    if (client || isDemo) setDialog({ type: 'add', mode });
     else location.hash = '/settings';
   }
   function open(id: string) {

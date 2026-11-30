@@ -59,7 +59,8 @@ test('renders and measures a real private robotics PDF over authenticated CORS',
   await expect(rasters(page).first()).toBeVisible({timeout:90_000});
   const firstRender = Date.now() - started;
   await expect.poll(() => rasters(page).first().evaluate((img:HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-  await page.getByLabel('PDF page colors').selectOption('night');
+  await page.getByRole('combobox',{name:'PDF page colors'}).click();
+  await page.getByRole('option',{name:'Night',exact:true}).click();
   await expect(rasters(page).first()).toHaveCSS('filter', /invert/);
   const zoomControl = viewer(page).getByRole('textbox',{name:'Zoom Level'});
   const oldZoom = Number(await zoomControl.inputValue());
@@ -104,7 +105,9 @@ test('commits real upload, cross-session edits, replacement and deletion to GitH
   await dialog.getByLabel('Choose PDF file').setInputFiles({ name:'long.pdf', mimeType:'application/pdf', buffer:Buffer.from(makePdf(label, 150, 6 * 1024 * 1024)) });
   await expect(dialog.getByText('long.pdf')).toBeVisible({timeout:40_000});
   await dialog.getByLabel('Full title').fill(label);
-  await dialog.getByRole('listbox', {name:'Categories',exact:true}).selectOption({label});
+  await dialog.getByRole('button',{name:'Categories',exact:true}).click();
+  await page.getByRole('option',{name:label,exact:true}).click();
+  await page.keyboard.press('Escape');
   await dialog.getByLabel(/New tags/).fill(label);
   await dialog.getByLabel('New root category').fill(label + ' root');
   await dialog.getByRole('button', {name:'Save paper'}).click();
@@ -145,7 +148,10 @@ test('commits real upload, cross-session edits, replacement and deletion to GitH
     await expect(other.getByRole('heading', {name:label})).toBeVisible();
     await Promise.all([
       page.getByRole('complementary', {name:'Paper inspector'}).getByRole('button', {name:'4 stars', exact:true}).click(),
-      other.getByLabel('Change reading status').selectOption('reading'),
+      (async () => {
+        await other.getByRole('combobox',{name:'Change reading status'}).click();
+        await other.getByRole('option',{name:'Reading',exact:true}).click();
+      })(),
     ]);
     await expect.poll(async () => {
       const p = (await index()).papers.find(item => item.id === recorded.id);
@@ -160,7 +166,9 @@ test('commits real upload, cross-session edits, replacement and deletion to GitH
 
     const inspector = page.getByRole('complementary', {name:'Paper inspector'});
     await inspector.getByRole('button', {name:'Move paper',exact:true}).click();
-    await inspector.getByRole('listbox', {name:'Categories',exact:true}).selectOption({label: label + ' root'});
+    await inspector.getByRole('button',{name:'Categories',exact:true}).click();
+    await page.getByRole('option',{name:label,exact:true}).click();
+    await page.keyboard.press('Escape');
     await inspector.getByRole('button', {name:'Save categories',exact:true}).click();
     await expect(page.locator('.notification[role=status]').filter({hasText:'Moved paper'})).toBeVisible({timeout:40_000});
     expect((await index()).papers.find(item => item.id === recorded.id)?.category_ids).toHaveLength(1);
@@ -175,8 +183,9 @@ test('commits real upload, cross-session edits, replacement and deletion to GitH
     expect(replaced.pdf.path).not.toBe(recorded.pdf.path);
     await expect(page.locator('.pdf-footer')).toContainText('3 pages');
     await inspector.getByRole('button', {name:'Delete paper', exact:true}).click();
-    await dialog.getByRole('button', {name:'Delete paper', exact:true}).click();
-    await expect(dialog).toHaveCount(0, {timeout:60_000});
+    const confirmation = page.getByRole('alertdialog',{name:'Delete paper'});
+    await confirmation.getByRole('button',{name:'Delete paper',exact:true}).click();
+    await expect(confirmation).toHaveCount(0,{timeout:60_000});
     expect((await index()).papers.some(item => item.id === recorded.id)).toBe(false);
     const deleted = await fetch(`${root}/contents/${replaced.pdf.path}?ref=${encodeURIComponent(branch)}`, { headers });
     expect(deleted.status).toBe(404);
@@ -190,9 +199,8 @@ test('dispatches arXiv Actions from the browser and verifies the resulting index
   test.skip(!source, 'Set an arXiv ID missing from the isolated branch, or a newer version.');
   await connect(page);
   await page.getByRole('link', {name:'Overview', exact:true}).click();
-  await page.getByRole('button', {name:'Add paper', exact:true}).last().click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', {name:'Import arXiv'}).click();
+  await page.getByRole('button',{name:'Import',exact:true}).click();
+  const dialog = page.getByRole('dialog',{name:'Add paper'});
   await dialog.getByLabel('arXiv URL or identifier').fill(source!);
   await captureDialog(page, 'add-paper-arxiv');
   await dialog.getByRole('button', {name:'Fetch metadata'}).click();
@@ -259,6 +267,7 @@ test('keeps the last saved data when writes are denied and reconnects after a 40
   const ref = '**/git/ref/heads/**';
   await page.route(ref, route => route.fulfill({ status:401, headers:cors }));
   await page.getByRole('link', {name:'Settings',exact:true}).click();
+  await page.getByRole('link',{name:'Library Management',exact:true}).click();
   await page.getByRole('button', {name:'Refresh library',exact:true}).click();
   await expect(page.getByRole('alert').filter({hasText:'invalid or expired'})).toBeVisible({timeout:40_000});
   await page.unroute(ref);

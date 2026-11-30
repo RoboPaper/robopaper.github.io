@@ -8,7 +8,8 @@ import { usePref } from '../app/preferences';
 import { useTheme } from '../context/theme-provider';
 import { download } from '../services/model';
 import type { Paper } from '../services/model';
-import { ErrorText } from './Controls';
+import { Choice, ErrorText } from './Controls';
+import { Button } from './ui/button';
 
 type Progress = Paper['reading_progress'];
 type Loader = (signal: AbortSignal, progress: (bytes: number) => void) => Promise<Uint8Array>;
@@ -24,9 +25,9 @@ const readerLayout = (layout: Layout) => layout.remove('menu:document', { from: 
 const pageRasters = 'div[style*="--epdf-page-background"] img[draggable="false"][alt=""]';
 const viewerStyle = { height: '100%', width: '100%', display: 'block' };
 const tokens = {
-  surface: 'var(--panel)', 'surface-raised': 'var(--surface)', canvas: 'var(--canvas)',
-  text: 'var(--ink)', 'text-muted': 'var(--muted)', border: 'var(--line)', hover: 'var(--surface)',
-  radius: '6px', font: 'inherit',
+  surface: 'var(--background)', 'surface-raised': 'var(--popover)', canvas: 'var(--muted)',
+  text: 'var(--foreground)', 'text-muted': 'var(--muted-foreground)', border: 'var(--border)', hover: 'var(--accent)',
+  radius: 'calc(var(--radius) - 2px)', font: 'inherit',
 };
 const rotation = (degrees?: number) => degrees === 90 || degrees === 180 || degrees === 270 ? degrees : 0;
 
@@ -115,30 +116,31 @@ export default function PdfReader({ load, name, size, initial = baseProgress, on
   }
 
   return <section ref={outer} className={`pdf-shell pdf-${bodyTheme}`} aria-label="PDF reader">
-    <div className="pdf-toolbar reading-controls">
+    <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-1 border-b bg-background px-2 py-1">
       {toolbar}
-      <span className="reader-file-label" title={name}><FileText size={14} />{name}</span>
-      <span className="toolbar-fill" />
-      <select className="pdf-theme" aria-label="PDF page colors" value={bodyTheme} onChange={event => setBodyTheme(event.target.value as typeof bodyTheme)}>
-        <option value="auto">Auto</option><option value="original">Original</option><option value="night">Night</option><option value="sepia">Sepia</option>
-      </select>
-      <button className="icon-button" aria-label="Download PDF" title="Download original" disabled={!file} onClick={() => { if (file) download(file, name); }}><Download size={16} /></button>
-      <button className="icon-button" aria-label="Fullscreen" title="Fullscreen" onClick={() => {
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate px-1 text-xs text-muted-foreground" title={name}>
+        <FileText className="size-4 shrink-0" /><span className="truncate">{name}</span>
+      </span>
+      <Choice label="PDF page colors" className="h-8 w-auto px-2 text-xs" value={bodyTheme}
+        options={[{value:'auto',label:'Auto'},{value:'original',label:'Original'},{value:'night',label:'Night'},{value:'sepia',label:'Sepia'}]}
+        onChange={value => setBodyTheme(value as typeof bodyTheme)} />
+      <Button variant="ghost" size="icon" className="size-8" aria-label="Download PDF" title="Download original" disabled={!file} onClick={() => { if (file) download(file, name); }}><Download /></Button>
+      <Button variant="ghost" size="icon" className="size-8" aria-label="Fullscreen" title="Fullscreen" onClick={() => {
         const task = document.fullscreenElement ? document.exitFullscreen?.() : outer.current?.requestFullscreen?.();
         if (!task) { setFullscreenError('Fullscreen is unavailable in this browser.'); return; }
         void task.then(() => setFullscreenError('')).catch(() => setFullscreenError('Fullscreen is unavailable in this window.'));
-      }}><Maximize size={16} /></button>
+      }}><Maximize /></Button>
     </div>
     {fullscreenError && <ErrorText error={fullscreenError} />}
     <div className="embedpdf-stage">
       {file && !error && <PDFViewer src={file} elementRef={element} style={viewerStyle} onReady={ready}
         readOnly features={features} engine={engine} layout={readerLayout} warnBeforeLeaving={false} locale="en"
-        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#a0d4bc' : '#236850', tokens }} />}
+        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#cbd5e1' : '#334155', tokens }} />}
       {(loading || error) && <div className={`pdf-overlay ${error ? '' : 'pdf-loading'}`}>
-        {error ? <><ErrorText error={error} /><button className="subtle" onClick={() => setRetry(value => value + 1)}>Retry</button></>
-          : <><Loader2 className="spin" size={24} /><span role="status">{loading}</span></>}
+        {error ? <><ErrorText error={error} /><Button variant="outline" onClick={() => setRetry(value => value + 1)}>Retry</Button></>
+          : <><Loader2 className="animate-spin" size={24} /><span role="status">{loading}</span></>}
       </div>}
     </div>
-    <div className="pdf-footer"><FileText size={13} /><span title={name}>{name}</span><span>{pages ? `${pages} pages` : 'PDF'}</span></div>
+    <div className="pdf-footer border-t bg-background px-3 py-1 text-end text-xs text-muted-foreground">{pages ? `${pages} pages` : 'PDF'}</div>
   </section>;
 }

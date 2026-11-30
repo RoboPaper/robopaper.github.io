@@ -1,0 +1,55 @@
+/* Workspace geometry and EmbedPDF page color are specific to Reader. */
+.reader-layout {
+  height: calc(100svh - 4rem);
+}
+.reader-center,
+.pdf-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--muted);
+}
+.pdf-shell { flex: 1 1 auto; }
+.pdf-shell:fullscreen { width: 100%; height: 100%; }
+.embedpdf-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.embedpdf-stage > embedpdf-viewer { position: absolute; inset: 0; }
+.pdf-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .75rem;
+  padding: 1rem;
+  text-align: center;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: .875rem;
+  z-index: 1;
+}
+.reader-panel-group,
+.reader-panel-group > [data-panel] { min-height: 0; }
+.panel-separator {
+  z-index: 2;
+  width: 1px;
+  flex: 0 0 1px;
+  background: var(--border);
+}
+.panel-separator[data-separator="hover"],
+.panel-separator[data-separator="active"],
+.panel-separator:focus-visible {
+  background: var(--ring);
+  box-shadow: 0 0 0 1px var(--ring);
+}
+.pdf-shell.pdf-night,
+.dark .pdf-shell.pdf-auto { --rp-page-filter: invert(.88) hue-rotate(180deg); }
+.pdf-shell.pdf-sepia { --rp-page-filter: sepia(.38) brightness(.97); }
