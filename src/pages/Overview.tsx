@@ -22,7 +22,7 @@ export default function Overview() {
   const [sort, setSort] = useState({ key: 'Added', reverse: true });
   const [page, setPage] = useState(0);
   const [selection, setSelection] = useState<Set<string>>(new Set());
-  const [folders, setFolders] = useState<Record<string, boolean>>({});
+  const [folders, setFolders] = usePref<Record<string, boolean>>('overview-folders', {});
   const { papers, categories, tags } = w.library;
   const visibleColumns = columns.filter(c => !hidden.includes(c));
   const tagMap = useMemo(() => new Map(tags.map(t => [t.id, t])), [tags]);
@@ -111,7 +111,7 @@ export default function Overview() {
   return <div className="overview-layout">
     <Explorer />
     <main className={`overview ${compact ? 'compact' : ''}`} id="main">
-      <div className="workspace-heading"><div><div className="eyebrow">Research workspace</div><h1>Paper library</h1><p>Organize, find and read your research in one place.</p></div>
+      <div className="workspace-heading"><div><div className="eyebrow">Personal research workspace</div><h1>Paper library</h1></div>
         <button className="primary" onClick={w.add}><Plus size={17} /> Add paper</button></div>
       <div className="metrics" aria-label="Library statistics">{counts.map(([label, total, Icon, key]) => <button key={key} className="metric" onClick={() => {
         w.setScope(key === 'important' ? key : 'all');

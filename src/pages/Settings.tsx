@@ -59,6 +59,7 @@ export default function Settings({ theme, setTheme }: { theme: Theme; setTheme: 
       {total >= 800 * 1024 * 1024 && <div className="error-text">Referenced PDFs are approaching 1 GiB. Git history can use additional space.</div>}
       <div className="row-actions">
         <button className="subtle" disabled={!w.client || w.pending} onClick={() => void w.refresh()}><RefreshCw size={15} />Refresh library</button>
+        {w.client && <button className="subtle" onClick={() => w.setDialog({ type: 'tags' })}>Manage tags</button>}
         <button className="subtle" disabled={!w.client} onClick={() => download(new Blob([JSON.stringify({ schema_version: 1, ...w.library }, null, 2)], { type: 'application/json' }), 'robopaper-library.json')}><Download size={15} />Export JSON</button>
         <button className="subtle" disabled={!w.client} onClick={() => download(new Blob([w.library.papers.map(bibtex).join('\n\n')], { type: 'text/plain' }), 'robopaper.bib')}><Download size={15} />Export BibTeX</button>
       </div>

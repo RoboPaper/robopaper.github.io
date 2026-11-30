@@ -53,7 +53,7 @@ function App() {
       <span className="top-divider" />
       <nav aria-label="Main navigation">
         <a href="#/" className={current.page === 'overview' ? 'active' : ''} aria-current={current.page === 'overview' ? 'page' : undefined}><LibraryBig size={16} />Overview</a>
-        <a href={w.lastPaper ? '#/reader/' + encodeURIComponent(w.lastPaper) : '#/reader'} className={current.page === 'reader' ? 'active' : ''} aria-current={current.page === 'reader' ? 'page' : undefined}><BookOpen size={16} />Reader</a>
+        <a href={w.library.papers.some(p => p.id === w.lastPaper) ? '#/reader/' + encodeURIComponent(w.lastPaper) : '#/reader'} className={current.page === 'reader' ? 'active' : ''} aria-current={current.page === 'reader' ? 'page' : undefined}><BookOpen size={16} />Reader</a>
       </nav>
       <div className="top-actions">
         {current.page !== 'reader' && <SearchButton label="Quick search" />}
@@ -71,7 +71,7 @@ function App() {
       {current.page === 'settings' ? <Settings theme={appearance} setTheme={setAppearance} /> : current.page === 'reader' ? <Reader id={current.id} /> : <Overview />}
       {w.dialog && <LibraryDialog key={w.dialog.type + (w.dialog.paper?.id ?? '') + (w.dialog.category ?? '')} spec={w.dialog} />}
     </Suspense>
-    {w.toast && <div role={w.toast.error ? 'alert' : 'status'} className={`toast ${w.toast.error ? 'failed' : ''}`}>{w.toast.error ? <CircleAlert size={18} /> : <CircleCheck size={18} />}<span>{w.toast.text}</span><button className="icon-button" aria-label="Dismiss notification" onClick={() => w.notify('', false)}><X size={16} /></button></div>}
+    {w.toast && <div role={w.toast.error ? 'alert' : 'status'} className={`toast ${w.toast.error ? 'failed' : ''}`}>{w.toast.error ? <CircleAlert size={18} /> : <CircleCheck size={18} />}<span>{w.toast.text}</span><button className="icon-button" aria-label="Dismiss notification" onClick={() => w.notify('')}><X size={16} /></button></div>}
   </div>;
 }
 

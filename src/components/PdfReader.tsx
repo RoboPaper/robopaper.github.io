@@ -100,6 +100,7 @@ export default function PdfReader({ load, name, size, initial = baseProgress, on
       viewer.currentPageNumber = Math.min(Math.max(p.page, 1), viewer.pagesCount);
       ready = true;
       setLoading('');
+      setReadProgress();
     };
     events.on('pagesinit', onInit);
     events.on('pagechanging', ({ pageNumber }: { pageNumber: number }) => {

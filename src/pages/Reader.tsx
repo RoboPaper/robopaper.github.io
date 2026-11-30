@@ -112,14 +112,24 @@ export default function Reader({ id }: { id?: string }) {
   const paper = w.library.papers.find(p => p.id === (id || w.lastPaper)) ?? (!id ? w.library.papers[0] : undefined);
   const [left, setLeft] = usePref('reader-left', 18);
   const [right, setRight] = usePref('reader-right', 22);
-  const [leftOpen, setLeftOpen] = usePref('reader-left-open', true);
-  const [rightOpen, setRightOpen] = usePref('reader-right-open', true);
+  const [desktopLeft, setDesktopLeft] = usePref('reader-left-open', true);
+  const [desktopRight, setDesktopRight] = usePref('reader-right-open', true);
+  const [mobilePanel, setMobilePanel] = usePref<'left' | 'right' | null>('reader-mobile-panel', null);
+  const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 820px)').matches);
+  useEffect(() => {
+    const query = matchMedia('(max-width: 820px)');
+    const onChange = () => setNarrow(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  const leftOpen = narrow ? mobilePanel === 'left' : desktopLeft;
+  const rightOpen = narrow ? mobilePanel === 'right' : desktopRight;
   useEffect(() => {
     if (paper && paper.id !== w.lastPaper) w.open(paper.id);
   }, [paper, w]);
   const tools = <div className="reader-tools">
-    <button className={`icon-button ${leftOpen ? 'on' : ''}`} aria-label="Toggle library explorer" aria-pressed={leftOpen} onClick={() => setLeftOpen(!leftOpen)}><PanelLeft size={17} /></button>
-    <button className={`icon-button ${rightOpen ? 'on' : ''}`} aria-label="Toggle paper inspector" aria-pressed={rightOpen} onClick={() => setRightOpen(!rightOpen)}><PanelRight size={17} /></button>
+    <button className={`icon-button ${leftOpen ? 'on' : ''}`} aria-label="Toggle library explorer" aria-pressed={leftOpen} onClick={() => narrow ? setMobilePanel(leftOpen ? null : 'left') : setDesktopLeft(!leftOpen)}><PanelLeft size={17} /></button>
+    <button className={`icon-button ${rightOpen ? 'on' : ''}`} aria-label="Toggle paper inspector" aria-pressed={rightOpen} onClick={() => narrow ? setMobilePanel(rightOpen ? null : 'right') : setDesktopRight(!rightOpen)}><PanelRight size={17} /></button>
   </div>;
   return <main id="main" className={`reader-layout ${leftOpen ? 'has-left' : ''} ${rightOpen ? 'has-right' : ''}`}
     style={{ '--left-width': left + '%', '--right-width': right + '%' } as CSSProperties}>

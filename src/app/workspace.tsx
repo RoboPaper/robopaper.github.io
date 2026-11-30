@@ -58,8 +58,9 @@ function useWorkspaceState() {
     return [...sets[0].values()].filter(p => sets.every(set => set.has(p.id)));
   }
   function notify(text: string, error = false) {
-    setToast({ text, error });
     clearTimeout(timer.current);
+    setToast(text ? { text, error } : null);
+    if (!text) return;
     timer.current = setTimeout(() => setToast(null), error ? 7000 : 3800);
   }
   function add() {

@@ -48,12 +48,39 @@ export function makePdf(title: string, pages = 5, attachmentSize = 0) {
   ];
   for (let i = 0; i < pages; i++) {
     const titleLines = title.match(/.{1,50}(?:\s|$)|.{1,50}/g) ?? [title];
-    const paragraph = [
-      'We examine a simple manipulation task using a shared workspace and',
-      'a systematic sequence of observations. Each policy uses the same',
-      'input data, evaluation schedule and benchmark conditions.',
-      'The reference environment exposes a tabletop, two objects and',
-      'a constrained goal region. Our figures show three example traces.',
+    const paragraphs = [
+      [
+        'We examine a manipulation task in a shared',
+        'workspace with identical evaluation conditions.',
+        'Each policy receives the same input data and',
+        'follows a fixed protocol over repeated trials.',
+      ],
+      [
+        'The reference environment contains a tabletop,',
+        'two objects and a bounded goal region. A policy',
+        'chooses an action after every observation and',
+        'receives feedback following execution.',
+      ],
+      [
+        'The next sections describe the benchmark,',
+        'summarize the design choices and compare',
+        'performance under three example settings.',
+      ],
+      [
+        'The system logs pose, contact and task progress.',
+        'Failed movements are retained in the record',
+        'so the same analysis can be repeated later.',
+      ],
+      [
+        'We report a small set of evaluation traces',
+        'below. Each bar summarizes the outcome of',
+        'one repeated condition under the same policy.',
+      ],
+      [
+        'These measurements illustrate how a paper',
+        'can combine text, figures and methodology.',
+        'The example data are generated for RoboPaper.',
+      ],
     ];
     const stream = [
       '0.12 0.36 0.29 rg 48 725 500 2 re f',
@@ -63,9 +90,8 @@ export function makePdf(title: string, pages = 5, attachmentSize = 0) {
       `BT /F1 15 Tf 48 586 Td (${headings[i % headings.length]}) Tj ET`,
       ...[0, 1].flatMap(col => [
         `BT /F1 9 Tf ${48 + 260 * col} 557 Td 15 TL`,
-        ...Array.from({length: 3}, () => paragraph.flatMap(line => [
-          `(${ascii(line.slice(0, 65))}) Tj T*`,
-        ]).concat('T*')).flat(), 'ET',
+        ...paragraphs.slice(col * 3, (col + 1) * 3).flatMap(paragraph =>
+          [...paragraph.map(line => `(${ascii(line)}) Tj T*`), 'T*']), 'ET',
       ]),
       '0.91 0.95 0.93 rg 48 171 500 105 re f',
       '0.22 0.46 0.37 rg 74 189 70 32 re f 173 189 70 55 re f 272 189 70 67 re f 371 189 70 43 re f',

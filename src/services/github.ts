@@ -220,7 +220,13 @@ export class GitHub {
       runId = run?.id;
       if (run?.status === 'completed') {
         try {
-          const out = await (await this.content('result.json', resultRef, this.repository, signal)).json() as { ok: boolean; value: T; error?: string };
+          const result = await this.content('result.json', resultRef, this.repository, signal).catch(error => {
+            if (error instanceof GitHubError && error.status === 404) {
+              throw new Error(`GitHub Actions ended with ${run.conclusion ?? 'an unknown status'} before publishing a result. Check run #${run.id}.`);
+            }
+            throw error;
+          });
+          const out = await result.json() as { ok: boolean; value: T; error?: string };
           if (run.conclusion !== 'success' || !out.ok) throw new Error(out.error || `Workflow finished with ${run.conclusion}.`);
           return out.value;
         } finally {
