@@ -209,8 +209,10 @@ test('dispatches arXiv Actions from the browser and verifies the resulting index
   await dialog.getByLabel('Short title').fill('Browser import fixture');
   await dialog.getByRole('button', {name:'Confirm import'}).click();
   await expect(dialog).toHaveCount(0, {timeout:165_000});
-  await expect(page.getByRole('heading', {name:'Browser import fixture'})).toBeVisible();
-  expect((await index()).papers.some(p => p.title === title && p.pdf.size_bytes > 0)).toBe(true);
+  const imported = (await index()).papers.find(p => p.title === title && p.pdf.size_bytes > 0);
+  expect(imported).toBeDefined();
+  await expect(page).toHaveURL(new RegExp('#/reader/' + imported!.id + '$'), {timeout:30_000});
+  await expect(rasters(page).first()).toBeVisible({timeout:90_000});
 });
 
 test('rejects an invalid GitHub credential without retaining it', async ({ page }) => {

@@ -1,2 +1,6 @@
 minimumReleaseAgeExclude:
   - react-arborist@5.0.0
+
+# Keep Dialog, Select, and Popover in the same Radix dismissal stack.
+overrides:
+  '@radix-ui/react-dismissable-layer': 1.2.1
