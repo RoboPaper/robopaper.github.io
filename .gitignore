@@ -5,4 +5,4 @@ test-results/
 .env*
 .DS_Store
 
-public/pdf/
+public/licenses/

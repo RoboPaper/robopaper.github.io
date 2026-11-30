@@ -19,4 +19,4 @@ pnpm exec playwright install chromium webkit
 pnpm e2e
 ```
 
-See the [user guide](docs/USER_GUIDE.md), [architecture](docs/ARCHITECTURE.md), [deployment guide](docs/DEPLOYMENT.md) and [test report](docs/TEST_REPORT.md).
+See the [user guide](docs/USER_GUIDE.md), [architecture](docs/ARCHITECTURE.md), [deployment guide](docs/DEPLOYMENT.md), [open source integration](docs/OPEN_SOURCE_ANALYSIS.md) and [test report](docs/TEST_REPORT.md).

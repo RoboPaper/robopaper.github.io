@@ -1,11 +1,26 @@
 import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+
+const pdf = (page: Page) => page.locator('embedpdf-viewer');
+const raster = (page: Page) => pdf(page).locator('div[style*="--epdf-page-background"] img[draggable="false"][alt=""][src]').first();
+const nav = (page: Page, name: string) => pdf(page).getByRole('button', { name, exact: true });
 
 test('sorts, filters and opens papers through table, folders and keyboard search', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', {name:'Paper library'})).toBeVisible();
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
+  const explorer = page.getByRole('tree', {name:'Paper categories'});
+  await explorer.getByText('World Models', {exact:true}).click();
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
+  await explorer.getByText('All papers', {exact:true}).click();
+  await page.getByRole('button', {name:'Table display options'}).click();
+  await page.getByRole('menuitemcheckbox', {name:'Tags',exact:true}).click();
+  await expect(page.getByRole('columnheader', {name:/^Tags/})).toHaveCount(0);
+  await page.getByRole('button', {name:'Table display options'}).click();
+  await page.getByRole('menuitemcheckbox', {name:'Tags',exact:true}).click();
+  await expect(page.getByRole('columnheader', {name:/^Tags/})).toBeVisible();
   await page.getByRole('searchbox', {name:'Search library'}).fill('tactle priors');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
   await page.getByRole('searchbox', {name:'Search library'}).clear();
@@ -19,56 +34,57 @@ test('sorts, filters and opens papers through table, folders and keyboard search
   await page.getByRole('button', {name:'Expand all'}).click();
   await expect(page.locator('.folder-paper')).toHaveCount(8);
   await page.keyboard.press('Control+k');
-  await page.getByRole('searchbox', {name:'Global search input'}).fill('Robot Play');
-  await page.getByRole('searchbox', {name:'Global search input'}).press('Enter');
+  await page.getByRole('dialog', {name:'Search papers'}).getByRole('combobox', {name:'Search papers'}).fill('Robot Play');
+  await page.getByRole('dialog', {name:'Search papers'}).getByRole('combobox', {name:'Search papers'}).press('Enter');
   await expect(page).toHaveURL(/#\/reader\/demo-3$/);
   await expect(page.getByRole('heading', {name:'Learning Interactive World Models from Robot Play'})).toBeVisible();
 });
 
-test('renders selectable PDF pages, navigates and changes canvas colors', async ({ page }) => {
+test('reads PDFium pages, navigates and preserves the viewer across layout changes', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  const runtimeRequests: string[] = [];
+  page.on('request', request => { if (/embedpdf.*(?:wasm|worker)/i.test(request.url())) runtimeRequests.push(request.url()); });
   await page.goto('/#/reader/demo-1');
-  await expect(page.locator('.canvasWrapper canvas').first()).toBeVisible();
-  const abstract = page.locator('.textLayer').getByText('Abstract', { exact: true });
-  await expect(abstract).toBeVisible();
-  expect(await abstract.evaluate(element => {
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    const selection = document.getSelection()!;
-    selection.removeAllRanges();
-    selection.addRange(range);
-    const text = selection.toString();
-    selection.removeAllRanges();
-    return text;
-  })).toBe('Abstract');
-  await page.getByRole('button', {name:'Next PDF page'}).click();
-  await expect(page.getByLabel('PDF page number')).toHaveValue('2');
-  await page.getByRole('button', {name:'Outline', exact:true}).click();
-  await page.getByRole('button', {name:'Introduction', exact:true}).click();
-  await expect(page.getByLabel('PDF page number')).toHaveValue('1');
-  await page.getByRole('button', {name:'Thumbnails'}).click();
-  await page.getByRole('button', {name:'Open thumbnail page 3'}).click();
-  await expect(page.getByLabel('PDF page number')).toHaveValue('3');
-  await page.getByRole('button', {name:'Thumbnails'}).click();
-  await page.getByRole('button', {name:'Search PDF'}).click();
-  await page.getByLabel('Find in PDF').fill('manipulation');
-  await expect(page.locator('.pdf-find [aria-live]')).toHaveText(/\d+ \/ \d+/);
-  await expect(page.locator('.textLayer .highlight').first()).toBeVisible();
-  await page.getByRole('button', {name:'Close PDF search'}).click();
+  await expect(raster(page)).toBeVisible();
+  await expect.poll(() => raster(page).evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await nav(page, 'Next Page').click();
+  await expect(nav(page, '2 / 5')).toBeVisible();
+  await nav(page, 'Outline').click();
+  await pdf(page).getByRole('treeitem', { name: 'Introduction' }).click();
+  await expect(nav(page, '1 / 5')).toBeVisible();
+  await expect(pdf(page).getByRole('dialog', {name:'Outline'})).toHaveCount(0);
+  await nav(page, 'Thumbnails').click();
+  await pdf(page).getByRole('option', { name:'Page 3', exact:true }).dblclick();
+  await expect(nav(page, '3 / 5')).toBeVisible();
+  await expect(pdf(page).getByRole('dialog',{name:'Thumbnails'})).toHaveCount(0);
+  await nav(page, 'Search').click();
+  const search = pdf(page).getByRole('dialog',{name:'Search'});
+  await search.getByRole('textbox', { name:'Search document…' }).fill('manipulation');
+  await expect(search.getByText(/(?:of|\/)\s*5|5\s+(?:match|result)/i).first()).toBeVisible();
+  await search.getByRole('button', {name:'Close', exact:true}).click();
   await page.getByLabel('PDF page colors').selectOption('night');
-  await expect(page.locator('.canvasWrapper canvas').first()).toHaveCSS('filter', /invert/);
+  await expect(raster(page)).toHaveCSS('filter', /invert/);
+  await expect(nav(page, 'Search')).toHaveCSS('filter', 'none');
   await page.getByLabel('PDF page colors').selectOption('sepia');
-  await expect(page.locator('.canvasWrapper canvas').first()).toHaveCSS('filter', /sepia/);
+  await expect(raster(page)).toHaveCSS('filter', /sepia/);
   await page.getByLabel('PDF page colors').selectOption('original');
-  await expect(page.locator('.canvasWrapper canvas').first()).toHaveCSS('filter', 'none');
-  await page.getByRole('button', {name:'Rotate PDF'}).click();
-  await page.getByRole('button', {name:'Zoom in'}).click();
-  await page.getByRole('separator', {name:'Resize library explorer'}).focus();
+  await expect(raster(page)).toHaveCSS('filter', 'none');
+  await nav(page, 'View Controls').click();
+  await pdf(page).getByRole('menuitem', {name:'Rotate Clockwise',exact:true}).click();
+  await nav(page, 'Zoom In').click();
+  const divider = page.getByRole('separator', {name:'Resize library explorer'});
+  const initialSize = Number(await divider.getAttribute('aria-valuenow'));
+  const requestsBeforeResize = runtimeRequests.length;
+  await divider.focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('separator', {name:'Resize library explorer'})).toHaveAttribute('aria-valuenow', '19');
-  await page.getByRole('button', {name:'Toggle paper inspector'}).click();
+  await expect.poll(async () => Number(await divider.getAttribute('aria-valuenow'))).toBeGreaterThan(initialSize);
+  await divider.dblclick();
+  await expect.poll(async () => Number(await divider.getAttribute('aria-valuenow'))).toBeCloseTo(initialSize, 0);
+  await page.getByRole('button', {name:'Maximize reading area'}).click();
   await expect(page.getByRole('complementary', {name:'Paper inspector'})).toHaveCount(0);
-  await page.getByRole('button', {name:'Toggle paper inspector'}).click();
+  await page.getByRole('button', {name:'Restore reading layout'}).click();
   await expect(page.getByRole('complementary', {name:'Paper inspector'})).toBeVisible();
+  expect(runtimeRequests).toHaveLength(requestsBeforeResize);
   const saved = page.waitForEvent('download');
   await page.getByRole('button', {name:'Download PDF', exact:true}).first().click();
   expect((await saved).suggestedFilename()).toMatch(/\.pdf$/);
@@ -76,12 +92,13 @@ test('renders selectable PDF pages, navigates and changes canvas colors', async 
   await expect(page.getByRole('complementary', {name:'Library explorer'})).toHaveCount(0);
   await expect(page.getByRole('complementary', {name:'Paper inspector'})).toHaveCount(0);
   await page.getByRole('button', {name:'Toggle library explorer'}).click();
+  await expect(page.getByRole('dialog', {name:'Paper library'})).toBeVisible();
   await expect(page.getByRole('complementary', {name:'Library explorer'})).toBeVisible();
 });
 
 test('captures light and dark overview, reader and settings states', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium' || !process.env.ROBOPAPER_SCREENSHOTS);
-  await page.setViewportSize({width: 1440, height: 1050});
+  await page.setViewportSize({width: 1440, height: 900});
   const output = resolve(process.env.ROBOPAPER_SCREENSHOTS!);
   mkdirSync(output, { recursive: true });
   for (const theme of ['light', 'dark'] as const) {
@@ -91,12 +108,29 @@ test('captures light and dark overview, reader and settings states', async ({ pa
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await page.screenshot({path: resolve(output, `overview-${theme}.png`), fullPage: true});
     await page.goto('/#/reader/demo-1');
-    await expect(page.locator('.canvasWrapper canvas').first()).toBeVisible();
+    await expect(raster(page)).toBeVisible();
     await page.screenshot({path: resolve(output, `reader-${theme}.png`)});
     await page.getByRole('link', {name:'Settings', exact:true}).click();
     await expect(page.getByRole('heading', {name:'GitHub connection'})).toBeVisible();
     await page.screenshot({path: resolve(output, `settings-${theme}.png`), fullPage: true});
   }
+  await page.emulateMedia({colorScheme:'light'});
+  await page.goto('/');
+  await page.getByRole('button', {name:'Folders',exact:true}).click();
+  await expect(page.locator('.folder-paper')).toHaveCount(8);
+  await page.screenshot({path:resolve(output,'folder-view.png'),fullPage:true});
+  await page.getByRole('button', {name:'Table',exact:true}).click();
+  await page.setViewportSize({width:1920,height:1080});
+  await page.screenshot({path:resolve(output,'overview-wide.png')});
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible();
+  await page.screenshot({path:resolve(output,'reader-wide.png')});
+  await page.getByLabel('PDF page colors').selectOption('night');
+  await expect(raster(page)).toHaveCSS('filter',/invert/);
+  await page.screenshot({path:resolve(output,'pdf-night.png')});
+  await page.setViewportSize({width:430,height:900});
+  await page.screenshot({path:resolve(output,'reader-narrow.png')});
+
 });
 
 test('applies and remembers manual and system theme settings', async ({ page }) => {
@@ -111,4 +145,23 @@ test('applies and remembers manual and system theme settings', async ({ page }) 
   await page.getByRole('button', { name: 'system', exact: true }).click();
   await page.emulateMedia({colorScheme:'dark'});
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('copies text selected on an EmbedPDF page', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium');
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible();
+  const box = await pdf(page).locator('div[style*="--epdf-page-background"]').first().boundingBox();
+  expect(box).toBeTruthy();
+  const x = box!.x + box!.width * .077;
+  const y = box!.y + box!.height * .056;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + box!.width * .31, y, {steps:20});
+  await page.mouse.up();
+  await expect(pdf(page).getByRole('toolbar', {name:'Text selection actions'})).toBeVisible();
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+c' : 'Control+c');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('ROBOPAPER EXAMPLE LIBRARY');
 });

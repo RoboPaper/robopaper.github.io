@@ -1,4 +1,4 @@
-import { FileText, Search } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { messages, paperPatch, useWorkspace } from '../app/workspace';
@@ -8,6 +8,7 @@ import type { Status } from '../services/model';
 import { ErrorText, Modal, statusLabel } from './Controls';
 import { withinCategory } from './Explorer';
 import { PaperDialog } from './PaperDialog';
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from './ui/command';
 
 export function LibraryDialog({ spec }: { spec: Dialog }) {
   const w = useWorkspace();
@@ -19,21 +20,17 @@ export function LibraryDialog({ spec }: { spec: Dialog }) {
 function SearchDialog({ close }: { close: () => void }) {
   const w = useWorkspace();
   const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
-  const results = w.search(query).slice(0, 12);
-  const jump = (id: string) => { w.open(id); close(); };
+  const results = w.search(query).slice(0, 16);
   return <Modal title="Search papers" onClose={close}>
-    <label className="inline-search search-dialog-input"><Search size={17} /><input autoFocus type="search" value={query} placeholder="Search titles, authors, tags…" aria-label="Global search input"
-      onChange={event => { setQuery(event.target.value); setActive(0); }} onKeyDown={event => {
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-          event.preventDefault();
-          setActive(i => Math.min(Math.max(0, i + (event.key === 'ArrowDown' ? 1 : -1)), Math.max(0, results.length - 1)));
-        }
-        if (event.key === 'Enter' && results[active]) jump(results[active].id);
-      }} /></label>
-    <div className="search-results" aria-label="Search results">{results.map((p, i) => <button className={active === i ? 'on' : ''} key={p.id} onClick={() => jump(p.id)} onMouseEnter={() => setActive(i)}>
-      <FileText size={17} /><span><strong>{p.title}</strong><small>{p.authors.join(', ')}</small></span></button>)}
-      {!results.length && <p className="muted">No matching papers.</p>}</div>
+    <Command shouldFilter={false} label="Search papers">
+      <CommandInput autoFocus value={query} placeholder="Titles, authors, tags, arXiv ID or DOI…" aria-label="Global search input" onValueChange={setQuery} />
+      <CommandList className="search-results">
+        {results.map(p => <CommandItem value={p.id} key={p.id} onSelect={() => { w.open(p.id); close(); }}>
+          <FileText size={17} /><span><strong>{p.title}</strong><small>{p.authors.join(', ')}</small></span>
+        </CommandItem>)}
+        <CommandEmpty>No matching papers.</CommandEmpty>
+      </CommandList>
+    </Command>
   </Modal>;
 }
 

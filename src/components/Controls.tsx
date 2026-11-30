@@ -1,6 +1,7 @@
 import { Star, Search, CircleAlert, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { Dialog, DialogContent, DialogTitle } from './ui/dialog';
 import { useWorkspace, paperPatch } from '../app/workspace';
 import type { Paper, Status, Tag } from '../services/model';
 
@@ -37,19 +38,14 @@ export function ErrorText({ error }: { error: string }) {
   return error && <div className="error-text" role="alert"><CircleAlert size={16} />{error}</div>;
 }
 export function Modal({ title, children, onClose, wide, busy }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean; busy?: boolean }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const node = dialog.current;
-    node?.showModal();
-    return () => node?.close();
-  }, []);
-  return <dialog ref={dialog} className={wide ? 'modal wide' : 'modal'} aria-label={title} onCancel={event => {
-    event.preventDefault();
-    if (!busy) onClose();
-  }} onClick={event => { if (!busy && event.target === dialog.current) onClose(); }}>
-    <div className="modal-inner">
-      <header><h2>{title}</h2><button className="icon-button" aria-label="Close dialog" disabled={busy} onClick={onClose}><X size={19} /></button></header>
-      {children}
-    </div>
-  </dialog>;
+  return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
+    <DialogContent className={wide ? 'modal wide' : 'modal'} showCloseButton={false} aria-describedby={undefined}
+      onEscapeKeyDown={event => { if (busy) event.preventDefault(); }}
+      onInteractOutside={event => { if (busy) event.preventDefault(); }}>
+      <div className="modal-inner">
+        <header><DialogTitle>{title}</DialogTitle><button className="icon-button" aria-label="Close dialog" disabled={busy} onClick={onClose}><X size={19} /></button></header>
+        {children}
+      </div>
+    </DialogContent>
+  </Dialog>;
 }

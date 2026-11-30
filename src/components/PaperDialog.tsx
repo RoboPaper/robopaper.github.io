@@ -6,6 +6,7 @@ import { digest } from '../services/github';
 import { blankEditable, categorySchema, editableSchema, now, parseArxiv, statuses, tagSchema } from '../services/model';
 import type { Editable, Paper, Tag } from '../services/model';
 import { ErrorText, Modal, Rating, statusLabel } from './Controls';
+import { Input } from './ui/input';
 
 const PdfReader = lazy(() => import('./PdfReader'));
 type Attachment = { data: Uint8Array; name: string; hash: string };
@@ -155,7 +156,7 @@ export function PaperDialog({ paper, close }: { paper?: Paper; close: () => void
     <form onSubmit={submit} className="form-stack">
       <fieldset disabled={Boolean(busy)}>
         {mode === 'arxiv' ? <div className="import-input">
-          <label>arXiv URL or identifier<input placeholder="2301.00001v2" value={source} onChange={e => { setSource(e.target.value); setResolved(''); }} /></label>
+          <label>arXiv URL or identifier<Input placeholder="2301.00001v2" value={source} onChange={e => { setSource(e.target.value); setResolved(''); }} /></label>
           <button type="button" className="subtle" onClick={() => void fetchMetadata()} disabled={!source.trim()}>Fetch metadata</button>
         </div> : <div className="upload-block" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void pick(e.dataTransfer.files[0]); }}>
           <input type="file" accept="application/pdf,.pdf" ref={fileInput} onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} aria-label="Choose PDF file" />
@@ -166,23 +167,23 @@ export function PaperDialog({ paper, close }: { paper?: Paper; close: () => void
         {preview && attachment && mode === 'upload' && <div className="attachment-preview"><Suspense><PdfReader key={attachment.hash} load={async () => attachment.data} name={attachment.name} /></Suspense></div>}
         {arxivUpdate && <p className="muted">This version will replace the existing PDF. Its reading progress, classification, rating, status and notes will be retained.</p>}
         {formReady && <div className="form-grid">
-          <label className="full">Full title<input value={values.title} required maxLength={1000} onChange={e => set('title', e.target.value)} /></label>
-          <label>Short title<input value={values.short_title} onChange={e => set('short_title', e.target.value)} /></label>
-          <label>Venue<input value={values.venue} onChange={e => set('venue', e.target.value)} /></label>
-          <label>Year<input type="number" min={1000} max={9999} value={values.year ?? ''} onChange={e => set('year', Number(e.target.value) || null)} /></label>
+          <label className="full">Full title<Input value={values.title} required maxLength={1000} onChange={e => set('title', e.target.value)} /></label>
+          <label>Short title<Input value={values.short_title} onChange={e => set('short_title', e.target.value)} /></label>
+          <label>Venue<Input value={values.venue} onChange={e => set('venue', e.target.value)} /></label>
+          <label>Year<Input type="number" min={1000} max={9999} value={values.year ?? ''} onChange={e => set('year', Number(e.target.value) || null)} /></label>
           <label>Reading status<select value={values.status} disabled={Boolean(arxivUpdate)} onChange={e => set('status', e.target.value as Paper['status'])}>{statuses.map(s => <option key={s} value={s}>{statusLabel[s]}</option>)}</select></label>
           <label>Authors · one per line<textarea rows={3} value={authors} onChange={e => setAuthors(e.target.value)} /></label>
           <label>Abstract<textarea rows={3} value={values.abstract} onChange={e => set('abstract', e.target.value)} /></label>
-          <label>arXiv ID<input value={values.arxiv_id ?? ''} readOnly={mode === 'arxiv'} onChange={e => { set('arxiv_id', e.target.value || null); set('arxiv_version', null); }} /></label>
-          <label>DOI<input value={values.doi ?? ''} onChange={e => set('doi', e.target.value || null)} /></label>
-          {(['paper','project','code'] as const).map(key => <label key={key}>{`${key[0].toUpperCase()}${key.slice(1)} URL`}<input type="url" value={values.links[key]} onChange={e => set('links', { ...values.links, [key]: e.target.value })} /></label>)}
+          <label>arXiv ID<Input value={values.arxiv_id ?? ''} readOnly={mode === 'arxiv'} onChange={e => { set('arxiv_id', e.target.value || null); set('arxiv_version', null); }} /></label>
+          <label>DOI<Input value={values.doi ?? ''} onChange={e => set('doi', e.target.value || null)} /></label>
+          {(['paper','project','code'] as const).map(key => <label key={key}>{`${key[0].toUpperCase()}${key.slice(1)} URL`}<Input type="url" value={values.links[key]} onChange={e => set('links', { ...values.links, [key]: e.target.value })} /></label>)}
           <div className="field">Importance<Rating value={values.importance} onChange={arxivUpdate ? undefined : value => set('importance', value)} /></div>
           <label>Categories<select multiple size={4} disabled={Boolean(arxivUpdate)} value={values.category_ids} onChange={e => set('category_ids', Array.from(e.target.selectedOptions, o => o.value))}>
             {w.library.categories.map(c => <option key={c.id} value={c.id}>{c.parent_id ? '↳ ' : ''}{c.name}</option>)}</select></label>
           <label>Tags<select multiple size={4} disabled={Boolean(arxivUpdate)} value={values.tag_ids} onChange={e => set('tag_ids', Array.from(e.target.selectedOptions, o => o.value))}>
             {w.library.tags.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-          {mode === 'upload' && <label>New root category<input value={newCategory} onChange={e => setNewCategory(e.target.value)} placeholder="Optional" maxLength={120} /></label>}
-          {!arxivUpdate && <label className={mode === 'arxiv' ? 'full' : undefined}>New tags · comma-separated<input value={newTags} onChange={e => setNewTags(e.target.value)} placeholder="e.g. Tactile, Benchmark" /></label>}
+          {mode === 'upload' && <label>New root category<Input value={newCategory} onChange={e => setNewCategory(e.target.value)} placeholder="Optional" maxLength={120} /></label>}
+          {!arxivUpdate && <label className={mode === 'arxiv' ? 'full' : undefined}>New tags · comma-separated<Input value={newTags} onChange={e => setNewTags(e.target.value)} placeholder="e.g. Tactile, Benchmark" /></label>}
         </div>}
       </fieldset>
       <ErrorText error={error} />

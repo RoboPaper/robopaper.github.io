@@ -1,6 +1,8 @@
 import { createContext, useContext, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import Fuse from 'fuse.js';
+import { toast } from 'sonner';
+import { CircleAlert, CircleCheck } from 'lucide-react';
+import { paperSearch } from '../services/search';
 import { demoLibrary, makePdf } from '../services/demo';
 import { GitHub } from '../services/github';
 import type { Change, Target } from '../services/github';
@@ -9,7 +11,6 @@ import type { Library, Paper } from '../services/model';
 import { readPref, usePref } from './preferences';
 
 export type Dialog = { type: 'add' | 'edit' | 'delete' | 'category' | 'tags' | 'batch' | 'search'; paper?: Paper; category?: string; ids?: string[] };
-type Toast = { text: string; error: boolean };
 type Scope = 'all' | 'important' | 'inbox' | 'added' | 'read' | `category:${string}`;
 
 const messages = (error: unknown) => error instanceof Error ? error.message : 'Operation failed.';
@@ -31,7 +32,6 @@ function useWorkspaceState() {
   const [client, setClient] = useState<GitHub | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [demo, setDemo] = usePref('demo', true);
-  const [toast, setToast] = useState<Toast | null>(null);
   const [pending, setPending] = useState(false);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [scope, setScope] = useState<Scope>('all');
@@ -41,27 +41,14 @@ function useWorkspaceState() {
   const op = useRef(false);
   const recent = useRef<Map<string, Uint8Array>>(new Map());
   const readPositions = useRef(new Map<string, Paper['reading_progress']>());
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const current = client ? library : demo ? demoLibrary : emptyLibrary;
   const isDemo = !client && demo;
-  const lookup = useMemo(() => new Fuse(current.papers.map(p => ({
-    p, title: p.title, short: p.short_title, authors: p.authors.join(' '),
-    tags: current.tags.filter(t => p.tag_ids.includes(t.id)).map(t => t.name).join(' '),
-    categories: current.categories.filter(c => p.category_ids.includes(c.id)).map(c => c.name).join(' '),
-  })), { keys: [{ name: 'title', weight: 5 }, { name: 'short', weight: 3 }, 'authors', 'tags', 'categories'],
-    threshold: .32, ignoreLocation: true }), [current]);
-
-  function search(value: string) {
-    const terms = value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!terms.length) return current.papers;
-    const sets = terms.map(term => new Map(lookup.search(term).map(item => [item.item.p.id, item.item.p])));
-    return [...sets[0].values()].filter(p => sets.every(set => set.has(p.id)));
-  }
+  const search = useMemo(() => paperSearch(current), [current]);
   function notify(text: string, error = false) {
-    clearTimeout(timer.current);
-    setToast(text ? { text, error } : null);
-    if (!text) return;
-    timer.current = setTimeout(() => setToast(null), error ? 7000 : 3800);
+    toast.custom(id => <div role={error ? 'alert' : 'status'} className={`notification ${error ? 'failed' : ''}`}>
+      {error ? <CircleAlert size={17} /> : <CircleCheck size={17} />}
+      <span>{text}</span><button className="icon-button" aria-label="Dismiss notification" onClick={() => toast.dismiss(id)}>×</button>
+    </div>, { duration: error ? 7000 : 3800 });
   }
   function add() {
     if (client) setDialog({ type: 'add' });
@@ -146,7 +133,7 @@ function useWorkspaceState() {
     return bytes;
   }
 
-  return { library: current, client, account, isDemo, demo, setDemo, toast, notify, pending, dialog, setDialog,
+  return { library: current, client, account, isDemo, demo, setDemo, notify, pending, dialog, setDialog,
     scope, setScope, tag, setTag, search, open, lastPaper, add, connect, disconnect, transact, commit, quick, refresh, pdf, readPositions: readPositions.current };
 }
 

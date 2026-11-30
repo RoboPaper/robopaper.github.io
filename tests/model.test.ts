@@ -45,3 +45,20 @@ describe('Versioned library data', () => {
     expect(await digest(bytes)).toBe(await digest(bytes.slice()));
   });
 });
+
+it('ranks titles and resolves versioned arXiv and DOI queries exactly', async () => {
+  const { paperSearch } = await import('../src/services/search');
+  const library = structuredClone(demoLibrary);
+  const primary = library.papers[0];
+  primary.short_title = 'Precision Policy';
+  primary.arxiv_id = '2307.15818';
+  primary.arxiv_version = 2;
+  primary.doi = '10.1234/Precision';
+  library.papers[1].authors.push('Precision Policy');
+  const search = paperSearch(library);
+  expect(search('precision policy')[0].id).toBe(primary.id);
+  expect(search('https://arxiv.org/pdf/2307.15818v2.pdf').map(p => p.id)).toEqual([primary.id]);
+  expect(search('arXiv:2307.15818v1')).toEqual([]);
+  expect(search('https://doi.org/10.1234/PRECISION').map(p => p.id)).toEqual([primary.id]);
+  expect(search('10.1234/precisio')).toEqual([]);
+});

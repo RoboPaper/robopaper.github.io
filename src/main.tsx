@@ -1,11 +1,17 @@
+import './shadcn.css';
 import './styles.css';
 import { createRoot } from 'react-dom/client';
-import { BookOpen, CircleAlert, CircleCheck, GitFork, LibraryBig, Monitor, Moon, Plus, Settings as SettingsIcon, Sun, X } from 'lucide-react';
+import { BookOpen, GitFork, LibraryBig, Monitor, Moon, Plus, Settings as SettingsIcon, Sun } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { WorkspaceProvider, useWorkspace } from './app/workspace';
 import { usePref } from './app/preferences';
 import Overview from './pages/Overview';
-import type { Theme } from './pages/Settings';
+import { ThemeProvider, useTheme } from './context/theme-provider';
+import { Header } from './components/layout/header';
+import { SidebarProvider } from './components/ui/sidebar';
+import { Toaster } from './components/ui/sonner';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from './components/ui/dropdown-menu';
 import { SearchButton } from './components/Controls';
 
 const Reader = lazy(() => import('./pages/Reader'));
@@ -22,20 +28,14 @@ function route() {
 function App() {
   const w = useWorkspace();
   const [current, setRoute] = useState(route);
-  const [appearance, setAppearance] = usePref<Theme>('theme', 'system');
+  const { theme: appearance, setTheme: setAppearance } = useTheme();
+  const [libraryOpen, setLibraryOpen] = usePref('library-open', true);
   const ThemeIcon = appearance === 'dark' ? Moon : appearance === 'light' ? Sun : Monitor;
   useEffect(() => {
     const listener = () => setRoute(route());
     addEventListener('hashchange', listener);
     return () => removeEventListener('hashchange', listener);
   }, []);
-  useEffect(() => {
-    const system = matchMedia('(prefers-color-scheme: dark)');
-    const apply = () => { document.documentElement.dataset.theme = appearance === 'system' ? system.matches ? 'dark' : 'light' : appearance; };
-    apply();
-    system.addEventListener('change', apply);
-    return () => system.removeEventListener('change', apply);
-  }, [appearance]);
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !w.dialog) {
@@ -46,9 +46,9 @@ function App() {
     addEventListener('keydown', listener);
     return () => removeEventListener('keydown', listener);
   }, [w]);
-  return <div className="app">
+  return <SidebarProvider className="app" style={{ '--sidebar-width': 'clamp(192px, 16vw, 228px)' } as CSSProperties} open={libraryOpen} onOpenChange={setLibraryOpen}>
     <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); const main = document.querySelector('main'); if (main) { main.tabIndex = -1; main.focus(); } }}>Skip to content</a>
-    <header className="topbar">
+    <Header libraryToggle={current.page === 'overview'}>
       <a className="brand" href="#/" aria-label="RoboPaper Overview"><img src="/mark.svg" alt="" width="34" height="34" /><strong>RoboPaper</strong></a>
       <span className="top-divider" />
       <nav aria-label="Main navigation">
@@ -57,22 +57,28 @@ function App() {
       </nav>
       <div className="top-actions">
         {current.page !== 'reader' && <SearchButton label="Quick search" />}
-        <details className="dropdown theme-select"><summary aria-label="Theme"><ThemeIcon size={18} /></summary><div className="dropdown-panel">
-          {(['light', 'dark', 'system'] as const).map(t => <button key={t} className={t === appearance ? 'on' : ''} onClick={e => {
-            setAppearance(t); e.currentTarget.closest('details')?.removeAttribute('open');
-          }}>{t[0].toUpperCase() + t.slice(1)}</button>)}
-        </div></details>
+        <DropdownMenu><DropdownMenuTrigger className="icon-button" aria-label="Theme"><ThemeIcon size={18} /></DropdownMenuTrigger>
+          <DropdownMenuContent align="end"><DropdownMenuRadioGroup value={appearance} onValueChange={value => {
+            if (value === 'light' || value === 'dark' || value === 'system') setAppearance(value);
+          }}>
+            <DropdownMenuRadioItem value="light">Light</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="dark">Dark</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="system">System</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup></DropdownMenuContent>
+        </DropdownMenu>
         <button className="header-add subtle" onClick={w.add}><Plus size={16} />Add paper</button>
         <a href="#/settings" className={`icon-button settings-link ${current.page === 'settings' ? 'on' : ''}`} aria-label="Settings" title="Settings"><SettingsIcon size={18} /></a>
       </div>
-    </header>
+    </Header>
     {w.isDemo && current.page !== 'settings' && <div className="demo-banner"><div><GitFork size={15} /><span>You’re viewing the read-only example library.</span></div><a href="#/settings">Connect GitHub</a></div>}
     <Suspense fallback={<main className="empty"><p>Loading workspace…</p></main>}>
       {current.page === 'settings' ? <Settings theme={appearance} setTheme={setAppearance} /> : current.page === 'reader' ? <Reader id={current.id} /> : <Overview />}
+    </Suspense>
+    <Suspense fallback={null}>
       {w.dialog && <LibraryDialog key={w.dialog.type + (w.dialog.paper?.id ?? '') + (w.dialog.category ?? '')} spec={w.dialog} />}
     </Suspense>
-    {w.toast && <div role={w.toast.error ? 'alert' : 'status'} className={`toast ${w.toast.error ? 'failed' : ''}`}>{w.toast.error ? <CircleAlert size={18} /> : <CircleCheck size={18} />}<span>{w.toast.text}</span><button className="icon-button" aria-label="Dismiss notification" onClick={() => w.notify('')}><X size={16} /></button></div>}
-  </div>;
+    <Toaster position="bottom-right" />
+  </SidebarProvider>;
 }
 
-createRoot(document.getElementById('root')!).render(<WorkspaceProvider><App /></WorkspaceProvider>);
+createRoot(document.getElementById('root')!).render(<ThemeProvider><WorkspaceProvider><App /></WorkspaceProvider></ThemeProvider>);

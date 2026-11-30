@@ -1,5 +1,9 @@
 import { Archive, BookOpen, ChevronDown, ChevronRight, FileText, Folder, FolderPlus, History, Inbox, MoreHorizontal, Plus, Settings2, Star } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Tree } from 'react-arborist';
+import type { NodeRendererProps, RowRendererProps } from 'react-arborist';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { now } from '../services/model';
 import { usePref } from '../app/preferences';
 import { useWorkspace } from '../app/workspace';
 import type { Category, Paper } from '../services/model';
@@ -38,76 +42,185 @@ const hues = ['green', 'purple', 'blue', 'gold', 'rose', 'sage'];
 export function categoryHue(category?: Category) {
   return hues[(category?.order ?? 0) % hues.length];
 }
+type VirtualKey = typeof virtual[number][0];
+type TreeItem = { id: string; name: string; count?: number; children?: TreeItem[] } & (
+  { kind: 'paper'; paperId: string; categoryId?: string } |
+  { kind: 'category'; categoryId: string; color: string } |
+  { kind: 'virtual'; scope: VirtualKey } |
+  { kind: 'section' }
+);
+const categoryNodeId = (id: string) => 'category:' + id;
+const virtualNodeId = (id: string) => 'view-' + id;
+const paperNode = (paper: Paper, parent: string, categoryId?: string): TreeItem => ({
+  id: `${parent}/paper:${paper.id}`, name: paper.short_title || paper.title, kind: 'paper', paperId: paper.id, categoryId,
+});
+
+function buildTree(papers: Paper[], categories: Category[], reader: boolean): TreeItem[] {
+  const folders = new Map<string, Category[]>();
+  const members = new Map<string, Paper[]>();
+  for (const cat of [...categories].sort((a, b) => a.order - b.order)) {
+    const parent = cat.parent_id ?? '';
+    const children = folders.get(parent) ?? [];
+    children.push(cat);
+    folders.set(parent, children);
+  }
+  for (const paper of papers) for (const id of paper.category_ids) {
+    const list = members.get(id) ?? [];
+    list.push(paper);
+    members.set(id, list);
+  }
+  function folder(cat: Category): { node: TreeItem; ids: Set<string> } {
+    const id = categoryNodeId(cat.id);
+    const children = (folders.get(cat.id) ?? []).map(folder);
+    const direct = members.get(cat.id) ?? [];
+    const ids = new Set(direct.map(p => p.id));
+    for (const child of children) for (const paperId of child.ids) ids.add(paperId);
+    return { ids, node: { id, name: cat.name, categoryId: cat.id, kind: 'category', color: categoryHue(cat), count: ids.size,
+      children: [...children.map(c => c.node), ...(reader ? direct.map(p => paperNode(p, id, cat.id)) : [])] } };
+  }
+  const views = virtual.map(([scope, name]): TreeItem => {
+    const id = virtualNodeId(scope);
+    const matching = scopePapers(papers, scope, categories);
+    return { id, name, kind: 'virtual', scope, count: matching.length, children: reader ? matching.map(p => paperNode(p, id)) : undefined };
+  });
+  return [...views, { id: 'category-root', name: 'Categories', kind: 'section', children: (folders.get('') ?? []).map(cat => folder(cat).node) }];
+}
+
+function ContainedRow({ node, attrs, innerRef, children }: RowRendererProps<TreeItem>) {
+  return <div {...attrs} ref={innerRef} style={{ ...attrs.style, minWidth: 0 }}
+    onFocus={event => event.stopPropagation()} onClick={node.handleClick}>{children}</div>;
+}
+
+function ExplorerRow({ node, style, dragHandle }: NodeRendererProps<TreeItem>) {
+  const w = useWorkspace();
+  const [menu, setMenu] = useState(false);
+  const row = node.data;
+  const Icon = row.kind === 'paper' ? FileText : row.kind === 'virtual' ? virtual.find(item => item[0] === row.scope)![2] : Folder;
+  if (row.kind === 'section') return <div style={style} className="side-heading tree-section" onClick={e => e.stopPropagation()}>
+    <button className="tree-toggle" aria-label={node.isOpen ? 'Collapse categories' : 'Expand categories'} onClick={() => node.toggle()}>{node.isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</button>
+    <span>Categories</span>
+    <button className="icon-button" title="New category" aria-label="New category" disabled={!w.client || w.pending}
+      onClick={() => w.setDialog({ type: 'category' })}><FolderPlus size={16} /></button>
+  </div>;
+  if (node.isEditing) return <form style={style} className="tree-edit" onSubmit={event => {
+    event.preventDefault(); event.stopPropagation();
+    node.submit(String(new FormData(event.currentTarget).get('name') ?? ''));
+  }}><input autoFocus name="name" aria-label="Category name" defaultValue={row.name} required maxLength={120}
+    onBlur={() => node.reset()} onKeyDown={event => { event.stopPropagation(); if (event.key === 'Escape') node.reset(); }} /></form>;
+  const hasChildren = Boolean(row.children?.length);
+  return <div ref={dragHandle} style={style} className={`side-row arborist-row ${row.kind} ${node.isSelected ? 'selected' : ''} ${node.willReceiveDrop ? 'receiving' : ''}`}
+    title={row.name} onContextMenu={event => { if (w.client && row.kind === 'category') { event.preventDefault(); setMenu(true); } }}
+    onDragOver={event => { if (w.client && row.kind === 'category' && event.dataTransfer.types.includes('application/x-robopaper')) event.preventDefault(); }}
+    onDrop={event => {
+      const id = event.dataTransfer.getData('application/x-robopaper');
+      if (!w.client || !id || row.kind !== 'category') return;
+      event.preventDefault();
+      const append = event.shiftKey;
+      void w.quick('Updated paper category', library => {
+        const paper = library.papers.find(p => p.id === id);
+        if (!paper) throw new Error('Paper no longer exists.');
+        paper.category_ids = append ? [...new Set([...paper.category_ids, row.categoryId])] : [row.categoryId];
+        paper.updated_at = now();
+        return { library };
+      });
+    }}>
+    {row.kind !== 'paper' && <button className="tree-toggle" tabIndex={-1} aria-label={`${node.isOpen ? 'Collapse' : 'Expand'} ${row.name}`}
+      disabled={!hasChildren} onClick={event => { event.stopPropagation(); node.toggle(); }}>
+      {node.isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+    </button>}
+    <Icon size={16} className={row.kind === 'category' ? `hue ${row.color}` : undefined} />
+    <span>{row.name}</span>{row.count !== undefined && <small>{row.count}</small>}
+    {w.client && row.kind === 'category' && <DropdownMenu open={menu} onOpenChange={setMenu}>
+      <DropdownMenuTrigger className="category-actions" aria-label={`Manage ${row.name}`} onClick={e => e.stopPropagation()}><MoreHorizontal size={15} /></DropdownMenuTrigger>
+      <DropdownMenuContent align="start" onClick={e => e.stopPropagation()} onCloseAutoFocus={event => event.preventDefault()}>
+        <DropdownMenuItem onSelect={() => setTimeout(() => { void node.edit(); }, 0)}>Rename</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => w.setDialog({ type: 'category', category: row.categoryId })}>Edit category</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => w.setDialog({ type: 'category', category: 'parent:' + row.categoryId })}>New child</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>}
+  </div>;
+}
+
 export function Explorer({ selected, reader = false }: { selected?: string; reader?: boolean }) {
   const w = useWorkspace();
-  const [open, setOpen] = usePref<Record<string, boolean>>('tree', {});
-  const [menu, setMenu] = useState<string | null>(null);
   const { papers, categories } = w.library;
-  const [group, setGroup] = useState('all');
-  const showVirtual = reader && virtual.some(([key]) => key === group) && Boolean(open['view-' + group]);
-  const selectPaper = (p: Paper) => <button key={p.id} className={`side-row paper-node ${selected === p.id ? 'selected' : ''}`}
-    title={p.title} onClick={() => w.open(p.id)} draggable={Boolean(w.client)}
-    onDragStart={event => event.dataTransfer.setData('application/x-robopaper', p.id)}>
-    <FileText size={14} /><span>{p.short_title || p.title}</span>
-  </button>;
-
-  function renderCategory(cat: Category) {
-    const children = categories.filter(c => c.parent_id === cat.id).sort((a, b) => a.order - b.order);
-    const direct = papers.filter(p => p.category_ids.includes(cat.id));
-    const count = scopePapers(papers, `category:${cat.id}`, categories).length;
-    const expanded = Boolean(open[cat.id]);
-    const active = reader ? selected && direct.some(p => p.id === selected) : w.scope === `category:${cat.id}`;
-    return <div className="tree-node" key={cat.id}>
-      <div className={`category-line ${active && !reader ? 'selected' : ''}`}
-        onContextMenu={event => { if (w.client) { event.preventDefault(); setMenu(menu === cat.id ? null : cat.id); } }}
-        onDragOver={event => { if (w.client && event.dataTransfer.types.includes('application/x-robopaper')) event.preventDefault(); }}
-        onDrop={event => {
-          event.preventDefault();
-          const id = event.dataTransfer.getData('application/x-robopaper');
-          if (!id || !w.client) return;
-          void w.quick('Updated paper category', data => {
-            const p = data.papers.find(p => p.id === id);
-            if (!p) throw new Error('Paper no longer exists.');
-            p.category_ids = event.shiftKey ? Array.from(new Set([...p.category_ids, cat.id])) : [cat.id];
-            p.updated_at = new Date().toISOString();
-            return { library: data };
-          });
-        }}>
-        <button className="tree-toggle" aria-label={`${expanded ? 'Collapse' : 'Expand'} ${cat.name}`} disabled={!reader && !children.length} aria-expanded={expanded}
-          onClick={() => setOpen({ ...open, [cat.id]: !expanded })}>{expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</button>
-        <button title={cat.name} className="category-button" onClick={() => {
-          if (reader) setOpen({ ...open, [cat.id]: !expanded });
-          else { w.setScope(`category:${cat.id}`); w.setTag(''); }
-        }}>
-          <Folder size={16} className={`hue ${categoryHue(cat)}`} /><span>{cat.name}</span><small>{count}</small>
-        </button>
-        {w.client && <button className="category-actions" aria-label={`Manage ${cat.name}`} aria-expanded={menu === cat.id} onClick={() => setMenu(menu === cat.id ? null : cat.id)}><MoreHorizontal size={15} /></button>}
-      </div>
-      {menu === cat.id && <div className="tree-menu">
-        <button onClick={() => { w.setDialog({ type: 'category', category: cat.id }); setMenu(null); }}>Edit category</button>
-        <button onClick={() => { w.setDialog({ type: 'category', category: 'parent:' + cat.id }); setMenu(null); }}>New child</button>
-      </div>}
-      {expanded && <div className="tree-indent">{children.map(renderCategory)}{reader && direct.map(selectPaper)}</div>}
-    </div>;
-  }
+  const viewport = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(240);
+  const [storedOpen, setStoredOpen] = usePref<Record<string, boolean>>('tree', {});
+  const [readerSelection, setReaderSelection] = useState<string>();
+  const initialOpen = useRef<Record<string, boolean>>({ 'category-root': true, 'view-all': reader, ...Object.fromEntries(Object.entries(storedOpen).map(([id, open]) =>
+    [id.startsWith('view-') || id === 'category-root' || id.startsWith('category:') ? id : categoryNodeId(id), open])) });
+  const data = useMemo(() => buildTree(papers, categories, reader), [papers, categories, reader]);
+  useEffect(() => {
+    const node = viewport.current;
+    if (!node) return;
+    const observer = new ResizeObserver(() => setHeight(Math.max(1, node.clientHeight)));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const active = !reader
+    ? w.scope.startsWith('category:') ? w.scope : virtualNodeId(w.scope)
+    : readerSelection?.endsWith('/paper:' + selected) || !selected ? readerSelection : `${virtualNodeId('all')}/paper:${selected}`;
 
   return <aside className="explorer" aria-label="Library explorer">
     <div className="side-section side-heading"><span>Library</span><button className="icon-button" title="Add paper" aria-label="Add paper from library" onClick={w.add}><Plus size={17} /></button></div>
-    <div className="side-links">{virtual.map(([key, label, Icon]) => <div key={key}>
-      <button className={`side-row ${(reader ? group : w.scope) === key ? 'selected' : ''}`} onClick={() => {
-        if (reader) {
-          setGroup(key);
-          setOpen({ ...open, ['view-' + key]: group !== key || !open['view-' + key] });
-        } else {
-          w.setScope(key);
+    <div className="tree-viewport" ref={viewport}>
+      <Tree data={data} height={height} width="100%" indent={13} rowHeight={34} overscanCount={8} aria-label="Paper categories" className="library-tree"
+        initialOpenState={initialOpen.current} openByDefault={false} selection={active} disableMultiSelection renderRow={ContainedRow}
+        onToggle={id => {
+          const current = initialOpen.current;
+          const next = { ...current, [id]: !current[id] };
+          initialOpen.current = next;
+          setStoredOpen(next);
+        }}
+        onActivate={node => {
+          const row = node.data;
+          if (row.kind === 'paper') { setReaderSelection(node.id); w.open(row.paperId); return; }
+          if (row.kind === 'section' || reader) { node.toggle(); return; }
+          w.setScope(row.kind === 'category' ? `category:${row.categoryId}` : row.scope);
           w.setTag('');
-        }
-      }}><Icon size={16} /><span>{label}</span><small>{scopePapers(papers, key, categories).length}</small></button>
-      {showVirtual && group === key && <div className="tree-indent">{scopePapers(papers, key, categories).map(selectPaper)}</div>}
-    </div>)}</div>
-    <div className="side-section side-heading category-heading"><span>Categories</span><button className="icon-button" title="New category" aria-label="New category" disabled={!w.client}
-      onClick={() => w.setDialog({ type: 'category' })}><FolderPlus size={16} /></button></div>
-    <div className="side-links categories">{categories.filter(c => !c.parent_id).sort((a, b) => a.order - b.order).map(renderCategory)}</div>
+        }}
+        disableEdit={row => !w.client || w.pending || row.kind !== 'category'}
+        disableDrag={row => !w.client || w.pending || (row.kind !== 'category' && row.kind !== 'paper')}
+        disableDrop={({ parentNode, dragNodes }) => !w.client || w.pending || dragNodes.some(drag => {
+          if (drag.data.kind === 'paper') return parentNode.data?.kind !== 'category';
+          return drag.data.kind !== 'category' || !['category', 'section'].includes(parentNode.data?.kind) || drag.id === parentNode.id || drag.isAncestorOf(parentNode);
+        })}
+        onRename={({ node, name }) => {
+          const row = node.data;
+          if (row.kind !== 'category') return;
+          void w.quick('Renamed category', library => {
+            const cat = library.categories.find(item => item.id === row.categoryId);
+            if (!cat) throw new Error('Category no longer exists.');
+            cat.name = name.trim();
+            return { library };
+          });
+        }}
+        onMove={({ dragNodes, parentNode, index }) => {
+          const item = dragNodes[0]?.data;
+          const parent = parentNode?.data;
+          if (!item || !parent) return;
+          void w.quick('Updated paper category', library => {
+            const parentId = parent.kind === 'category' ? parent.categoryId : null;
+            if (item.kind === 'paper' && parentId) {
+              const paper = library.papers.find(p => p.id === item.paperId);
+              if (!paper) throw new Error('Paper no longer exists.');
+              paper.category_ids = [...new Set([...paper.category_ids.filter(id => id !== item.categoryId || id === parentId), parentId])];
+              paper.updated_at = now();
+            } else if (item.kind === 'category') {
+              const category = library.categories.find(c => c.id === item.categoryId);
+              if (!category) throw new Error('Category no longer exists.');
+              const siblings = library.categories.filter(c => c.id !== category.id && c.parent_id === parentId).sort((a, b) => a.order - b.order);
+              const point = category.parent_id === parentId && category.order < index ? index - 1 : index;
+              category.parent_id = parentId;
+              siblings.splice(Math.min(siblings.length, Math.max(0, point)), 0, category);
+              siblings.forEach((sibling, order) => { sibling.order = order; });
+            }
+            return { library };
+          });
+        }}
+      >{ExplorerRow}</Tree>
+    </div>
     {w.client && <button className="side-row manage-tags" onClick={() => w.setDialog({ type: 'tags' })}><Settings2 size={15} /><span>Manage tags</span></button>}
     <div className="side-bottom">
       <i className={w.client ? 'connected' : ''} />

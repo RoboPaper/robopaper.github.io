@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { makePdf } from '../src/services/demo';
 
 const repository = 'RoboPaper/paper-library';
@@ -10,6 +12,15 @@ test.skip(!enabled, 'Set ROBOPAPER_LIVE and an isolated integration branch.');
 const token = enabled ? getToken() : '';
 const rtTitle = /RT-2: Vision-Language-Action Models/;
 const root = 'https://api.github.com/repos/' + repository;
+const viewer = (page: Page) => page.locator('embedpdf-viewer');
+const rasters = (page: Page) => viewer(page).locator('div[style*="--epdf-page-background"] img[draggable="false"][alt=""][src]');
+
+async function captureDialog(page: Page, name: string) {
+  if (!process.env.ROBOPAPER_SCREENSHOTS) return;
+  const folder = resolve(process.env.ROBOPAPER_SCREENSHOTS);
+  mkdirSync(folder, { recursive: true });
+  await page.getByRole('dialog', {name:'Add paper'}).screenshot({path: resolve(folder, name + '.png')});
+}
 function getToken() {
   if (process.env.ROBOPAPER_TEST_TOKEN) return process.env.ROBOPAPER_TEST_TOKEN;
   const auth = spawnSync('git', ['credential', 'fill'], { encoding: 'utf8', input: 'protocol=https\nhost=github.com\n\n',
@@ -40,34 +51,36 @@ test('renders and measures a real private robotics PDF over authenticated CORS',
   const cdp = await page.context().newCDPSession(page);
   const heapBefore = (await cdp.send('Runtime.getHeapUsage')).usedSize;
   const network: string[] = [];
-  page.on('request', req => { if (/pdf\.worker|\/contents\/pdfs\//.test(req.url())) network.push(req.url()); });
+  page.on('request', req => { if (/embedpdf.*(?:worker|wasm)|\/contents\/pdfs\//.test(req.url())) network.push(req.url()); });
   await page.getByRole('link', {name:'Overview', exact:true}).click();
   const started = Date.now();
   await page.getByRole('button', {name:rtTitle}).first().click();
-  await expect(page.locator('.canvasWrapper canvas').first()).toBeVisible({timeout:90_000});
+  await expect(rasters(page).first()).toBeVisible({timeout:90_000});
   const firstRender = Date.now() - started;
-  await expect(page.locator('.textLayer span').filter({hasText:/RT-2/}).first()).toBeVisible();
+  await expect.poll(() => rasters(page).first().evaluate((img:HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await page.getByLabel('PDF page colors').selectOption('night');
-  await expect(page.locator('.canvasWrapper canvas').first()).toHaveCSS('filter', /invert/);
-  const canvas = page.locator('.canvasWrapper canvas').first();
-  const previousWidth = (await canvas.boundingBox())!.width;
+  await expect(rasters(page).first()).toHaveCSS('filter', /invert/);
+  const zoomControl = viewer(page).getByRole('textbox',{name:'Zoom Level'});
+  const oldZoom = Number(await zoomControl.inputValue());
   const zoomStart = Date.now();
-  await page.getByRole('button', {name:'Zoom in'}).click();
-  await expect(page.locator('.canvasWrapper canvas').first()).toBeVisible();
-  await expect(page.locator('.pdfViewer .page').first()).toHaveAttribute('data-loaded','true');
-  await expect.poll(async () => (await canvas.boundingBox())?.width ?? 0).toBeGreaterThan(previousWidth);
+  await viewer(page).getByRole('button', {name:'Zoom In',exact:true}).click();
+  await expect(rasters(page).first()).toBeVisible();
+  await expect.poll(async () => Number(await zoomControl.inputValue())).toBeGreaterThan(oldZoom);
   const zoomMs = Date.now() - zoomStart;
   expect(network.filter(url => url.includes('/contents/pdfs/'))).toHaveLength(1);
-  expect(network.some(url => url.includes('pdf.worker'))).toBe(true);
+  expect(network.some(url => url.includes('embedpdf-worker'))).toBe(true);
+  expect(network.some(url => url.endsWith('.wasm'))).toBe(true);
+  const origin = new URL(page.url()).origin;
+  expect(network.filter(url => url.includes('embedpdf')).every(url => new URL(url).origin === origin)).toBe(true);
   const data = await index();
   const paper = data.papers.find(p => rtTitle.test(p.title))!;
   expect(paper.pdf.size_bytes).toBeGreaterThan(5 * 1024 * 1024);
-  const canvasCount = await page.locator('.canvasWrapper canvas').count();
+  const rasterCount = await rasters(page).count();
   const heapWithPDF = (await cdp.send('Runtime.getHeapUsage')).usedSize;
   await expect.poll(() => page.workers().length).toBeGreaterThan(0);
   await page.getByRole('link', {name:'Settings',exact:true}).click();
   await expect.poll(() => page.workers().length).toBe(0);
-  console.log(JSON.stringify({ check:'private-pdf', pdfBytes:paper.pdf.size_bytes, firstCanvasMs:firstRender, zoomInteractionMs:zoomMs, canvasCount, heapBefore, heapWithPDF, workersAfterLeaving:page.workers().length }));
+  console.log(JSON.stringify({ check:'private-pdf', pdfBytes:paper.pdf.size_bytes, firstRasterMs:firstRender, zoomInteractionMs:zoomMs, rasterCount, heapBefore, heapWithPDF, workersAfterLeaving:page.workers().length }));
   await page.goto('/#/reader/' + paper.id);
   await page.reload();
   await expect(page.getByRole('heading', {name:'Paper unavailable'})).toBeVisible();
@@ -84,6 +97,7 @@ test('commits real upload, cross-session edits, replacement and deletion to GitH
   await expect(page.getByRole('dialog')).toHaveCount(0, {timeout:40_000});
   await page.getByRole('button', {name:'Add paper', exact:true}).last().click();
   const dialog = page.getByRole('dialog');
+  await captureDialog(page, 'add-paper-upload');
   await dialog.getByLabel('Choose PDF file').setInputFiles({ name:'bad.pdf', mimeType:'application/pdf', buffer:Buffer.from('wrong type') });
   await expect(dialog.getByRole('alert')).toContainText(/valid PDF/);
   await dialog.getByLabel('Choose PDF file').setInputFiles({ name:'long.pdf', mimeType:'application/pdf', buffer:Buffer.from(makePdf(label, 150, 6 * 1024 * 1024)) });
@@ -98,7 +112,7 @@ test('commits real upload, cross-session edits, replacement and deletion to GitH
     dialog.getByRole('alert').waitFor({timeout:105_000}).then(async () => { throw new Error((await dialog.getByRole('alert').textContent()) ?? 'Upload failed'); }),
   ]);
   const pdfReady = Date.now();
-  await expect(page.locator('.canvasWrapper canvas').first()).toBeVisible({timeout:75_000});
+  await expect(rasters(page).first()).toBeVisible({timeout:75_000});
   const openMs = Date.now() - pdfReady;
   const recorded = (await index()).papers.find(item => item.title===label)!;
   expect(recorded.pdf.size_bytes).toBeGreaterThan(6 * 1024 * 1024);
@@ -109,14 +123,17 @@ test('commits real upload, cross-session edits, replacement and deletion to GitH
   const uploadCommit = await fetch(`${root}/commits/${sha}`, { headers }).then(r => r.json()) as { files: [{ filename: string }] };
   expect(uploadCommit.files.map(file => file.filename).sort()).toEqual(['data/categories.json', 'data/papers.json', 'data/tags.json', recorded.pdf.path].sort());
   await expect(page.locator('.pdf-footer')).toContainText('150 pages');
-  const before = await page.locator('.canvasWrapper canvas').count();
-  expect(before).toBeLessThan(20);
-  await page.getByLabel('PDF page number').fill('145');
-  await page.getByLabel('PDF page number').press('Enter');
-  await expect(page.locator('.pdfViewer [data-page-number="145"] canvas')).toBeVisible();
-  const later = await page.locator('.canvasWrapper canvas').count();
-  expect(later).toBeLessThan(25);
-  console.log(JSON.stringify({check:'long-pdf',pages:150,pdfBytes:recorded.pdf.size_bytes,postCommitToFirstCanvasMs:openMs,visibleCanvasCount:before,jumpCanvasCount:later}));
+  const before = await rasters(page).count();
+  expect(before).toBeLessThan(35);
+  await viewer(page).getByRole('button',{name:'1 / 150',exact:true}).click();
+  const jump = viewer(page).getByRole('textbox',{name:'Go to page',exact:true});
+  await jump.fill('145');
+  await jump.press('Enter');
+  await expect(viewer(page).getByRole('button',{name:'145 / 150',exact:true})).toBeVisible();
+  await expect(rasters(page).first()).toBeVisible();
+  const later = await rasters(page).count();
+  expect(later).toBeLessThan(35);
+  console.log(JSON.stringify({check:'long-pdf',pages:150,pdfBytes:recorded.pdf.size_bytes,postCommitToFirstRasterMs:openMs,visibleRasters:before,jumpRasters:later}));
 
   const second = await browser.newContext();
   try {
@@ -137,14 +154,14 @@ test('commits real upload, cross-session edits, replacement and deletion to GitH
     await page.getByText('Notes', {exact:true}).click();
     await page.getByRole('textbox', {name:'Markdown source'}).fill('# 已验证');
     await page.getByRole('button', {name:'Save notes'}).click();
-    await expect(page.getByRole('status').filter({hasText:'Saved notes'})).toBeVisible({timeout:40_000});
+    await expect(page.locator('.notification[role=status]').filter({hasText:'Saved notes'})).toBeVisible({timeout:40_000});
     expect((await index()).papers.find(item => item.id === recorded.id)?.notes).toBe('# 已验证');
 
     const inspector = page.getByRole('complementary', {name:'Paper inspector'});
     await inspector.getByRole('button', {name:'Move paper',exact:true}).click();
     await inspector.getByRole('listbox', {name:'Categories',exact:true}).selectOption({label: label + ' root'});
     await inspector.getByRole('button', {name:'Save categories',exact:true}).click();
-    await expect(page.getByRole('status').filter({hasText:'Moved paper'})).toBeVisible({timeout:40_000});
+    await expect(page.locator('.notification[role=status]').filter({hasText:'Moved paper'})).toBeVisible({timeout:40_000});
     expect((await index()).papers.find(item => item.id === recorded.id)?.category_ids).toHaveLength(1);
     await inspector.getByRole('button', {name:'Edit paper', exact:true}).first().click();
     await dialog.getByLabel('Full title').fill(label+' updated');
@@ -176,6 +193,7 @@ test('dispatches arXiv Actions from the browser and verifies the resulting index
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', {name:'Import arXiv'}).click();
   await dialog.getByLabel('arXiv URL or identifier').fill(source!);
+  await captureDialog(page, 'add-paper-arxiv');
   await dialog.getByRole('button', {name:'Fetch metadata'}).click();
   await expect(dialog.getByLabel('Full title')).toBeVisible({timeout:120_000});
   const title = await dialog.getByLabel('Full title').inputValue();

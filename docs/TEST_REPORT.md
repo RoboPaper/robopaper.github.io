@@ -1,5 +1,35 @@
 # RoboPaper verification report
 
+## Open source migration
+
+The original release results are retained below for comparison. The current release uses EmbedPDF, TanStack Table, React Arborist, React Resizable Panels and the adopted Shadcn Admin UI.
+
+- Strict TypeScript, ESLint, seven Vitest checks and the static Vite build passed. The production dependency audit reported no known vulnerabilities.
+- Chromium and WebKit passed eight browser checks across the overview, command palette, folder view, PDF controls and appearance. Chromium supplied the screenshots and confirmed clipboard text copied from an EmbedPDF page. The duplicate capture and clipboard check were skipped in WebKit.
+- A real 15,668,163-byte GitHub private PDF opened through the new engine. The worker and WASM requests resolved on the app origin. The original payload was fetched once during zoom and color changes, and dedicated workers were released on leaving Reader.
+- The 150-page, 6,564,044-byte upload committed the PDF, paper index, new category and tag together. The new reader jumped to page 145 while retaining eight raster images and tiles in the measured sample.
+- The isolated browser run fetched and confirmed OpenVLA metadata through Actions, saved the PDF, refreshed the index and opened the saved paper. Invalid credentials were rejected.
+
+| Migration measurement | Observed value |
+| --- | --- |
+| RT-2 from the local production-style build and real GitHub CORS | 10,077 ms from selection to first raster |
+| RT-2 zoom control response | 58 ms |
+| 150-page fixture after the GitHub upload dialog closed | 4,938 ms to first raster |
+| 150-page fixture raster images and tiles | 5 at open, 8 after jumping to page 145 |
+
+EmbedPDF adds a lazy WASM download and startup cost compared with the previous PDF.js release. These are point observations under different delivery conditions. [Dependency and bundle details](OPEN_SOURCE_ANALYSIS.md)
+
+### Migration screenshots
+
+The overview, folder view, settings and reading workflows were checked at a 1440 × 900 desktop viewport, with additional 1920 × 1080 and 430 × 900 checks. The two Add Paper screenshots show dialog content only.
+
+- [Overview Light](screenshots/open-source/overview-light.png) · [Overview Dark](screenshots/open-source/overview-dark.png) · [Folder View](screenshots/open-source/folder-view.png)
+- [Reader Light](screenshots/open-source/reader-light.png) · [Reader Dark](screenshots/open-source/reader-dark.png) · [PDF Night](screenshots/open-source/pdf-night.png)
+- [Add Paper Upload](screenshots/open-source/add-paper-upload.png) · [Add Paper arXiv](screenshots/open-source/add-paper-arxiv.png) · [Settings Light](screenshots/open-source/settings-light.png) · [Settings Dark](screenshots/open-source/settings-dark.png)
+- [Wide Overview](screenshots/open-source/overview-wide.png) · [Wide Reader](screenshots/open-source/reader-wide.png) · [Narrow Reader](screenshots/open-source/reader-narrow.png)
+
+## Original release baseline
+
 Verified on 2026-11-30 (Asia/Shanghai).
 
 ## Verified
