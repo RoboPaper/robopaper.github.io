@@ -16,8 +16,19 @@ The original release results are retained below for comparison. The current rele
 | RT-2 zoom control response | 58 ms |
 | 150-page fixture after the GitHub upload dialog closed | 5,912 ms to first raster |
 | 150-page fixture raster images and tiles | 5 at open and 5 after jumping to page 145 |
+| RT-2 on GitHub Pages | 19,214 ms from selection to first raster |
+| RT-2 on GitHub Pages, zoom control response | 60 ms |
+| RT-2 on GitHub Pages, renderer JS heap | 8.08 MB before opening and 33.97 MB with PDF loaded |
+| RT-2 on GitHub Pages, dedicated workers after leaving Reader | 0 |
+| 150-page fixture on GitHub Pages, from closing the upload dialog to first raster | 7,975 ms |
 
 EmbedPDF adds a lazy WASM download and startup cost compared with the previous PDF.js release. These are point observations under different delivery conditions. [Dependency and bundle details](OPEN_SOURCE_ANALYSIS.md)
+
+### Production regression
+
+- The full live suite passed on `dee8eb4`. It opened RT-2 from the private library, verified one PDF fetch during zoom and color changes, reloaded the private route signed out, and checked that an invalid credential was rejected. It also uploaded and deleted the 150-page fixture, verified its atomic commit, preserved concurrent edits, and imported RT-1 via the arXiv workflow. [GitHub Pages deployment](https://github.com/RoboPaper/robopaper.github.io/actions/runs/46444050737)
+- Two additional browser checks passed. Duplicate and oversized files were rejected before any GitHub write. Browser-injected GitHub 403 and 401 responses verified that a denied rating change preserved the previously saved value and that Settings could reconnect after an expired-token response. The browser console did not reveal the credential during the check.
+- The production browser suite passed eight checks in Chrome and Playwright WebKit. A first run hit the five-second wait for a cold PDFium startup. The rerun allowed a 30-second first-raster wait and retained the measured loading times above. Microsoft Edge 158 passed four checks for Overview, PDF controls, theme and clipboard. Standalone Safari confirmed Overview, visible PDF rendering, pagination and switching PDF page colors.
 
 ### Migration screenshots
 
@@ -59,14 +70,14 @@ One Google Chrome sample of release `465ff85` on macOS arm64. Results include th
 
 ## Coverage boundaries
 
-- Google Chrome and Safari-compatible WebKit were exercised through Playwright. Microsoft Edge and standalone Safari need their own browser runs.
+- Chrome, Edge, WebKit and standalone Safari were checked on the public example library. The authenticated production regression used Chrome.
 - Live integration used the authorized organization account's existing credential. A newly issued, organization-scoped fine-grained PAT can be verified by the user in Settings.
 - No load test with several thousand real papers, whole-browser memory profile including the worker and GPU or simulated primary rate-limit exhaust was performed. Canvas counts verify lazy rendering for the 150-page sample.
 - Markdown is stored as source. Night and Sepia can recolor charts. Private production `main` is initialized without uploaded test records.
 
 ## Reproduce
 
-Run `pnpm test` and `pnpm build`, then `pnpm e2e` after installing Chromium and WebKit with Playwright. Set `ROBOPAPER_SCREENSHOTS` to capture example screenshots.
+Run `pnpm test` and `pnpm build`, then `pnpm e2e` after installing Chromium and WebKit with Playwright. Set `ROBOPAPER_SCREENSHOTS` to capture example screenshots. Use `ROBOPAPER_EDGE=1 pnpm e2e --project edge` with an installed Microsoft Edge, or set `ROBOPAPER_EDGE_EXECUTABLE` to its binary path.
 
 To exercise the real API, start a private test branch named `integration/…`, then set `ROBOPAPER_LIVE=1` and `ROBOPAPER_TEST_BRANCH` to that branch and run `pnpm e2e`. The private read scenario expects arXiv `2307.15818v1` on that branch. Set `ROBOPAPER_ARXIV_TEST_ID` to an unimported version to exercise the ingestion scenario. Set `ROBOPAPER_BASE_URL=https://robopaper.github.io` to use the live site. The harness uses an available local GitHub credential or an explicitly injected test token in the process environment.
 

@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = process.env.ROBOPAPER_BASE_URL ?? 'http://127.0.0.1:4173';
+const edgeExecutable = process.env.ROBOPAPER_EDGE_EXECUTABLE;
 export default defineConfig({
   testDir: './tests',
   testMatch: process.env.ROBOPAPER_LIVE ? '**/live.spec.ts' : '**/ui.spec.ts',
@@ -11,6 +12,9 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], channel: process.env.ROBOPAPER_CHROME ? 'chrome' : undefined } },
     ...(!process.env.ROBOPAPER_LIVE ? [{ name: 'webkit', use: devices['Desktop Safari'] }] : []),
+    ...(!process.env.ROBOPAPER_LIVE && (edgeExecutable || process.env.ROBOPAPER_EDGE)
+      ? [{ name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge', launchOptions: { executablePath: edgeExecutable } } }]
+      : []),
   ],
   webServer: process.env.ROBOPAPER_BASE_URL ? undefined : {
     command: 'pnpm preview --port 4173 --strictPort',

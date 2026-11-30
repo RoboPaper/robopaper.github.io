@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { makePdf } from '../src/services/demo';
+import { MAX_PDF } from '../src/services/model';
 
 const repository = 'RoboPaper/paper-library';
 const branch = process.env.ROBOPAPER_TEST_BRANCH ?? '';
@@ -211,4 +212,57 @@ test('rejects an invalid GitHub credential without retaining it', async ({ page 
   await expect(page.getByRole('alert')).toContainText('GitHub rejected the token', {timeout: 30_000});
   await expect(page.getByText('Disconnected', {exact:true})).toBeVisible();
   expect(await page.evaluate(() => Object.values(localStorage).some(value => value.includes('robopaper-invalid-test-credential')))).toBe(false);
+});
+
+test('rejects duplicate and oversized PDFs before attempting writes', async ({ page }) => {
+  await connect(page);
+  const paper = (await index()).papers.find(item => rtTitle.test(item.title))!;
+  const response = await fetch(`${root}/contents/${paper.pdf.path}?ref=${encodeURIComponent(branch)}`, {
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.raw+json' },
+  });
+  expect(response.status).toBe(200);
+  const duplicate = Buffer.from(await response.arrayBuffer());
+  let writes = 0;
+  await page.route('https://api.github.com/**', route => {
+    if (route.request().method() === 'GET' || route.request().method() === 'OPTIONS') return route.continue();
+    writes++;
+    return route.abort();
+  });
+  await page.getByRole('link', {name:'Overview',exact:true}).click();
+  await page.getByRole('button', {name:'Add paper',exact:true}).last().click();
+  const dialog = page.getByRole('dialog', {name:'Add paper'});
+  const file = dialog.getByLabel('Choose PDF file');
+  await file.setInputFiles({ name:'oversized.pdf', mimeType:'application/pdf', buffer:Buffer.alloc(MAX_PDF + 1) });
+  await expect(dialog.getByRole('alert')).toHaveText('Choose a PDF up to 25 MiB.', {timeout:40_000});
+  await file.setInputFiles({ name:'duplicate.pdf', mimeType:'application/pdf', buffer:duplicate });
+  await expect(dialog.getByRole('alert')).toHaveText('This PDF already exists in the library.', {timeout:90_000});
+  expect(writes).toBe(0);
+});
+
+test('keeps the last saved data when writes are denied and reconnects after a 401', async ({ page }) => {
+  let consoleExposedCredential = false;
+  page.on('console', message => { consoleExposedCredential ||= message.text().includes(token); });
+  await connect(page);
+  const paper = (await index()).papers.find(item => rtTitle.test(item.title))!;
+  const cors = { 'access-control-allow-origin': '*' };
+  const blocked = '**/git/blobs';
+  await page.route(blocked, route => route.fulfill({ status:403, headers:cors }));
+  await page.getByRole('link', {name:'Overview',exact:true}).click();
+  const row = page.getByRole('row').filter({has:page.getByRole('button',{name:rtTitle})});
+  const candidate = row.getByRole('button', {name:paper.importance === 4 ? '5 stars' : '4 stars',exact:true});
+  await candidate.click();
+  await expect(page.getByRole('alert').filter({hasText:'GitHub denied access'})).toBeVisible({timeout:40_000});
+  await expect(candidate).toHaveAttribute('aria-pressed', 'false');
+  expect((await index()).papers.find(item => item.id === paper.id)?.importance).toBe(paper.importance);
+
+  await page.unroute(blocked);
+  const ref = '**/git/ref/heads/**';
+  await page.route(ref, route => route.fulfill({ status:401, headers:cors }));
+  await page.getByRole('link', {name:'Settings',exact:true}).click();
+  await page.getByRole('button', {name:'Refresh library',exact:true}).click();
+  await expect(page.getByRole('alert').filter({hasText:'invalid or expired'})).toBeVisible({timeout:40_000});
+  await page.unroute(ref);
+  await connect(page);
+  await expect(page.getByLabel('Personal access token')).toHaveValue('');
+  expect(consoleExposedCredential).toBe(false);
 });

@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 const pdf = (page: Page) => page.locator('embedpdf-viewer');
 const raster = (page: Page) => pdf(page).locator('div[style*="--epdf-page-background"] img[draggable="false"][alt=""][src]').first();
 const nav = (page: Page, name: string) => pdf(page).getByRole('button', { name, exact: true });
+// A cold Pages load must first download and start the PDFium WASM module.
+const firstRasterTimeout = 30_000;
 
 test('sorts, filters and opens papers through table, folders and keyboard search', async ({ page }) => {
   await page.goto('/');
@@ -41,11 +43,12 @@ test('sorts, filters and opens papers through table, folders and keyboard search
 });
 
 test('reads PDFium pages, navigates and preserves the viewer across layout changes', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({width:1440,height:900});
   const runtimeRequests: string[] = [];
   page.on('request', request => { if (/embedpdf.*(?:wasm|worker)/i.test(request.url())) runtimeRequests.push(request.url()); });
   await page.goto('/#/reader/demo-1');
-  await expect(raster(page)).toBeVisible();
+  await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
   await expect.poll(() => raster(page).evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await nav(page, 'Next Page').click();
   await expect(nav(page, '2 / 5')).toBeVisible();
@@ -96,8 +99,9 @@ test('reads PDFium pages, navigates and preserves the viewer across layout chang
   await expect(page.getByRole('complementary', {name:'Library explorer'})).toBeVisible();
 });
 
-test('captures light and dark overview, reader and settings states', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium' || !process.env.ROBOPAPER_SCREENSHOTS);
+test('captures light and dark overview, reader and settings states', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium' || !process.env.ROBOPAPER_SCREENSHOTS);
+  test.setTimeout(60_000);
   await page.setViewportSize({width: 1440, height: 900});
   const output = resolve(process.env.ROBOPAPER_SCREENSHOTS!);
   mkdirSync(output, { recursive: true });
@@ -108,7 +112,7 @@ test('captures light and dark overview, reader and settings states', async ({ pa
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await page.screenshot({path: resolve(output, `overview-${theme}.png`), fullPage: true});
     await page.goto('/#/reader/demo-1');
-    await expect(raster(page)).toBeVisible();
+    await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
     await page.screenshot({path: resolve(output, `reader-${theme}.png`)});
     await page.getByRole('link', {name:'Settings', exact:true}).click();
     await expect(page.getByRole('heading', {name:'GitHub connection'})).toBeVisible();
@@ -123,7 +127,7 @@ test('captures light and dark overview, reader and settings states', async ({ pa
   await page.setViewportSize({width:1920,height:1080});
   await page.screenshot({path:resolve(output,'overview-wide.png')});
   await page.goto('/#/reader/demo-1');
-  await expect(raster(page)).toBeVisible();
+  await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
   await page.screenshot({path:resolve(output,'reader-wide.png')});
   await page.getByLabel('PDF page colors').selectOption('night');
   await expect(raster(page)).toHaveCSS('filter',/invert/);
@@ -149,10 +153,11 @@ test('applies and remembers manual and system theme settings', async ({ page }) 
 
 test('copies text selected on an EmbedPDF page', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium');
+  test.setTimeout(60_000);
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/#/reader/demo-1');
-  await expect(raster(page)).toBeVisible();
+  await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
   const box = await pdf(page).locator('div[style*="--epdf-page-background"]').first().boundingBox();
   expect(box).toBeTruthy();
   const x = box!.x + box!.width * .077;
