@@ -42,12 +42,11 @@ export default function Overview() {
   const [selection, setSelection] = useState<RowSelectionState>({});
   const [pagination, setPagination] = useState<PaginationState>({pageIndex:0, pageSize:20});
 
-  const data = useMemo(() => scopePapers(papers, w.scope, categories), [papers, w.scope, categories]);
+  const data = useMemo(() => scopePapers(papers, w.scope, categories).filter(p => !w.tag || p.tag_ids.includes(w.tag)), [papers, w.scope, categories, w.tag]);
   const matched = useMemo(() => new Set(w.search(query).map(p => p.id)), [w.search, query]);
   const tagMap = useMemo(() => new Map(tags.map(t => [t.id, t])), [tags]);
   const catMap = useMemo(() => new Map(categories.map(c => [c.id, c])), [categories]);
   const descendants = useMemo(() => new Map(categories.map(c => [c.id, withinCategory(categories, c.id)])), [categories]);
-  const allFilters = w.tag ? [...filters.filter(f => f.id !== 'Tags'), {id:'Tags', value:[w.tag]}] : filters;
   const counts = [
     ['Total papers', papers.length, 'all'],
     ...statuses.map(status => [statusLabel[status], papers.filter(p => p.status === status).length, status] as const),
@@ -103,11 +102,11 @@ export default function Overview() {
   const table = useReactTable({
     data, columns:columnDefs, getRowId:row => row.id,
     defaultColumn:{minSize:85,maxSize:700}, enableRowSelection:Boolean(w.client), columnResizeMode:'onEnd',
-    state:{globalFilter:query, columnFilters:allFilters, rowSelection:selection,
+    state:{globalFilter:query, columnFilters:filters, rowSelection:selection,
       sorting:w.scope === 'read' && sorting[0]?.id === 'Added' ? [{id:'Read',desc:true}] : sorting,
       pagination, columnSizing:sizing, columnVisibility:Object.fromEntries(['Added','Read',...hidden].map(id => [id,false]))},
     onGlobalFilterChange:setQuery,
-    onColumnFiltersChange: update => { if (w.tag) w.setTag(''); setFilters(functionalUpdate(update, allFilters)); },
+    onColumnFiltersChange: update => setFilters(functionalUpdate(update, filters)),
     onRowSelectionChange:setSelection, onSortingChange:setSorting, onPaginationChange:setPagination,
     onColumnSizingChange:update => setSizing(functionalUpdate(update,sizing)),
     onColumnVisibilityChange:update => {
@@ -136,7 +135,7 @@ export default function Overview() {
   function folder(category: Category) {
     const descendantsOfFolder = descendants.get(category.id)!;
     const count = catalogue.filter(p => p.category_ids.some(id => descendantsOfFolder.has(id))).length;
-    if (!count && (w.scope !== 'all' || query || allFilters.length)) return null;
+    if (!count && (w.scope !== 'all' || query || filters.length || w.tag)) return null;
     return <Collapsible key={category.id} open={folders[category.id] ?? true}
       onOpenChange={open => setFolders({...folders,[category.id]:open})} className="border-b last:border-b-0">
       <CollapsibleTrigger asChild>

@@ -16,17 +16,18 @@ export type WorkspacePage = 'overview' | 'reader' | 'settings';
 export function ApplicationShell({ page, id, children }: { page: WorkspacePage; id?: string; children: ReactNode }) {
   const w = useWorkspace();
   const [open, setOpen] = usePref('library-open', true);
-  const [readerOpen, setReaderOpen] = usePref('reader-left-open', true);
-  const reading = page === 'reader';
   return <LayoutProvider>
-    <SidebarProvider open={reading ? readerOpen : open} onOpenChange={reading ? setReaderOpen : setOpen}>
+    <SidebarProvider open={open} onOpenChange={setOpen}>
       <a className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:rounded-md focus:bg-background focus:p-2" href="#main"
         onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to main content</a>
-      <AppSidebar page={page} selected={id} className={reading ? 'md:hidden' : undefined} />
+      <AppSidebar page={page} selected={id} />
       <SidebarInset className="@container/content min-w-0 has-data-[layout=fixed]:h-svh peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]">
-        <Header fixed={page !== 'settings'} className={reading ? 'shrink-0 border-b bg-background' : undefined}>
+        <Header fixed={page !== 'settings'}>
           <SearchButton className="me-auto" />
-          {w.isDemo && <Badge variant="secondary" className="max-[374px]:hidden">Demo</Badge>}
+          {w.activity && <span role="status" className="flex min-w-0 max-w-24 items-center gap-1.5 truncate text-xs text-muted-foreground sm:max-w-none sm:gap-2 sm:text-sm">
+            <span className="size-2 animate-pulse rounded-full bg-primary" />{w.activity}
+          </span>}
+          {w.restoring ? <Badge variant="secondary" className="max-[374px]:hidden">Connecting…</Badge> : w.isDemo && <Badge variant="secondary" className="max-[374px]:hidden">Demo</Badge>}
           <ThemeSwitch />
           <Button variant="ghost" size="icon" className="rounded-full" asChild>
             <a href="#/settings" aria-label={w.client ? 'GitHub connected' : 'Connect GitHub'} title={w.client ? 'GitHub connected' : 'Connect GitHub'}><GitFork /></a>

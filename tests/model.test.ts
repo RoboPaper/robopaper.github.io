@@ -1,15 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { base64, digest } from '../src/services/github';
 import { demoLibrary, makePdf } from '../src/services/demo';
-import { bibtex, parseArxiv, validateLibrary } from '../src/services/model';
+import { bibtex, parseArxiv, pdfPathFor, uniquePdfPath, validateLibrary } from '../src/services/model';
 import { paperPatch } from '../src/app/workspace';
 
 describe('Versioned library data', () => {
   it('parses modern and legacy arXiv identifiers and restricts external hosts', () => {
     expect(parseArxiv('https://arxiv.org/pdf/2307.15818v2.pdf?source=test')).toEqual({ id: '2307.15818', version: 2 });
+    expect(parseArxiv('https://arxiv.org/abs/2307.15818v2/')).toEqual({ id: '2307.15818', version: 2 });
+    expect(parseArxiv('arxiv.org/abs/2307.15818')).toEqual({ id: '2307.15818', version: null });
     expect(parseArxiv('arXiv: hep-th/9901001')).toEqual({ id: 'hep-th/9901001', version: null });
     expect(() => parseArxiv('https://arxiv.org.invalid/abs/2307.15818')).toThrow();
     expect(() => parseArxiv('2307.15818v0')).toThrow();
+  });
+  it('builds readable category/title PDF paths and avoids collisions', () => {
+    const category = demoLibrary.categories[0];
+    const path = pdfPathFor({ title: 'A/B: "Touch" 论文', category_ids: [category.id] }, demoLibrary.categories);
+    expect(path).toBe(`pdfs/${category.name}/A-B-Touch-论文.pdf`);
+    expect(uniquePdfPath(path, new Set([path.toLowerCase()]))).toBe(path.replace(/\.pdf$/, '-2.pdf'));
+    expect(pdfPathFor({ title: '..', category_ids: [] }, [])).toBe('pdfs/Uncategorized/paper.pdf');
+    const unicode = structuredClone(demoLibrary);
+    unicode.papers[0].pdf.path = 'pdfs/视觉/论文.pdf';
+    expect(validateLibrary(unicode)).toBe(unicode);
   });
   it('validates references and enforces a forest of categories', () => {
     const fresh = structuredClone(demoLibrary);

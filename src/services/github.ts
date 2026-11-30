@@ -1,11 +1,11 @@
-import { indexes, validateLibrary } from './model';
+import { indexes, pdfPathFor, uniquePdfPath, validateLibrary } from './model';
 import type { Library, Paper } from './model';
 
 export type Target = { owner: string; repo: string; branch: string };
 export const defaultTarget: Target = { owner: 'RoboPaper', repo: 'paper-library', branch: 'main' };
 type SHA = { sha: string };
 type TreeEntry = { path: string; mode: '100644'; type: 'blob'; sha: string | null };
-type Write = { path: string; data: Uint8Array | null };
+type Write = { path: string; data: Uint8Array | null; from?: string };
 export type Change = (fresh: Library) => { library: Library; files?: Write[] };
 
 export class GitHubError extends Error {
@@ -24,6 +24,24 @@ const pathEncode = (path: string) => path.split('/').map(encodeURIComponent).joi
 const raw = 'application/vnd.github.raw+json';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+
+/** Keep existing PDFs in sync with title/category changes and legacy paths. */
+function normalizePdfPaths(library: Library, writes: Write[], repository: string) {
+  const pending = new Set(writes.filter(write => write.data !== null).map(write => write.path.toLowerCase()));
+  const reserved = new Set(library.papers.map(paper => paper.pdf.path.toLowerCase()));
+  for (const paper of library.papers) {
+    if (paper.pdf.repository.toLowerCase() !== repository.toLowerCase()) continue;
+    const used = new Set(reserved);
+    used.delete(paper.pdf.path.toLowerCase());
+    const desired = uniquePdfPath(pdfPathFor(paper, library.categories), used);
+    if (desired === paper.pdf.path || pending.has(paper.pdf.path.toLowerCase())) continue;
+    writes.push({ path: desired, data: null, from: paper.pdf.path });
+    writes.push({ path: paper.pdf.path, data: null });
+    reserved.delete(paper.pdf.path.toLowerCase());
+    reserved.add(desired.toLowerCase());
+    paper.pdf.path = desired;
+  }
+}
 const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
   if (signal?.aborted) { reject(signal.reason); return; }
   const stop = () => { clearTimeout(timer); reject(signal?.reason); };
@@ -157,8 +175,9 @@ export class GitHub {
     for (let attempt = 0; attempt < 4; attempt++) {
       const { head, library } = await this.snapshot();
       const plan = change(structuredClone(library));
-      validateLibrary(plan.library);
       const writes = [...(plan.files ?? [])];
+      normalizePdfPaths(plan.library, writes, this.repository);
+      validateLibrary(plan.library);
       for (const key of ['papers', 'categories', 'tags'] as const) {
         if (JSON.stringify(library[key]) !== JSON.stringify(plan.library[key])) {
           writes.push({ path: `data/${key}.json`, data: encoder.encode(JSON.stringify({ schema_version: 1, [key]: plan.library[key] }, null, 2) + '\n') });
@@ -166,11 +185,32 @@ export class GitHub {
       }
       if (!writes.length) return library;
       const parent = await this.json<{ tree: SHA }>(`${this.prefix}/git/commits/${head}`);
-      const tree = await Promise.all(writes.map(async ({ path, data }): Promise<TreeEntry> => {
-        const blob = data === null ? null : await this.json<SHA>(`${this.prefix}/git/blobs`, {
-          method: 'POST', payload: { content: base64(data), encoding: 'base64' },
-        });
-        return { path, mode: '100644', type: 'blob', sha: blob?.sha ?? null };
+      const merged = new Map<string, Write>();
+      for (const write of writes) {
+        const key = write.path.toLowerCase();
+        const previous = merged.get(key);
+        if (!previous || write.data !== null || write.from) merged.set(key, write);
+      }
+      const finalWrites = [...merged.values()];
+      let treePaths: Map<string, string> | undefined;
+      if (finalWrites.some(write => write.from)) {
+        const data = await this.json<{ tree: { path: string; sha: string; type: string }[]; truncated?: boolean }>(
+          `${this.prefix}/git/trees/${parent.tree.sha}?recursive=1`);
+        if (data.truncated) throw new Error('The repository tree is too large to move a PDF. Refresh and retry.');
+        treePaths = new Map(data.tree.filter(entry => entry.type === 'blob').map(entry => [entry.path, entry.sha]));
+      }
+      const tree = await Promise.all(finalWrites.map(async ({ path, data, from }): Promise<TreeEntry> => {
+        let sha: string | null = null;
+        if (data !== null) {
+          const blob = await this.json<SHA>(`${this.prefix}/git/blobs`, {
+            method: 'POST', payload: { content: base64(data), encoding: 'base64' },
+          });
+          sha = blob.sha;
+        } else if (from) {
+          sha = treePaths?.get(from) ?? null;
+          if (!sha) throw new Error(`The PDF to move was not found at ${from}. Refresh and retry.`);
+        }
+        return { path, mode: '100644', type: 'blob', sha };
       }));
       const built = await this.json<SHA>(`${this.prefix}/git/trees`, { method: 'POST', payload: { base_tree: parent.tree.sha, tree } });
       const commit = await this.json<SHA>(`${this.prefix}/git/commits`, { method: 'POST', payload: { message, tree: built.sha, parents: [head] } });

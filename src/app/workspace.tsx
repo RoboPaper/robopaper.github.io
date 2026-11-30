@@ -1,11 +1,12 @@
-import { createContext, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import { paperSearch } from '../services/search';
 import { demoLibrary, makePdf } from '../services/demo';
-import { GitHub } from '../services/github';
+import { GitHub, GitHubError } from '../services/github';
 import type { Change, Target } from '../services/github';
+import { clearConnection, readSavedConnection, saveConnection } from '../services/connectionStore';
 import { emptyLibrary, now } from '../services/model';
 import type { Library, Paper } from '../services/model';
 import { readPref, usePref } from './preferences';
@@ -33,12 +34,15 @@ function useWorkspaceState() {
   const [account, setAccount] = useState<string | null>(null);
   const [demo, setDemo] = usePref('demo', true);
   const [pending, setPending] = useState(false);
+  const [activity, setActivity] = useState('');
+  const [restoring, setRestoring] = useState(true);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [scope, setScope] = useState<Scope>('all');
   const [tag, setTag] = useState('');
   const [lastPaper, setLastPaper] = useState<string>(() => readPref('last-paper', ''));
   const active = useRef<GitHub | null>(null);
   const op = useRef(false);
+  const boot = useRef(false);
   const recent = useRef<Map<string, Uint8Array>>(new Map());
   const readPositions = useRef(new Map<string, Paper['reading_progress']>());
   const current = client ? library : demo ? demoLibrary : emptyLibrary;
@@ -50,6 +54,18 @@ function useWorkspaceState() {
       <span>{text}</span><button className="ms-auto px-2 text-muted-foreground" aria-label="Dismiss notification" onClick={() => toast.dismiss(id)}>×</button>
     </div>, { duration: error ? 7000 : 3800 });
   }
+  useEffect(() => {
+    if (boot.current) return;
+    boot.current = true;
+    const saved = readSavedConnection();
+    if (!saved) { setRestoring(false); return; }
+    void connect(saved.value.target, saved.value.token, false, saved.persistent)
+      .catch(error => {
+        if (error instanceof GitHubError && error.status === 401) clearConnection();
+        notify(messages(error), true);
+      })
+      .finally(() => setRestoring(false));
+  }, []);
   function add(mode: 'upload' | 'arxiv' = 'upload') {
     if (client || isDemo) setDialog({ type: 'add', mode });
     else location.hash = '/settings';
@@ -59,11 +75,12 @@ function useWorkspaceState() {
     try { localStorage.setItem('rp:last-paper', JSON.stringify(id)); } catch { /* Optional preference. */ }
     location.hash = '/reader/' + encodeURIComponent(id);
   }
-  function disconnect() {
+  function disconnect(forget = true) {
     active.current?.close();
     active.current = null;
     recent.current.clear();
     readPositions.current.clear();
+    if (forget) clearConnection();
     setLibrary(emptyLibrary);
     setAccount(null);
     setClient(null);
@@ -71,16 +88,17 @@ function useWorkspaceState() {
     setScope('all');
     setTag('');
   }
-  async function connect(target: Target, token: string, testOnly: boolean) {
+  async function connect(target: Target, token: string, testOnly: boolean, remember = false) {
     const candidate = new GitHub(target, token);
     try {
       const result = await candidate.connect();
       if (!testOnly) {
-        disconnect();
+        disconnect(false);
         active.current = candidate;
         setLibrary(result.library);
         setAccount(result.account);
         setClient(candidate);
+        saveConnection({ target, token }, remember);
         try { localStorage.setItem('rp:target', JSON.stringify(target)); } catch { /* Optional preference. */ }
       }
       return result;
@@ -88,12 +106,13 @@ function useWorkspaceState() {
       if (active.current !== candidate) candidate.close();
     }
   }
-  async function transact(message: string, task: (client: GitHub) => Promise<Library>) {
+  async function transact(message: string, task: (client: GitHub) => Promise<Library>, status = 'Syncing library…') {
     const api = active.current;
     if (!api) throw new Error('Connect your private GitHub library in Settings.');
     if (op.current) throw new Error('A library update is already in progress.');
     op.current = true;
     setPending(true);
+    setActivity(status);
     try {
       const fresh = await task(api);
       if (active.current !== api) return;
@@ -102,10 +121,11 @@ function useWorkspaceState() {
     } finally {
       op.current = false;
       setPending(false);
+      setActivity('');
     }
   }
-  function commit(message: string, change: Change) {
-    return transact(message, api => api.commit(message, change));
+  function commit(message: string, change: Change, status?: string) {
+    return transact(message, api => api.commit(message, change), status);
   }
   async function syncReading(id: string, pdfHash: string, progress: Paper['reading_progress']) {
     const api = active.current;
@@ -128,10 +148,10 @@ function useWorkspaceState() {
         : item) };
     });
   }
-  function quick(message: string, change: Change) {
-    return commit(message, change).catch(error => notify(messages(error), true));
+  function quick(message: string, change: Change, status?: string) {
+    return commit(message, change, status).catch(error => notify(messages(error), true));
   }
-  const refresh = () => transact('Library refreshed', api => api.snapshot().then(result => result.library)).catch(error => notify(messages(error), true));
+  const refresh = () => transact('Library refreshed', api => api.snapshot().then(result => result.library), 'Refreshing library…').catch(error => notify(messages(error), true));
   async function pdf(paper: Paper, signal?: AbortSignal, progress?: (bytes: number) => void) {
     if (isDemo) return makePdf(paper.title);
     const api = active.current;
@@ -154,7 +174,7 @@ function useWorkspaceState() {
     return bytes;
   }
 
-  return { library: current, client, account, isDemo, demo, setDemo, notify, pending, dialog, setDialog,
+  return { library: current, client, account, isDemo, restoring, demo, setDemo, notify, pending, activity, dialog, setDialog,
     scope, setScope, tag, setTag, search, open, lastPaper, add, connect, disconnect, transact, commit, syncReading, quick, refresh, pdf, readPositions: readPositions.current };
 }
 

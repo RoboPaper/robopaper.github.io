@@ -6,7 +6,8 @@ const line = z.string().max(1000);
 const iso = z.iso.datetime({ offset: true });
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const fullRepo = z.string().regex(/^[\w.-]+\/[\w.-]+$/);
-const filePath = z.string().regex(/^pdfs\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.pdf$/);
+const filePath = z.string().min(1).max(500).regex(/^pdfs\/(?:[^/\\]+\/)*[^/\\]+\.pdf$/)
+  .refine(value => value.split('/').every(segment => segment && segment !== '.' && segment !== '..' && !/[\u0000-\u001f]/.test(segment)), 'Invalid PDF path');
 const link = z.union([z.literal(''), z.url({ protocol: /^https?$/ })]);
 export const arxivBase = '(?:\\d{4}\\.\\d{4,5}|[a-z][a-z0-9.-]*\\/\\d{7})';
 export const MAX_PDF = 25 * 1024 * 1024;
@@ -40,8 +41,35 @@ export type Status = Paper['status'];
 export type Library = { papers: Paper[]; categories: Category[]; tags: Tag[] };
 export const emptyLibrary: Library = { papers: [], categories: [], tags: [] };
 
+/** A readable, cross-platform filename segment while keeping Unicode titles. */
+export function pdfSlug(value: string, limit = 120) {
+  const cleaned = value.normalize('NFKC').trim()
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^[.\-_\s]+|[.\-_\s]+$/g, '');
+  return (Array.from(cleaned || 'paper').slice(0, limit).join('').replace(/[.\-_\s]+$/g, '')) || 'paper';
+}
+
+/** Use the first category as the folder and the paper title as the filename. */
+export function pdfPathFor(paper: Pick<Editable, 'title' | 'category_ids'>, categories: Category[]) {
+  const category = categories.find(item => item.id === paper.category_ids[0]);
+  const stem = paper.title.replace(/\.pdf$/i, '');
+  return `pdfs/${pdfSlug(category?.name ?? 'Uncategorized', 80)}/${pdfSlug(stem, 120)}.pdf`;
+}
+
+export function uniquePdfPath(desired: string, used: Set<string>) {
+  if (!used.has(desired.toLowerCase())) return desired;
+  const stem = desired.slice(0, -4);
+  for (let index = 2; ; index++) {
+    const candidate = `${stem}-${index}.pdf`;
+    if (!used.has(candidate.toLowerCase())) return candidate;
+  }
+}
+
 export function parseArxiv(value: string) {
   let raw = value.trim().replace(/^arxiv:\s*/i, '');
+  if (/^(?:www\.|export\.)?arxiv\.org\//i.test(raw)) raw = 'https://' + raw;
   if (/^https?:/i.test(raw)) {
     const url = new URL(raw);
     if (!['arxiv.org', 'www.arxiv.org', 'export.arxiv.org'].includes(url.hostname) || !/^\/(abs|pdf)\//.test(url.pathname)) {
@@ -49,7 +77,7 @@ export function parseArxiv(value: string) {
     }
     raw = url.pathname.replace(/^\/(abs|pdf)\//, '');
   }
-  const match = raw.replace(/\.pdf$/i, '').match(new RegExp(`^(${arxivBase})(?:v([1-9]\\d{0,5}))?$`, 'i'));
+  const match = raw.replace(/\/+$/, '').replace(/\.pdf$/i, '').match(new RegExp(`^(${arxivBase})(?:v([1-9]\\d{0,5}))?$`, 'i'));
   if (!match) throw new Error('Enter a valid arXiv identifier.');
   return { id: match[1], version: match[2] ? Number(match[2]) : null };
 }

@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import { isPersistentConnection, readSavedConnection, saveConnection } from '@/services/connectionStore';
 import { defaultTarget } from '@/services/github';
 import { bibtex, download } from '@/services/model';
 
@@ -38,37 +39,56 @@ function Connection() {
   const w = useWorkspace();
   const [target, setTarget] = useState(() => w.client?.target ?? readPref('target',defaultTarget));
   const [token, setToken] = useState('');
+  const [remember, setRemember] = useState(() => isPersistentConnection());
   const [busy, setBusy] = useState('');
   const [result, setResult] = useState('');
   const [error, setError] = useState('');
   async function connect(event: FormEvent, test = false) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || w.restoring) return;
     setError(''); setResult(''); setBusy(test ? 'Testing…' : 'Connecting…');
     try {
-      const response = await w.connect({owner:target.owner.trim(),repo:target.repo.trim(),branch:target.branch.trim()},token.trim(),test);
+      const response = await w.connect({owner:target.owner.trim(),repo:target.repo.trim(),branch:target.branch.trim()},token.trim(),test,remember);
       setResult(test ? `Read access verified as @${response.account}.` : `Connected as @${response.account}.`);
-      if (!test) { setToken(''); w.notify('Connected to private library'); }
+      if (!test) {
+        setToken('');
+        w.notify(remember && !isPersistentConnection()
+          ? 'Connected, but this browser blocked persistent storage. The connection lasts until this tab closes.'
+          : 'Connected to private library', remember && !isPersistentConnection());
+      }
     } catch (error) { setError(messages(error)); }
     finally { setBusy(''); }
   }
+  function changeRemember(next: boolean) {
+    setRemember(next);
+    if (!w.client) return;
+    const saved = readSavedConnection();
+    if (saved) saveConnection(saved.value, next);
+  }
   return <ContentSection title="GitHub connection" description="Connect your private paper library with a fine-grained token.">
     <form className="space-y-5" onSubmit={event => void connect(event)}>
-      <Badge variant={w.client ? 'secondary' : 'outline'}>{w.client ? 'Connected' : 'Disconnected'}</Badge>
+      <Badge variant={w.client ? 'secondary' : 'outline'}>{w.restoring ? 'Connecting…' : w.client ? 'Connected' : 'Disconnected'}</Badge>
       <div className="grid gap-4 sm:grid-cols-3">
         <Label className="grid gap-2">Repository owner<Input value={target.owner} required onChange={e => setTarget({...target,owner:e.target.value})} /></Label>
         <Label className="grid gap-2">Repository name<Input value={target.repo} required onChange={e => setTarget({...target,repo:e.target.value})} /></Label>
         <Label className="grid gap-2">Branch<Input value={target.branch} required onChange={e => setTarget({...target,branch:e.target.value})} /></Label>
       </div>
       <Label className="grid gap-2">Personal access token<Input type="password" autoComplete="off" spellCheck={false} value={token} placeholder="github_pat_…" onChange={e => setToken(e.target.value)} /></Label>
-      <p className="text-sm text-muted-foreground">Set Contents and Actions to Read and write. Metadata needs Read access. The token stays in this page session.</p>
+      <p className="text-sm text-muted-foreground">Set Contents and Actions to Read and write. Metadata needs Read access. A tab session reconnects after a refresh; enable “Remember this device” to keep it after the browser closes.</p>
+      <Label className="flex items-start gap-3 rounded-md border p-3">
+        <Checkbox className="mt-0.5" checked={remember} onCheckedChange={checked => changeRemember(checked === true)} />
+        <span className="grid gap-1 text-sm">
+          <span className="font-medium">Remember this device</span>
+          <span className="text-muted-foreground">Stores the token in this browser so the private library reconnects automatically. Remembered tokens can be read by scripts on this site; use only on a trusted device.</span>
+        </span>
+      </Label>
       <Button asChild variant="link" className="h-auto px-0"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create fine-grained token <ExternalLink /></a></Button>
       <ErrorText error={error} />
       {result && <p className="text-sm" role="status">{result}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button disabled={!token.trim() || Boolean(busy)}>{busy || 'Connect'}</Button>
-        <Button variant="outline" type="button" disabled={!token.trim() || Boolean(busy)} onClick={e => void connect(e,true)}>Test connection</Button>
-        {w.client && <Button variant="outline" type="button" disabled={Boolean(busy) || w.pending} onClick={() => {w.disconnect(); setResult(''); w.notify('Disconnected from GitHub');}}>Disconnect</Button>}
+        <Button disabled={!token.trim() || Boolean(busy) || w.restoring}>{busy || 'Connect'}</Button>
+        <Button variant="outline" type="button" disabled={!token.trim() || Boolean(busy) || w.restoring} onClick={e => void connect(e,true)}>Test connection</Button>
+        {w.client && <Button variant="outline" type="button" disabled={Boolean(busy) || w.pending} onClick={() => {w.disconnect(); setRemember(false); setResult(''); w.notify('Disconnected from GitHub');}}>Disconnect</Button>}
       </div>
     </form>
   </ContentSection>;
@@ -98,15 +118,14 @@ function Appearance() {
 
 function ReaderPreferences() {
   const [colors,setColors] = usePref('pdf-theme','auto');
-  const [panels,setPanels] = usePref('reader-panels',{explorer:18,inspector:22});
-  const [,setLeftOpen] = usePref('reader-left-open',true);
+  const [width,setWidth] = usePref('reader-inspector-width',22);
   const [,setRightOpen] = usePref('reader-right-open',true);
-  return <ContentSection title="Reader preferences" description="Manage the PDF page palette and the three-panel layout.">
+  return <ContentSection title="Reader preferences" description="Manage the PDF page palette and the document/details split.">
     <div className="space-y-5">
       <Label className="grid gap-2">Default PDF page colors<Choice label="Default PDF page colors" value={colors} onChange={setColors}
         options={[{value:'auto',label:'Auto'},{value:'original',label:'Original'},{value:'night',label:'Night'},{value:'sepia',label:'Sepia'}]} /></Label>
-      <p className="text-sm text-muted-foreground">Saved panel widths: {Math.round(panels.explorer)}% / {Math.round(100-panels.explorer-panels.inspector)}% / {Math.round(panels.inspector)}%</p>
-      <Button variant="outline" onClick={() => {setPanels({explorer:18,inspector:22}); setLeftOpen(true); setRightOpen(true);}}>Restore default layout</Button>
+      <p className="text-sm text-muted-foreground">Saved panel widths: document {Math.round(100-width)}% / details {Math.round(width)}%</p>
+      <Button variant="outline" onClick={() => {setWidth(22); setRightOpen(true);}}>Restore default layout</Button>
     </div>
   </ContentSection>;
 }

@@ -3,7 +3,7 @@ import { lazy, Suspense, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { messages, paperPatch, useWorkspace } from '../app/workspace';
 import { digest } from '../services/github';
-import { blankEditable, categorySchema, editableSchema, now, parseArxiv, statuses, tagSchema } from '../services/model';
+import { blankEditable, categorySchema, editableSchema, now, parseArxiv, pdfPathFor, statuses, tagSchema, uniquePdfPath } from '../services/model';
 import type { Editable, Paper, Tag } from '../services/model';
 import { Choice, ErrorText, Modal, MultiChoice, Rating, statusLabel } from './Controls';
 import { Input } from './ui/input';
@@ -100,13 +100,12 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
           if (!imported || !/^[a-f0-9]{40}$/.test(result.commit)) throw new Error('GitHub Actions completed, but the imported version could not be verified in the index.');
           newId = imported.id;
           return library;
-        });
+        }, 'Importing from arXiv…');
         if (newId) w.open(newId);
       } else {
         if (!attachment && !paper) throw new Error('Attach a valid PDF before saving.');
         const id = paper?.id ?? operationId.current;
         const stamp = now();
-        const attachmentPath = attachment && `pdfs/${editable.year ?? 'unknown'}/${id}-${attachment.hash.slice(0, 16)}.pdf`;
         await w.commit(paper ? 'Updated paper' : 'Added paper', library => {
           const duplicate = library.papers.find(p => p.id === id);
           if (duplicate && !paper) {
@@ -131,21 +130,27 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
             if (!nextCategories.includes(category.id)) nextCategories.push(category.id);
           }
           const final = { ...editable, category_ids: nextCategories, tag_ids: nextTags };
+          const used = new Set(library.papers.filter(p => p.id !== id).map(p => p.pdf.path.toLowerCase()));
+          const desiredPath = uniquePdfPath(pdfPathFor(final, library.categories), used);
           const patch = paper ? Object.fromEntries(Object.entries(final).filter(([key, value]) =>
             JSON.stringify(value) !== JSON.stringify(paper[key as keyof Editable]))) as Partial<Paper> : {};
-          const files: { path: string; data: Uint8Array | null }[] = [];
-          if (attachment && attachmentPath && attachment.hash !== paper?.pdf.sha256) {
-            patch.pdf = { repository: repo, path: attachmentPath, size_bytes: attachment.data.length, sha256: attachment.hash };
+          const files: { path: string; data: Uint8Array | null; from?: string }[] = [];
+          if (attachment && attachment.hash !== paper?.pdf.sha256) {
+            patch.pdf = { repository: repo, path: desiredPath, size_bytes: attachment.data.length, sha256: attachment.hash };
             patch.reading_progress = { page: 1, zoom: 'page-width' };
-            files.push({ path: attachmentPath, data: attachment.data });
-            if (paper?.pdf.repository.toLowerCase() === repo.toLowerCase() && paper.pdf.path !== attachmentPath)
+            files.push({ path: desiredPath, data: attachment.data });
+            if (paper?.pdf.repository.toLowerCase() === repo.toLowerCase() && paper.pdf.path !== desiredPath)
               files.push({ path: paper.pdf.path, data: null });
+          } else if (paper?.pdf.repository.toLowerCase() === repo.toLowerCase() && paper.pdf.path !== desiredPath) {
+            patch.pdf = { ...paper.pdf, path: desiredPath };
+            files.push({ path: desiredPath, data: null, from: paper.pdf.path });
+            files.push({ path: paper.pdf.path, data: null });
           }
           if (paper) paperPatch(library, paper.id, patch, paper);
           else library.papers.push({ ...final, id, pdf: patch.pdf!, reading_progress: { page: 1, zoom: 'page-width' },
             created_at: stamp, updated_at: stamp, last_read_at: null });
           return { library, files };
-        });
+        }, paper ? 'Syncing paper and PDF…' : 'Saving paper and PDF…');
         if (!paper) w.open(id);
       }
       close();
@@ -167,7 +172,7 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
     <form onSubmit={submit} className="space-y-4">
       <fieldset disabled={Boolean(busy)} className="min-w-0 space-y-4">
         {mode === 'arxiv' ? <div className="flex flex-wrap items-end gap-2">
-          <Label className="grid min-w-40 flex-1 gap-2">arXiv URL or identifier<Input placeholder="2301.00001v2" value={source} onChange={e => { setSource(e.target.value); setResolved(''); }} /></Label>
+          <Label className="grid min-w-40 flex-1 gap-2">arXiv URL or identifier<Input placeholder="https://arxiv.org/abs/2301.00001 or 2301.00001v2" value={source} onChange={e => { setSource(e.target.value); setResolved(''); }} /></Label>
           <Button type="button" variant="outline" onClick={() => void fetchMetadata()} disabled={!source.trim() || !w.client}>Fetch metadata</Button>
         </div> : <div className="flex flex-wrap items-center gap-3 rounded-md border border-dashed bg-muted/25 p-3"
           onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void pick(e.dataTransfer.files[0]); }}>

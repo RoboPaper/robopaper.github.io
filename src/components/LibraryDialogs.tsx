@@ -75,7 +75,7 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
           if (current.pdf.sha256 !== p.pdf.sha256) throw new Error('The PDF changed on another device. Review the latest record before deleting.');
           library.papers = library.papers.filter(item => item.id !== p.id);
           return { library, files: deleteFiles && current.pdf.repository.toLowerCase() === repo.toLowerCase() ? [{ path: current.pdf.path, data: null }] : [] };
-        });
+        }, 'Deleting paper and PDF…');
         if (location.hash.startsWith('#/reader/')) location.hash = '/reader';
       } else if (spec.type === 'category') {
         await w.commit(action === 'remove' ? 'Deleted category' : 'Saved category', library => {
@@ -95,7 +95,7 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
             library.categories = [...library.categories.filter(c => c.id !== next.id), next];
           }
           return { library };
-        });
+        }, action === 'remove' ? 'Deleting category and syncing PDF folders…' : 'Saving category and syncing PDF folders…');
         if (action === 'remove' && w.scope.startsWith('category:')) w.setScope('all');
       } else if (spec.type === 'tags') {
         await w.commit(action === 'merge' ? 'Merged tags' : action === 'remove' ? 'Deleted tag' : 'Saved tag', library => {
@@ -113,12 +113,12 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
             library.tags = [...library.tags.filter(t => t.id !== next.id), next];
           }
           return { library };
-        });
+        }, 'Updating tags…');
         if (action !== 'save' && w.tag === tag?.id) w.setTag(action === 'merge' ? merge : '');
       } else if ((spec.type === 'move' || spec.type === 'paper-tags') && spec.paper) {
         const paper = spec.paper;
         await w.commit(spec.type === 'move' ? 'Moved paper' : 'Updated paper tags', library =>
-          paperPatch(library,paper.id,spec.type === 'move' ? {category_ids:assignments} : {tag_ids:assignments},paper));
+          paperPatch(library,paper.id,spec.type === 'move' ? {category_ids:assignments} : {tag_ids:assignments},paper), spec.type === 'move' ? 'Moving paper and syncing PDF folder…' : 'Updating paper tags…');
       } else if (spec.type === 'batch') {
         await w.commit('Updated selected papers', library => {
           for (const p of library.papers) if (spec.ids?.includes(p.id)) {
@@ -129,7 +129,7 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
             });
           }
           return { library };
-        });
+        }, 'Updating selected papers…');
       }
       close();
     } catch (e) { setError(messages(e)); }
