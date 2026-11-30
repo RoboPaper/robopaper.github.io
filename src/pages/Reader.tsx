@@ -3,11 +3,10 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { Group, Panel, Separator, useGroupRef } from 'react-resizable-panels';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../components/ui/sheet';
 import { readPref, usePref } from '../app/preferences';
-import { messages, paperPatch, useWorkspace } from '../app/workspace';
+import { messages, useWorkspace } from '../app/workspace';
 import { Explorer } from '../components/Explorer';
 import Inspector from '../components/Inspector';
 import { SearchButton } from '../components/Controls';
-import { now } from '../services/model';
 import type { Paper } from '../services/model';
 
 const PdfReader = lazy(() => import('../components/PdfReader'));
@@ -24,6 +23,7 @@ function CurrentPDF({ paper, tools }: { paper: Paper; tools: React.ReactNode }) 
   latest.current = paper;
   const progressKey = (w.client?.repository ?? 'demo') + '/' + (w.client?.target.branch ?? '') + '/' + paper.pdf.sha256 + '/' + paper.id;
   const initial = useRef(sessionProgress.get(progressKey) ?? paper.reading_progress);
+  const lastReported = useRef<Progress | undefined>(undefined);
   const [sync, setSync] = useState<'saved' | 'local' | 'syncing' | 'error'>(() => sessionProgress.has(progressKey) ? 'local' : 'saved');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const dirty = useRef(false);
@@ -38,7 +38,8 @@ function CurrentPDF({ paper, tools }: { paper: Paper; tools: React.ReactNode }) 
   }, []);
   function onProgress(value: Progress) {
     const old = sessionProgress.get(progressKey);
-    if (old && JSON.stringify(old) === JSON.stringify(value)) return;
+    if (JSON.stringify(lastReported.current) === JSON.stringify(value)) return;
+    lastReported.current = value;
     if (sessionProgress.size >= 128 && !old) sessionProgress.delete(sessionProgress.keys().next().value!);
     sessionProgress.set(progressKey, value);
     if (!w.client) return;
@@ -61,11 +62,7 @@ function CurrentPDF({ paper, tools }: { paper: Paper; tools: React.ReactNode }) 
     active.current = true;
     setSync('syncing');
     try {
-      await state.commit('Sync reading position', library => {
-        const p = library.papers.find(item => item.id === latest.current.id);
-        if (!p || p.pdf.sha256 !== latest.current.pdf.sha256) throw new Error('The PDF changed. Reopen the document.');
-        return paperPatch(library, p.id, { reading_progress: value, last_read_at: now() });
-      }, true);
+      await state.syncReading(latest.current.id, latest.current.pdf.sha256, value);
       if (revision === generation.current) { dirty.current = false; sessionProgress.delete(progressKey); }
       if (mounted.current) setSync(dirty.current ? 'local' : 'saved');
     } catch (error) {

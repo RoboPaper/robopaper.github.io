@@ -88,7 +88,7 @@ function useWorkspaceState() {
       if (active.current !== candidate) candidate.close();
     }
   }
-  async function transact(message: string, task: (client: GitHub) => Promise<Library>, success = true) {
+  async function transact(message: string, task: (client: GitHub) => Promise<Library>) {
     const api = active.current;
     if (!api) throw new Error('Connect your private GitHub library in Settings.');
     if (op.current) throw new Error('A library update is already in progress.');
@@ -98,14 +98,35 @@ function useWorkspaceState() {
       const fresh = await task(api);
       if (active.current !== api) return;
       setLibrary(fresh);
-      if (success) notify(message);
+      notify(message);
     } finally {
       op.current = false;
       setPending(false);
     }
   }
-  function commit(message: string, change: Change, quiet = false) {
-    return transact(message, api => api.commit(message, change), !quiet);
+  function commit(message: string, change: Change) {
+    return transact(message, api => api.commit(message, change));
+  }
+  async function syncReading(id: string, pdfHash: string, progress: Paper['reading_progress']) {
+    const api = active.current;
+    if (!api) throw new Error('Connect your private GitHub library in Settings.');
+    const stamp = now();
+    const reading = await api.commit('Sync reading position', fresh => {
+      const paper = fresh.papers.find(item => item.id === id);
+      if (!paper || paper.pdf.sha256 !== pdfHash) throw new Error('The PDF changed. Reopen the document.');
+      if (paper.last_read_at && paper.last_read_at > stamp) return { library: fresh };
+      return paperPatch(fresh, id, { reading_progress: progress, last_read_at: stamp });
+    });
+    const saved = reading.papers.find(item => item.id === id);
+    if (active.current !== api || !saved?.last_read_at || saved.pdf.sha256 !== pdfHash) return;
+    setLibrary(current => {
+      const paper = current.papers.find(item => item.id === id);
+      if (!paper || paper.pdf.sha256 !== pdfHash || (paper.last_read_at && paper.last_read_at >= saved.last_read_at!)) return current;
+      return { ...current, papers: current.papers.map(item => item.id === id
+        ? { ...item, last_read_at: saved.last_read_at, reading_progress: saved.reading_progress,
+          updated_at: item.updated_at > saved.updated_at ? item.updated_at : saved.updated_at }
+        : item) };
+    });
   }
   function quick(message: string, change: Change) {
     return commit(message, change).catch(error => notify(messages(error), true));
@@ -134,7 +155,7 @@ function useWorkspaceState() {
   }
 
   return { library: current, client, account, isDemo, demo, setDemo, notify, pending, dialog, setDialog,
-    scope, setScope, tag, setTag, search, open, lastPaper, add, connect, disconnect, transact, commit, quick, refresh, pdf, readPositions: readPositions.current };
+    scope, setScope, tag, setTag, search, open, lastPaper, add, connect, disconnect, transact, commit, syncReading, quick, refresh, pdf, readPositions: readPositions.current };
 }
 
 const Workspace = createContext<ReturnType<typeof useWorkspaceState> | null>(null);
