@@ -73,3 +73,5 @@ node scripts/measure-reader.mjs
 在 1440px 宽度对比浏览器计算值，原版与整改版的侧栏外宽均为 256px，折叠宽度为 66px，Header 为 64px，Main 上下和左右内距分别为 24px 和 16px。表头均为 40px，正文 14px，控件维持原版的圆角和焦点样式。论文行高随标题、作者和标签换行而变化。1024px 和移动窗口下，宽表在表格框内横向滚动，页面整体没有水平溢出。
 
 Chrome 和 WebKit 公开回归通过 10 项，WebKit 跳过重复截图与剪贴板检查。重构分支 GitHub Actions 已通过严格类型检查、Lint、七项 Vitest 检查和静态构建。 [分支 CI](https://github.com/RoboPaper/robopaper.github.io/actions/runs/46452760694)
+
+真实 GitHub 回归覆盖六项场景。隔离分支验证了私有 PDF、arXiv 导入并打开、错误凭证、重复及超限 PDF、权限拒绝及重新连接。独立重跑完成了 150 页 PDF 的原子提交、键盘跳到第 145 页、两个会话并发更新、笔记、分类迁移、替换及删除。原始数据与凭证未写入公开产物。
