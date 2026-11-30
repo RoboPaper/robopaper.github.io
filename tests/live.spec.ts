@@ -131,9 +131,11 @@ test('commits real upload, cross-session edits, replacement and deletion to GitH
   expect(before).toBeLessThan(35);
   await viewer(page).getByRole('button',{name:'1 / 150',exact:true}).click();
   const jump = viewer(page).getByRole('textbox',{name:'Go to page',exact:true});
-  await jump.fill('145');
+  await jump.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
+  await jump.pressSequentially('145');
+  await expect(jump).toHaveValue('145');
   await jump.press('Enter');
-  await expect(viewer(page).getByRole('button',{name:'145 / 150',exact:true})).toBeVisible();
+  await expect(viewer(page).getByRole('button',{name:'145 / 150',exact:true})).toBeVisible({timeout:15_000});
   await expect(rasters(page).first()).toBeVisible();
   const later = await rasters(page).count();
   expect(later).toBeLessThan(35);
