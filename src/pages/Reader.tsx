@@ -160,14 +160,12 @@ export default function Reader({ id }: { id?: string }) {
         if (preferred.inspector > 0) setSavedInspector(preferred.inspector);
       }}>
       <Panel id="document" className="document-panel" minSize="50%">
-        {tabPapers.length > 0 ? <div className="reader-tab-stack">
-          {tabPapers.map(item => {
-            const selected = item.id === paper?.id;
-            return <div key={item.id} id={`reader-tabpanel-${item.id}`} role="tabpanel" aria-label={item.short_title || item.title} aria-hidden={!selected}
-              className={selected ? 'reader-tab-pane' : 'reader-tab-pane reader-tab-pane-hidden'}>
-              <CurrentPDF key={`${w.client?.repository}/${w.client?.target.branch}/${item.id}/${item.pdf.sha256}`} paper={item} tools={tools} />
-            </div>;
-          })}
+        {/* Only the selected tab owns a live PDF stage. Keeping hidden EmbedPDF instances
+            mounted leaves stale viewport/scroll geometry after switching tabs. */}
+        {paper ? <div className="reader-tab-stack">
+          <div id={`reader-tabpanel-${paper.id}`} role="tabpanel" aria-label={paper.short_title || paper.title} className="reader-tab-pane">
+            <CurrentPDF key={`${w.client?.repository}/${w.client?.target.branch}/${paper.id}/${paper.pdf.sha256}`} paper={paper} tools={tools} />
+          </div>
         </div>
           : <div className="reader-center"><div className="border-b bg-background p-1">{tools}</div><div className="grid flex-1 place-content-center justify-items-center gap-3 p-4 text-center text-sm text-muted-foreground">
             <FileText size={28} /><h2 className="text-lg font-semibold text-foreground">{id ? 'Paper unavailable' : 'Open a paper'}</h2><p>{!w.client ? 'Connect your library in Settings to read private papers.' : 'Select a paper from the library sidebar to start reading.'}</p><SearchButton />

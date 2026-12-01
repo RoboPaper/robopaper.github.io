@@ -442,7 +442,7 @@ test('uses the native shell and combines facets without making write requests', 
 });
 
 
-test('keeps each tab reader mounted so page and zoom state survive switching', async ({ page }) => {
+test('reopens a tab at its saved page and keeps the PDF interactive after switching', async ({ page }) => {
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/#/reader/demo-1');
   const tabs = page.getByRole('tablist', {name:'Open papers'});
@@ -459,10 +459,14 @@ test('keeps each tab reader mounted so page and zoom state survive switching', a
 
   await tabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).click();
   await expect(fieldnotes.getByRole('button', {name:'2 / 5'})).toBeVisible();
-  await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeHidden();
+  await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/})).toHaveCount(0);
+  await expect(page.locator('embedpdf-viewer')).toHaveCount(1);
+  await fieldnotes.getByRole('button', {name:'Next Page'}).click();
+  await expect(fieldnotes.getByRole('button', {name:'3 / 5'})).toBeVisible();
 
   await tabs.getByRole('tab', {name:/^Touch before Motion/}).click();
   await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/}).getByRole('button', {name:'2 / 5'})).toBeVisible();
+  await expect(page.locator('embedpdf-viewer')).toHaveCount(1);
 });
 
 test('restores open tabs after reload and closes inactive tabs without changing the route', async ({ page }) => {
@@ -485,4 +489,43 @@ test('restores open tabs after reload and closes inactive tabs without changing 
   await tabs.getByRole('button', {name:/^Close Touch before Motion/}).click();
   await expect(tabs).toHaveCount(0);
   await expect(page.getByRole('heading', {name:'Open a paper'})).toBeVisible();
+});
+
+test('returns to the old PDF and keeps scrolling after opening a new paper', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  const tabs = page.getByRole('tablist', {name:'Open papers'});
+  const fieldnotes = page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/});
+  await expect(fieldnotes.getByRole('button', {name:'1 / 5'})).toBeVisible({timeout:firstRasterTimeout});
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+
+  await page.mouse.move(700, 420);
+  for (let index = 0; index < 5; index++) {
+    await page.mouse.wheel(0, 450);
+    await page.waitForTimeout(200);
+  }
+  await expect(fieldnotes.getByRole('button', {name:/^[2-5] \/ 5$/})).toBeVisible();
+
+  const sidebar = page.getByRole('complementary', {name:'Library explorer'});
+  await sidebar.getByRole('button', {name:/^Touch before Motion/}).click();
+  const touch = page.getByRole('tabpanel', {name:/^Touch before Motion/});
+  await expect(touch.getByRole('button', {name:'1 / 5'})).toBeVisible({timeout:firstRasterTimeout});
+  await expect(tabs.getByRole('tab')).toHaveCount(2);
+
+  await tabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(fieldnotes.getByRole('button', {name:/^[2-5] \/ 5$/})).toBeVisible({timeout:firstRasterTimeout});
+  const box = await page.locator('embedpdf-viewer').boundingBox();
+  expect(box).toBeTruthy();
+  expect(box!.width).toBeGreaterThan(800);
+  expect(box!.height).toBeGreaterThan(500);
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+
+  const before = await fieldnotes.getByRole('button', {name:/\/ 5$/}).textContent();
+  await page.mouse.move(700, 420);
+  for (let index = 0; index < 4; index++) {
+    await page.mouse.wheel(0, 450);
+    await page.waitForTimeout(200);
+  }
+  await expect.poll(async () => fieldnotes.getByRole('button', {name:/\/ 5$/}).textContent()).not.toBe(before);
+  await expect(page.locator('embedpdf-viewer')).toHaveCount(1);
 });

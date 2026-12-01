@@ -130,7 +130,3 @@
   min-width: 0;
   min-height: 0;
 }
-.reader-tab-pane-hidden {
-  visibility: hidden;
-  pointer-events: none;
-}
