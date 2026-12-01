@@ -818,3 +818,218 @@ test('closing the only tab resets the paper when it is reopened', async ({ page 
   await expect(page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/}).getByRole('button', {name:'1 / 5'})).toBeVisible({timeout:firstRasterTimeout});
   await expect.poll(frameWidth).toBeCloseTo(defaultWidth, 0);
 });
+
+test('splits reading into two independent tabbed panes', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  const toggle = page.getByRole('switch', {name:'Split view'});
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+
+  const left = page.getByRole('region', {name:'Reading pane 1'});
+  const right = page.getByRole('region', {name:'Reading pane 2'});
+  const leftTabs = left.getByRole('tablist', {name:'Open papers (left)'});
+  const rightTabs = right.getByRole('tablist', {name:'Open papers (right)'});
+  await expect(left).toBeVisible();
+  await expect(right).toBeVisible();
+  await expect(leftTabs.getByRole('tab')).toHaveCount(1);
+  await expect(rightTabs.getByRole('tab')).toHaveCount(0);
+  await expect(page.locator('embedpdf-viewer')).toHaveCount(1);
+
+  await right.getByText('Click this pane, then open a paper from the library').click();
+  await expect(right).toHaveAttribute('data-active', 'true');
+  await expect(left).toHaveAttribute('data-active', 'false');
+
+  await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Touch before Motion/}).click();
+  await expect(page).toHaveURL(/#\/reader\/demo-2$/);
+  await expect(leftTabs.getByRole('tab')).toHaveCount(1);
+  await expect(rightTabs.getByRole('tab')).toHaveCount(1);
+  await expect(leftTabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/})).toHaveAttribute('aria-selected', 'true');
+  await expect(rightTabs.getByRole('tab', {name:/^Touch before Motion/})).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('embedpdf-viewer')).toHaveCount(2);
+
+  const leftPdf = left.locator('embedpdf-viewer');
+  const rightPdf = right.locator('embedpdf-viewer');
+  await leftPdf.click({position:{x:200,y:200}});
+  await expect(left).toHaveAttribute('data-active', 'true');
+  await expect(right).toHaveAttribute('data-active', 'false');
+  await rightPdf.click({position:{x:200,y:200}});
+  await expect(right).toHaveAttribute('data-active', 'true');
+  await expect(left).toHaveAttribute('data-active', 'false');
+  await expect(right.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible();
+  await expect(left.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/})).toBeVisible();
+  await expect(leftPdf.getByRole('button', {name:'1 / 5', exact:true})).toBeVisible();
+  await rightPdf.getByRole('button', {name:'Next Page', exact:true}).click();
+  await expect(rightPdf.getByRole('button', {name:'2 / 5', exact:true})).toBeVisible();
+  await expect(leftPdf.getByRole('button', {name:'1 / 5', exact:true})).toBeVisible();
+
+  await rightTabs.getByRole('button', {name:/^Close Touch before Motion/}).click();
+  await expect(rightTabs.getByRole('tab')).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/reader\/demo-1$/);
+  await expect(left).toHaveAttribute('data-active', 'true');
+  await expect(right.getByText('Click this pane, then open a paper from the library')).toBeVisible();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  const singleTabs = page.getByRole('tablist', {name:'Open papers'});
+  await expect(singleTabs.getByRole('tab')).toHaveCount(1);
+  await expect(page.locator('embedpdf-viewer')).toHaveCount(1);
+  await expect(page).toHaveURL(/#\/reader\/demo-1$/);
+});
+
+test('drags a paper tab from the left pane to the right pane', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await nav(page, 'Next Page').click();
+  await expect(nav(page, '2 / 5')).toBeVisible();
+  await nav(page, 'Next Page').click();
+  await expect(nav(page, '3 / 5')).toBeVisible();
+  await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Touch before Motion/}).click();
+  await expect(page).toHaveURL(/#\/reader\/demo-2$/);
+  await page.getByRole('switch', {name:'Split view'}).click();
+
+  const left = page.getByRole('region', {name:'Reading pane 1'});
+  const right = page.getByRole('region', {name:'Reading pane 2'});
+  const leftTabs = left.getByRole('tablist', {name:'Open papers (left)'});
+  const rightTabs = right.getByRole('tablist', {name:'Open papers (right)'});
+  await expect(leftTabs.getByRole('tab')).toHaveCount(2);
+  await expect(rightTabs.getByRole('tab')).toHaveCount(0);
+
+  await leftTabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).dragTo(right);
+  await expect(leftTabs.getByRole('tab')).toHaveCount(1);
+  await expect(rightTabs.getByRole('tab')).toHaveCount(1);
+  await expect(leftTabs.getByRole('tab', {name:/^Touch before Motion/})).toHaveAttribute('aria-selected', 'true');
+  await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/})).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/#\/reader\/demo-1$/);
+  await expect(right.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/})).toBeVisible();
+  await expect(left.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible();
+  await expect(page.locator('embedpdf-viewer')).toHaveCount(2);
+  await expect(right.locator('embedpdf-viewer').getByRole('button', {name:'3 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
+
+  await page.reload();
+  await expect(page.getByRole('switch', {name:'Split view'})).toHaveAttribute('aria-checked', 'true');
+  const reloadedLeft = page.getByRole('region', {name:'Reading pane 1'});
+  const reloadedRight = page.getByRole('region', {name:'Reading pane 2'});
+  await expect(reloadedLeft.getByRole('tablist', {name:'Open papers (left)'}).getByRole('tab')).toHaveCount(1);
+  await expect(reloadedRight.getByRole('tablist', {name:'Open papers (right)'}).getByRole('tab')).toHaveCount(1);
+  await expect(reloadedRight.getByRole('tablist', {name:'Open papers (right)'}).getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
+
+  await reloadedRight.getByRole('tablist', {name:'Open papers (right)'}).getByRole('tab', {name:/^Fieldnotes/}).dragTo(reloadedLeft);
+  await expect(reloadedLeft.getByRole('tablist', {name:'Open papers (left)'}).getByRole('tab')).toHaveCount(2);
+  await expect(reloadedRight.getByRole('tablist', {name:'Open papers (right)'}).getByRole('tab')).toHaveCount(0);
+
+  await page.getByRole('switch', {name:'Split view'}).click();
+  await expect(page.getByRole('tablist', {name:'Open papers'}).getByRole('tab')).toHaveCount(2);
+  await expect(page.locator('embedpdf-viewer')).toHaveCount(1);
+});
+
+test('opens a library paper in the clicked pane and leaves the other pane untouched', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await page.getByRole('switch', {name:'Split view'}).click();
+  const left = page.getByRole('region', {name:'Reading pane 1'});
+  const right = page.getByRole('region', {name:'Reading pane 2'});
+  const leftTabs = left.getByRole('tablist', {name:'Open papers (left)'});
+  const rightTabs = right.getByRole('tablist', {name:'Open papers (right)'});
+  await right.getByText('Click this pane, then open a paper from the library').click();
+  await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Touch before Motion/}).click();
+  await expect(rightTabs.getByRole('tab', {name:/^Touch before Motion/})).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/#\/reader\/demo-2$/);
+
+  await left.locator('embedpdf-viewer').click({position:{x:200,y:200}});
+  await expect(left).toHaveAttribute('data-active', 'true');
+  await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Learning Interactive World Models/}).click();
+  await expect(page).toHaveURL(/#\/reader\/demo-3$/);
+  await expect(leftTabs.getByRole('tab')).toHaveCount(2);
+  await expect(rightTabs.getByRole('tab')).toHaveCount(1);
+  await expect(leftTabs.getByRole('tab', {name:/^Learning Interactive World Models/})).toHaveAttribute('aria-selected', 'true');
+  await expect(rightTabs.getByRole('tab', {name:/^Touch before Motion/})).toHaveAttribute('aria-selected', 'true');
+  await expect(left.getByRole('tabpanel', {name:/^Learning Interactive World Models/})).toBeVisible();
+  await expect(right.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible();
+
+  await leftTabs.getByRole('button', {name:/^Close Learning Interactive World Models/}).click();
+  await expect(leftTabs.getByRole('tab')).toHaveCount(1);
+  await expect(rightTabs.getByRole('tab')).toHaveCount(1);
+  await expect(page).toHaveURL(/#\/reader\/demo-1$/);
+  await expect(right.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible();
+});
+
+test('closing the routed tab does not reopen it', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await page.getByRole('switch', {name:'Split view'}).click();
+  const left = page.getByRole('region', {name:'Reading pane 1'});
+  const right = page.getByRole('region', {name:'Reading pane 2'});
+  const leftTabs = left.getByRole('tablist', {name:'Open papers (left)'});
+  const rightTabs = right.getByRole('tablist', {name:'Open papers (right)'});
+  await right.getByText('Click this pane, then open a paper from the library').click();
+  await expect(right).toHaveAttribute('data-active', 'true');
+  await leftTabs.getByRole('button', {name:/^Close Fieldnotes: A Generalist Policy/}).click();
+  await expect(page).toHaveURL(/#\/reader$/);
+  await expect(leftTabs.getByRole('tab')).toHaveCount(0);
+  await expect(rightTabs.getByRole('tab')).toHaveCount(0);
+  await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(leftTabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/})).toHaveAttribute('aria-selected', 'true');
+  await expect(rightTabs.getByRole('tab')).toHaveCount(0);
+});
+
+test('keeps the two-pane arrangement and position when toggling single and split', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await nav(page, 'Next Page').click();
+  await expect(nav(page, '2 / 5')).toBeVisible();
+  await nav(page, 'Next Page').click();
+  await expect(nav(page, '3 / 5')).toBeVisible();
+  await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Touch before Motion/}).click();
+  const toggle = page.getByRole('switch', {name:'Split view'});
+  await toggle.click();
+  const left = page.getByRole('region', {name:'Reading pane 1'});
+  const right = page.getByRole('region', {name:'Reading pane 2'});
+  const leftTabs = left.getByRole('tablist', {name:'Open papers (left)'});
+  const rightTabs = right.getByRole('tablist', {name:'Open papers (right)'});
+  await leftTabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).dragTo(right);
+  await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
+  await expect(right.locator('embedpdf-viewer').getByRole('button', {name:'3 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('tablist', {name:'Open papers'}).getByRole('tab')).toHaveCount(2);
+  await expect(page.locator('embedpdf-viewer').getByRole('button', {name:'3 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await expect(leftTabs.getByRole('tab')).toHaveCount(1);
+  await expect(rightTabs.getByRole('tab')).toHaveCount(1);
+  await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
+  await expect(right.locator('embedpdf-viewer').getByRole('button', {name:'3 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
+});
+
+test('closing a split pane tab resets its next open', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await nav(page, 'Next Page').click();
+  await expect(nav(page, '2 / 5')).toBeVisible();
+  await nav(page, 'Next Page').click();
+  await expect(nav(page, '3 / 5')).toBeVisible();
+  await page.getByRole('switch', {name:'Split view'}).click();
+  const left = page.getByRole('region', {name:'Reading pane 1'});
+  const right = page.getByRole('region', {name:'Reading pane 2'});
+  const rightTabs = right.getByRole('tablist', {name:'Open papers (right)'});
+  await left.getByRole('tablist', {name:'Open papers (left)'}).getByRole('tab', {name:/^Fieldnotes/}).dragTo(right);
+  await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
+  await expect(right.locator('embedpdf-viewer').getByRole('button', {name:'3 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
+
+  await rightTabs.getByRole('button', {name:/^Close Fieldnotes/}).click();
+  await expect(page).toHaveURL(/#\/reader$/);
+  await expect(rightTabs.getByRole('tab')).toHaveCount(0);
+  await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
+  await expect(right.locator('embedpdf-viewer').getByRole('button', {name:'1 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
+});

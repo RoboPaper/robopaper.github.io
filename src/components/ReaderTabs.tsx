@@ -1,23 +1,28 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { cn } from '../lib/utils';
+import type { DragEvent } from 'react';
 import type { Paper } from '../services/model';
 
 type ReaderTabsProps = {
   papers: Paper[];
   active?: string;
+  label?: string;
+  autoFocus?: boolean;
   onSelect: (id: string) => void;
   onClose: (id: string) => void;
+  onDragStart?: (id: string, event: DragEvent<HTMLDivElement>) => void;
+  onDragEnd?: () => void;
 };
 
-export default function ReaderTabs({ papers, active, onSelect, onClose }: ReaderTabsProps) {
+export default function ReaderTabs({ papers, active, label = 'Open papers', autoFocus = true, onSelect, onClose, onDragStart, onDragEnd }: ReaderTabsProps) {
   const refs = useRef(new Map<string, HTMLDivElement>());
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || !autoFocus) return;
     const frame = requestAnimationFrame(() => refs.current.get(active)?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
-  }, [active]);
+  }, [active, autoFocus]);
 
   function move(id: string, direction: -1 | 1) {
     const index = papers.findIndex(paper => paper.id === id);
@@ -25,7 +30,7 @@ export default function ReaderTabs({ papers, active, onSelect, onClose }: Reader
     if (next) onSelect(next.id);
   }
 
-  return <div className="reader-tabs" role="tablist" aria-label="Open papers">
+  return <div className="reader-tabs" role="tablist" aria-label={label}>
     {papers.map(paper => {
       const selected = paper.id === active;
       const title = paper.short_title || paper.title;
@@ -35,6 +40,10 @@ export default function ReaderTabs({ papers, active, onSelect, onClose }: Reader
       }} role="tab" aria-selected={selected} aria-label={title} tabIndex={selected ? 0 : -1}
         title={title}
         className={cn('reader-tab group', selected ? 'reader-tab-active' : 'reader-tab-inactive')}
+        draggable={Boolean(onDragStart)}
+        data-paper-id={paper.id}
+        onDragStart={event => onDragStart?.(paper.id, event)}
+        onDragEnd={() => onDragEnd?.()}
         onClick={() => onSelect(paper.id)}
         onAuxClick={event => {
           if (event.button !== 1) return;

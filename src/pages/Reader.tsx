@@ -1,5 +1,6 @@
 import { FileText, Maximize2, Minimize2, PanelRight } from 'lucide-react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { DragEvent, ReactNode } from 'react';
 import { Group, Panel, Separator, useGroupRef } from 'react-resizable-panels';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../components/ui/sheet';
 import { usePref } from '../app/preferences';
@@ -15,6 +16,38 @@ import { forgetView } from '../components/pdfViewState';
 const PdfWorkspace = lazy(() => import('../components/PdfWorkspace'));
 
 type Progress = Paper['reading_progress'];
+type Pane = { tabs: string[]; active: string | null };
+type PaneState = { panes: [Pane, Pane]; focused: number };
+const PANE_STATE_KEY = 'rp:reader-panes';
+
+function uniqueIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((id): id is string => typeof id === 'string' && Boolean(id)))];
+}
+function normalizePane(value: unknown): Pane {
+  const pane = value && typeof value === 'object' ? value as { tabs?: unknown; active?: unknown } : {};
+  const tabs = uniqueIds(pane.tabs);
+  return { tabs, active: typeof pane.active === 'string' && tabs.includes(pane.active) ? pane.active : tabs[0] ?? null };
+}
+function readPaneState(): PaneState | null {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(PANE_STATE_KEY) ?? 'null') as { version?: number; panes?: unknown; focused?: unknown } | null;
+    if (!value || value.version !== 1 || !Array.isArray(value.panes) || value.panes.length !== 2) return null;
+    return {
+      panes: [normalizePane(value.panes[0]), normalizePane(value.panes[1])],
+      focused: value.focused === 1 ? 1 : 0,
+    };
+  } catch { return null; }
+}
+function initialPaneState(openTabs: string[], active?: string): PaneState {
+  const stored = readPaneState();
+  if (stored) return stored;
+  const tabs = uniqueIds(openTabs);
+  return {
+    panes: [{ tabs, active: active && tabs.includes(active) ? active : tabs[0] ?? null }, { tabs: [], active: null }],
+    focused: 0,
+  };
+}
 
 function ReadingProgress({ paper, handlerRef }: { paper: Paper; handlerRef: { current: (value: Progress) => void } }) {
   const w = useWorkspace();
@@ -84,26 +117,74 @@ function ReadingProgress({ paper, handlerRef }: { paper: Paper; handlerRef: { cu
     {(sync === 'local' || sync === 'error') && <Button variant="ghost" size="sm" className="h-6" onClick={() => void flush.current?.()}>Sync now</Button>}</div>;
 }
 
+type PaneContentProps = {
+  paper: Paper;
+  papers: Paper[];
+  toolbar: ReactNode;
+  keyFor: (paper: Paper) => string;
+  initialFor: (paper: Paper) => Progress;
+  load: (paper: Paper, signal: AbortSignal, progress: (bytes: number) => void) => Promise<Uint8Array>;
+};
+
+function ReaderPaneContent({ paper, papers, toolbar, keyFor, initialFor, load }: PaneContentProps) {
+  const progressHandler = useRef<(value: Progress) => void>(() => {});
+  return <div className="reader-center">
+    <Suspense fallback={<div className="pdf-overlay">Starting PDF reader…</div>}>
+      <PdfWorkspace papers={papers} active={paper} toolbar={toolbar} keyFor={keyFor} initialFor={initialFor} load={load}
+        onProgress={(item, value) => { if (item.id === paper.id) progressHandler.current(value); }} />
+    </Suspense>
+    <ReadingProgress key={keyFor(paper)} paper={paper} handlerRef={progressHandler} />
+  </div>;
+}
+
+function ViewSwitch({ split, disabled, onChange }: { split: boolean; disabled: boolean; onChange: (split: boolean) => void }) {
+  return <button type="button" role="switch" aria-checked={split} aria-label="Split view" disabled={disabled}
+    className="reader-view-switch" data-split={split} title={disabled ? 'Split view is available on wider screens' : split ? 'Switch to single pane' : 'Switch to two panes'}
+    onClick={() => onChange(!split)}>
+    <span className="reader-view-switch-knob" aria-hidden="true" />
+    <span className="reader-view-option" data-active={!split}>Single</span>
+    <span className="reader-view-option" data-active={split}>Split</span>
+  </button>;
+}
+
 export default function Reader({ id }: { id?: string }) {
   const w = useWorkspace();
   const openPapers = w.openTabs.map(tab => w.library.papers.find(paper => paper.id === tab)).filter((paper): paper is Paper => Boolean(paper));
   const routed = id ? w.library.papers.find(paper => paper.id === id) : undefined;
-  const paper = routed ?? (!id ? openPapers[0] : undefined);
-  const tabPapers = paper && !openPapers.some(open => open.id === paper.id) ? [...openPapers, paper] : openPapers;
+  const singlePaper = routed ?? (!id ? openPapers[0] : undefined);
+  const singleTabs = singlePaper && !openPapers.some(open => open.id === singlePaper.id) ? [...openPapers, singlePaper] : openPapers;
   const keyFor = (item: Paper) => `${w.client?.repository ?? 'local'}/${w.client?.target.branch ?? ''}/${item.id}/${item.pdf.sha256}`;
   const progressKeyFor = (item: Paper) => `${w.client?.repository ?? 'local'}/${w.client?.target.branch ?? ''}/${item.pdf.sha256}/${item.id}`;
   const initialFor = (item: Paper) => w.readPositions.get(progressKeyFor(item)) ?? item.reading_progress;
-  const progressHandler = useRef<(value: Progress) => void>(() => {});
   const [savedInspector, setSavedInspector] = usePref('reader-inspector-width', 22);
   const [desktopRight, setDesktopRight] = usePref('reader-right-open', true);
   const [mobileInspector, setMobileInspector] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 767px)').matches);
+  const [split, setSplit] = usePref('reader-split-view', false);
+  const splitActive = split && !narrow;
+  const initialPanes = useRef<PaneState | null>(null);
+  if (!initialPanes.current) initialPanes.current = initialPaneState(w.openTabs, routed?.id);
+  const [panes, setPanes] = useState<[Pane, Pane]>(initialPanes.current.panes);
+  const [focused, setFocused] = useState(initialPanes.current.focused);
+  const [dragged, setDragged] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<number | null>(null);
+  const lastRouteId = useRef(id);
   const group = useGroupRef();
   const closedRoute = useRef<string | null>(null);
   const rightOpen = narrow ? mobileInspector : desktopRight && !maximized;
   const rightSize = !narrow && rightOpen ? savedInspector : 0;
   const defaultLayout = useRef({ document: 100 - rightSize, inspector: rightSize });
+  const focusedPane = panes[focused] ?? panes[0];
+  const focusedPaper = focusedPane?.active ? w.library.papers.find(item => item.id === focusedPane.active) : undefined;
+  const paper = splitActive ? focusedPaper ?? routed : singlePaper;
+  const panePapers = panes.map(pane => pane.tabs.map(tab => w.library.papers.find(item => item.id === tab)).filter((item): item is Paper => Boolean(item)));
+  const inspectorPapers = splitActive
+    ? [...new Set([...w.openTabs, ...panes[0].tabs, ...panes[1].tabs, ...(routed ? [routed.id] : [])])]
+      .map(tab => w.library.papers.find(item => item.id === tab))
+      .filter((item): item is Paper => Boolean(item))
+    : singleTabs;
+
   useLayoutEffect(() => {
     group.current?.setLayout({ document: 100 - rightSize, inspector: rightSize });
   }, [rightSize, group]);
@@ -120,26 +201,173 @@ export default function Reader({ id }: { id?: string }) {
     if (!id && w.openTabs.length) w.open(w.lastPaper && w.openTabs.includes(w.lastPaper) ? w.lastPaper : w.openTabs[0]);
   }, [id, w]);
   useEffect(() => {
-    if (id && id !== closedRoute.current && paper && !w.openTabs.includes(id)) w.open(id);
-  }, [id, paper, w]);
+    if (id && id !== closedRoute.current && routed && !w.openTabs.includes(id)) w.open(id);
+  }, [id, routed, w]);
+  useEffect(() => {
+    if (!splitActive) return;
+    try { sessionStorage.setItem(PANE_STATE_KEY, JSON.stringify({ version: 1, focused, panes })); } catch { /* Session-only. */ }
+  }, [splitActive, focused, panes]);
+  useEffect(() => {
+    if (!splitActive) return;
+    const openTabs = w.openTabs;
+    setPanes(current => {
+      const allowed = new Set(openTabs);
+      const seen = new Set<string>();
+      let changed = false;
+      const next = current.map(pane => {
+        const tabs = pane.tabs.filter(tab => allowed.has(tab) && !seen.has(tab));
+        tabs.forEach(tab => seen.add(tab));
+        let active = pane.active;
+        if (!active || !tabs.includes(active)) active = tabs[0] ?? null;
+        if (tabs.length !== pane.tabs.length || active !== pane.active) changed = true;
+        return { tabs, active };
+      }) as [Pane, Pane];
+      const missing = openTabs.filter(tab => !seen.has(tab));
+      if (missing.length) {
+        next[focused].tabs = [...next[focused].tabs, ...missing];
+        if (!next[focused].active) next[focused].active = missing[0];
+        changed = true;
+      }
+      return changed ? next : current;
+    });
+  }, [splitActive, focused, w.openTabs]);
+  useEffect(() => {
+    const routeChanged = lastRouteId.current !== id;
+    lastRouteId.current = id;
+    if (!splitActive || !id || !w.openTabs.includes(id)) return;
+    const owner = panes.findIndex(pane => pane.tabs.includes(id));
+    if (owner >= 0) {
+      if (routeChanged && owner !== focused) { setFocused(owner); return; }
+      if (panes[owner].active !== id) setPanes(current => current.map((pane, index) => index === owner ? { ...pane, active: id } : pane) as [Pane, Pane]);
+      return;
+    }
+    setPanes(current => current.map((pane, index) => index === focused
+      ? { tabs: pane.tabs.includes(id) ? pane.tabs : [...pane.tabs, id], active: id }
+      : pane) as [Pane, Pane]);
+  }, [splitActive, id, focused, panes, w.openTabs]);
+
   function toggleInspector() {
     if (narrow) { setMobileInspector(!mobileInspector); return; }
     if (maximized) { setMaximized(false); setDesktopRight(true); return; }
     setDesktopRight(!desktopRight);
   }
-  function closeTab(tabId: string) {
-    const index = tabPapers.findIndex(item => item.id === tabId);
-    const next = tabPapers[index + 1] ?? tabPapers[index - 1];
-    const closing = tabPapers.find(item => item.id === tabId);
-    if (closing) {
-      forgetView(keyFor(closing));
-      w.readPositions.delete(progressKeyFor(closing));
-    }
-    if (tabId === paper?.id) closedRoute.current = tabId;
+  function forgetClosed(item: Paper) {
+    forgetView(keyFor(item));
+    w.readPositions.delete(progressKeyFor(item));
+  }
+  function closeSingleTab(tabId: string) {
+    const index = singleTabs.findIndex(item => item.id === tabId);
+    const next = singleTabs[index + 1] ?? singleTabs[index - 1];
+    const closing = singleTabs.find(item => item.id === tabId);
+    if (closing) forgetClosed(closing);
+    if (tabId === singlePaper?.id) closedRoute.current = tabId;
     w.closeTab(tabId);
-    if (tabId !== paper?.id) return;
+    if (tabId !== singlePaper?.id) return;
     if (next) w.open(next.id);
     else location.hash = '/reader';
+  }
+  function focusPane(index: number) {
+    if (!splitActive || index === focused) return;
+    setFocused(index);
+    const active = panes[index]?.active;
+    if (active && active !== id) w.open(active);
+  }
+  function selectPaneTab(index: number, tabId: string) {
+    setFocused(index);
+    setPanes(current => current.map((pane, paneIndex) => paneIndex === index ? { ...pane, active: tabId } : pane) as [Pane, Pane]);
+    w.open(tabId);
+  }
+  function closeSplitTab(index: number, tabId: string) {
+    const pane = panes[index];
+    if (!pane) return;
+    const tabIndex = pane.tabs.findIndex(tab => tab === tabId);
+    const next = pane.tabs[tabIndex + 1] ?? pane.tabs[tabIndex - 1];
+    const closing = w.library.papers.find(item => item.id === tabId);
+    if (closing) forgetClosed(closing);
+    w.closeTab(tabId);
+    setPanes(current => current.map((item, paneIndex) => {
+      if (paneIndex !== index) return item;
+      const tabs = item.tabs.filter(tab => tab !== tabId);
+      return { tabs, active: item.active === tabId ? next ?? null : item.active };
+    }) as [Pane, Pane]);
+    const routeTab = id === tabId;
+    if (!routeTab && (focused !== index || pane.active !== tabId)) return;
+    if (routeTab) closedRoute.current = tabId;
+    if (focused === index && pane.active === tabId) {
+      if (next) { w.open(next); return; }
+      const other = panes[1 - index]?.active;
+      if (other) { setFocused(1 - index); w.open(other); }
+      else location.hash = '/reader';
+      return;
+    }
+    // The focused pane can be empty while the route still points at the other
+    // pane. Closing that route tab must move the route instead of reopening it.
+    const focusedActive = panes[focused]?.active;
+    if (focused !== index && focusedActive && focusedActive !== tabId) { w.open(focusedActive); return; }
+    if (next) { setFocused(index); w.open(next); return; }
+    const other = panes[1 - index]?.active;
+    if (other) { setFocused(1 - index); w.open(other); }
+    else location.hash = '/reader';
+  }
+  function moveTab(tabId: string, target: number) {
+    if (!splitActive) return;
+    const source = panes.findIndex(pane => pane.tabs.includes(tabId));
+    if (source < 0 || source === target) { focusPane(target); return; }
+    if (panes[target].tabs.includes(tabId)) return;
+    setPanes(current => {
+      if (current[source].tabs.includes(tabId) === false || current[target].tabs.includes(tabId)) return current;
+      return current.map((pane, index) => {
+        if (index === source) {
+          const tabs = pane.tabs.filter(tab => tab !== tabId);
+          return { tabs, active: pane.active === tabId ? tabs[0] ?? null : pane.active };
+        }
+        if (index === target) return { tabs: [...pane.tabs, tabId], active: tabId };
+        return pane;
+      }) as [Pane, Pane];
+    });
+    setFocused(target);
+    w.open(tabId);
+  }
+  function setReadMode(next: boolean) {
+    if (next) {
+      const allowed = new Set(w.openTabs);
+      const previous = panes.map(pane => {
+        const tabs = pane.tabs.filter(tab => allowed.has(tab));
+        return { tabs, active: pane.active && tabs.includes(pane.active) ? pane.active : tabs[0] ?? null };
+      }) as [Pane, Pane];
+      if (previous[1].tabs.length > 0) {
+        const assigned = new Set([...previous[0].tabs, ...previous[1].tabs]);
+        const missing = w.openTabs.filter(tab => !assigned.has(tab));
+        if (missing.length) {
+          previous[focused].tabs = [...previous[focused].tabs, ...missing];
+          if (!previous[focused].active) previous[focused].active = missing[0];
+        }
+        if (!previous[focused].tabs.length) setFocused(previous[0].tabs.length ? 0 : 1);
+        setPanes(previous);
+      } else {
+        const tabs = [...w.openTabs];
+        const active = paper?.id && tabs.includes(paper.id) ? paper.id : tabs[0] ?? null;
+        setPanes([{ tabs, active }, { tabs: [], active: null }]);
+        setFocused(0);
+      }
+      setSplit(true);
+    } else {
+      const active = panes[focused]?.active ?? paper?.id;
+      setSplit(false);
+      if (active) w.open(active);
+    }
+  }
+  function startDrag(tabId: string, event: DragEvent<HTMLDivElement>) {
+    setDragged(tabId);
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', tabId);
+  }
+  function dropTab(event: DragEvent<HTMLElement>, target: number) {
+    event.preventDefault();
+    const tabId = event.dataTransfer.getData('text/plain') || dragged;
+    setDragged(null);
+    setDropTarget(null);
+    if (tabId) moveTab(tabId, target);
   }
   function resetPanels() {
     if (narrow) return;
@@ -154,11 +382,21 @@ export default function Reader({ id }: { id?: string }) {
       onClick={() => setMaximized(!maximized)}>{maximized ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</Button>}
   </div>;
   const details = paper ? <Inspector key={paper.id} paper={paper} /> : <aside className="p-4"><SearchButton /></aside>;
-  const inspectors = tabPapers.map(item => <div key={item.id} className={item.id === paper?.id ? 'h-full' : 'hidden'}>
+  const inspectors = inspectorPapers.map(item => <div key={item.id} className={item.id === paper?.id ? 'h-full' : 'hidden'}>
     <Inspector paper={item} />
   </div>);
+  const paneContent = (active: Paper, papers: Paper[], paneKey: string) => <div id={paneKey} role="tabpanel" aria-label={active.short_title || active.title} className="reader-tab-pane reader-split-tab-pane">
+    <ReaderPaneContent paper={active} papers={papers} toolbar={tools} keyFor={keyFor} initialFor={initialFor}
+      load={(item, signal, progress) => w.pdf(item, signal, progress)} />
+  </div>;
+
   return <Main id="main" tabIndex={-1} fixed fluid className="reader-layout min-h-0 p-0">
-    {tabPapers.length > 0 && <ReaderTabs papers={tabPapers} active={paper?.id} onSelect={w.open} onClose={closeTab} />}
+    {(splitActive || singleTabs.length > 0) && <div className={splitActive ? 'reader-tabs-row reader-split-bar' : 'reader-tabs-row'}>
+      {splitActive
+        ? <div className="reader-split-title"><span>Split reading</span></div>
+        : <ReaderTabs papers={singleTabs} active={singlePaper?.id} onSelect={w.open} onClose={closeSingleTab} />}
+      <ViewSwitch split={splitActive} disabled={narrow} onChange={setReadMode} />
+    </div>}
     <Group className="reader-panel-group min-h-0 flex-1" id="reading-workbench" defaultLayout={defaultLayout.current} groupRef={group}
       orientation="horizontal" disabled={narrow} onLayoutChanged={(layout, meta) => {
         if (narrow || maximized || !meta.isUserInteraction) return;
@@ -167,23 +405,42 @@ export default function Reader({ id }: { id?: string }) {
         if (preferred.inspector > 0) setSavedInspector(preferred.inspector);
       }}>
       <Panel id="document" className="document-panel" minSize="50%">
-        {/* One persistent EmbedPDF viewer owns all open documents; tab changes only
-            switch the active document, so its stage never remounts. */}
-        {paper ? <div className="reader-tab-stack">
-          <div id={`reader-tabpanel-${paper.id}`} role="tabpanel" aria-label={paper.short_title || paper.title} className="reader-tab-pane">
-            <div className="reader-center">
-              <Suspense fallback={<div className="pdf-overlay">Starting PDF reader…</div>}>
-                <PdfWorkspace papers={tabPapers} active={paper} toolbar={tools} keyFor={keyFor} initialFor={initialFor}
-                  load={(item, signal, progress) => w.pdf(item, signal, progress)}
-                  onProgress={(item, value) => { if (item.id === paper.id) progressHandler.current(value); }} />
-              </Suspense>
-              <ReadingProgress key={`${w.client?.repository ?? 'local'}/${w.client?.target.branch ?? ''}/${paper.id}/${paper.pdf.sha256}`} paper={paper} handlerRef={progressHandler} />
+        {splitActive ? <div className="reader-split">
+          {[0, 1].map(index => {
+            const pane = panes[index];
+            const active = pane.active ? panePapers[index].find(item => item.id === pane.active) : undefined;
+            return <section key={index} role="region" aria-label={`Reading pane ${index + 1}`} className="reader-split-pane"
+              data-active={focused === index} data-drop-target={dropTarget === index}
+              onPointerDownCapture={() => focusPane(index)}
+              onFocusCapture={() => focusPane(index)}
+              onDragOver={event => {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                if (dropTarget !== index) setDropTarget(index);
+              }}
+              onDragLeave={event => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(null);
+              }}
+              onDrop={event => dropTab(event, index)}>
+              <ReaderTabs papers={panePapers[index]} active={active?.id} label={`Open papers (${index === 0 ? 'left' : 'right'})`}
+                autoFocus={focused === index} onSelect={tabId => selectPaneTab(index, tabId)}
+                onClose={tabId => closeSplitTab(index, tabId)} onDragStart={startDrag} onDragEnd={() => { setDragged(null); setDropTarget(null); }} />
+              <div className="reader-split-body">
+                {active ? paneContent(active, panePapers[index], `reader-pane-${index}-tabpanel-${active.id}`)
+                  : <div className="reader-split-empty"><FileText size={24} /><p>{index === 0 ? 'Drop a paper here' : 'Click this pane, then open a paper from the library'}</p>{index === 1 && <span className="text-[.7rem] opacity-70">or drag a paper tab here</span>}</div>}
+              </div>
+            </section>;
+          })}
+        </div>
+          : paper ? <div className="reader-tab-stack">
+            <div id={`reader-tabpanel-${paper.id}`} role="tabpanel" aria-label={paper.short_title || paper.title} className="reader-tab-pane">
+              <ReaderPaneContent paper={paper} papers={singleTabs} toolbar={tools} keyFor={keyFor} initialFor={initialFor}
+                load={(item, signal, progress) => w.pdf(item, signal, progress)} />
             </div>
           </div>
-        </div>
-          : <div className="reader-center"><div className="border-b bg-background p-1">{tools}</div><div className="grid flex-1 place-content-center justify-items-center gap-3 p-4 text-center text-sm text-muted-foreground">
-            <FileText size={28} /><h2 className="text-lg font-semibold text-foreground">{id ? 'Paper unavailable' : 'Open a paper'}</h2><p>{!w.client ? 'Connect your library in Settings to read private papers.' : 'Select a paper from the library sidebar to start reading.'}</p><SearchButton />
-          </div></div>}
+            : <div className="reader-center"><div className="border-b bg-background p-1">{tools}</div><div className="grid flex-1 place-content-center justify-items-center gap-3 p-4 text-center text-sm text-muted-foreground">
+              <FileText size={28} /><h2 className="text-lg font-semibold text-foreground">{id ? 'Paper unavailable' : 'Open a paper'}</h2><p>{!w.client ? 'Connect your library in Settings to read private papers.' : 'Select a paper from the library sidebar to start reading.'}</p><SearchButton />
+            </div></div>}
       </Panel>
       <Separator id="reader-inspector-divider" className="panel-separator" aria-label="Resize paper inspector" title="Double-click to reset reading layout"
         disabled={narrow || maximized} disableDoubleClick onDoubleClick={resetPanels} />
