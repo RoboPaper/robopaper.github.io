@@ -529,3 +529,52 @@ test('returns to the old PDF and keeps scrolling after opening a new paper', asy
   await expect.poll(async () => fieldnotes.getByRole('button', {name:/\/ 5$/}).textContent()).not.toBe(before);
   await expect(page.locator('embedpdf-viewer')).toHaveCount(1);
 });
+
+test('restores the exact page position and zoom after switching reading tabs', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  const tabs = page.getByRole('tablist', {name:'Open papers'});
+  const fieldnotes = page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/});
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await nav(page, 'Next Page').click();
+  await nav(page, 'Next Page').click();
+  await expect(nav(page, '3 / 5')).toBeVisible();
+  await nav(page, 'Zoom In').click();
+  await nav(page, 'Zoom In').click();
+  await page.mouse.move(700, 420);
+  await page.mouse.wheel(0, 260);
+  await page.waitForTimeout(800);
+
+  const pageFrames = () => pdf(page).locator('div[style*="--epdf-page-background"]');
+  const positions = async () => {
+    const result: {x:number;y:number;width:number;height:number}[] = [];
+    for (let index = 0; index < await pageFrames().count(); index++) {
+      const box = await pageFrames().nth(index).boundingBox();
+      if (box) result.push({x:box.x, y:box.y, width:box.width, height:box.height});
+    }
+    return result;
+  };
+  const pageNumber = async () => fieldnotes.getByRole('button', {name:/\/ 5$/}).textContent();
+  const beforePositions = await positions();
+  const beforePage = await pageNumber();
+  expect(beforePositions.length).toBeGreaterThanOrEqual(4);
+
+  const sidebar = page.getByRole('complementary', {name:'Library explorer'});
+  await sidebar.getByRole('button', {name:/^Touch before Motion/}).click();
+  await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible();
+  await expect(tabs.getByRole('tab')).toHaveCount(2);
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+
+  await tabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await expect.poll(pageNumber).toBe(beforePage);
+  const afterPositions = await positions();
+  expect(afterPositions.length).toBe(beforePositions.length);
+  afterPositions.forEach((after, index) => {
+    const before = beforePositions[index];
+    expect(after.x).toBeCloseTo(before.x, 0);
+    expect(after.y).toBeCloseTo(before.y, 0);
+    expect(after.width).toBeCloseTo(before.width, 0);
+    expect(after.height).toBeCloseTo(before.height, 0);
+  });
+});

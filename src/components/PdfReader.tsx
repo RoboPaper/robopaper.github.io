@@ -1,5 +1,5 @@
 import { PDFViewer } from '@embedpdf/viewer-react';
-import type { EmbedPdfViewerElement, Layout, Viewer, ViewerConfig } from '@embedpdf/viewer-react';
+import type { EmbedPdfViewerElement, Layout, Viewer, ViewerConfig, ViewerPlugins } from '@embedpdf/viewer-react';
 import wasmUrl from '@embedpdf/engine-runtime-wasm32/embedpdf.wasm?url';
 import { Download, FileText, Loader2, Maximize } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -13,8 +13,18 @@ import { Button } from './ui/button';
 
 type Progress = Paper['reading_progress'];
 type Loader = (signal: AbortSignal, progress: (bytes: number) => void) => Promise<Uint8Array>;
-type Props = { load: Loader; name: string; size?: number; initial?: Progress; onProgress?: (value: Progress) => void; toolbar?: ReactNode };
+type Props = { load: Loader; name: string; size?: number; initial?: Progress; viewKey?: string; onProgress?: (value: Progress) => void; toolbar?: ReactNode };
+type SavedView = ReturnType<ViewerPlugins['stage']['getViewState']>;
 const baseProgress: Progress = { page: 1, zoom: 'page-width', rotation: 0 };
+// Exact per-tab stage state: page, anchor, zoom, rotation and layout. It lives
+// for the session so a remounted viewer returns to the same spot in the PDF.
+const savedViews = new Map<string, SavedView>();
+const sameView = (a: SavedView, b: SavedView) => a.pageIndex === b.pageIndex
+  && a.anchor.pageIndex === b.anchor.pageIndex
+  && Math.abs(a.anchor.fractionX - b.anchor.fractionX) < 0.002
+  && Math.abs(a.anchor.fractionY - b.anchor.fractionY) < 0.002
+  && JSON.stringify(a.zoom) === JSON.stringify(b.zoom)
+  && a.viewRotation === b.viewRotation;
 const engine = { wasmUrl };
 const features: ViewerConfig['features'] = { 'documents.open': false, 'documents.tabs': false, 'documents.download': false, 'documents.print': false, attachments: false, comments: false };
 const readerLayout = (layout: Layout) => layout.remove('menu:document', { from: 'main' })
@@ -31,11 +41,11 @@ const tokens = {
 };
 const rotation = (degrees?: number) => degrees === 90 || degrees === 180 || degrees === 270 ? degrees : 0;
 
-export default function PdfReader({ load, name, size, initial = baseProgress, onProgress, toolbar }: Props) {
+export default function PdfReader({ load, name, size, initial = baseProgress, viewKey = name, onProgress, toolbar }: Props) {
   const outer = useRef<HTMLElement>(null);
   const element = useRef<EmbedPdfViewerElement>(null);
-  const callbacks = useRef({ load, onProgress, initial });
-  callbacks.current = { load, onProgress, initial };
+  const callbacks = useRef({ load, onProgress, initial, viewKey });
+  callbacks.current = { load, onProgress, initial, viewKey };
   const { resolvedTheme } = useTheme();
   const [bodyTheme, setBodyTheme] = usePref<'original' | 'night' | 'sepia' | 'auto'>('pdf-theme', 'auto');
   const [file, setFile] = useState<File | null>(null);
@@ -73,35 +83,66 @@ export default function PdfReader({ load, name, size, initial = baseProgress, on
   useEffect(() => {
     if (!viewer) return;
     let stopStage: (() => void) | undefined;
+    let cancelled = false;
+    let frame = 0;
+    let restoring = false;
     function openDocument() {
       const stage = viewer?.tryGet('stage');
-      if (!stage || !stage.getPageCount() || stopStage) return;
-      const { initial: saved } = callbacks.current;
-      stage.setViewRotation(rotation(saved.rotation));
-      if (saved.zoom === 'page-width') stage.fitWidth();
-      else if (saved.zoom === 'page-fit') stage.fitPage();
-      else stage.zoomTo(saved.zoom);
-      stage.goToPage(saved.page - 1, { behavior: 'instant' });
+      if (!stage || !stage.getPageCount() || stopStage || restoring) return;
+      const { initial: saved, viewKey: key } = callbacks.current;
+      const savedView = savedViews.get(key);
       setPages(stage.getPageCount());
-      setLoading('');
-      const report = () => {
-        const mode: string = stage.getZoomMode();
-        callbacks.current.onProgress?.({
-          page: stage.getCurrentPageIndex() + 1,
-          zoom: mode === 'fit-width' ? 'page-width'
-            : mode === 'fit-page' ? 'page-fit' : stage.getZoomLevel(),
-          rotation: stage.getViewRotation(),
-        });
+      const finish = () => {
+        if (cancelled) return;
+        restoring = false;
+        const remember = () => savedViews.set(key, stage.getViewState());
+        const report = () => {
+          const mode: string = stage.getZoomMode();
+          callbacks.current.onProgress?.({
+            page: stage.getCurrentPageIndex() + 1,
+            zoom: mode === 'fit-width' ? 'page-width'
+              : mode === 'fit-page' ? 'page-fit' : stage.getZoomLevel(),
+            rotation: stage.getViewRotation(),
+          });
+          remember();
+        };
+        const listeners = [stage.onPageChanged(report), stage.onZoomChanged(report), stage.onSettingsChanged(report), stage.onCameraChanged(remember)];
+        stopStage = () => listeners.forEach(unsubscribe => unsubscribe());
+        setLoading('');
+        report();
       };
-      const listeners = [stage.onPageChanged(report), stage.onZoomChanged(report), stage.onSettingsChanged(report)];
-      stopStage = () => listeners.forEach(unsubscribe => unsubscribe());
-      report();
+      if (savedView) {
+        restoring = true;
+        const started = performance.now();
+        stage.applyViewState(savedView);
+        // The stage completes its first placement just after the document opens.
+        // Re-assert the saved view until that placement has settled; otherwise
+        // the initial page/scroll wins and the reader lands on page one.
+        const stabilize = () => {
+          if (cancelled) return;
+          if (!sameView(stage.getViewState(), savedView)) stage.applyViewState(savedView);
+          if (performance.now() - started < 300) {
+            frame = requestAnimationFrame(stabilize);
+          } else {
+            stage.applyViewState(savedView);
+            finish();
+          }
+        };
+        frame = requestAnimationFrame(stabilize);
+      } else {
+        stage.setViewRotation(rotation(saved.rotation));
+        if (saved.zoom === 'page-width') stage.fitWidth();
+        else if (saved.zoom === 'page-fit') stage.fitPage();
+        else stage.zoomTo(saved.zoom);
+        stage.goToPage(saved.page - 1, { behavior: 'instant' });
+        finish();
+      }
     }
     const opened = viewer.documents.onOpened(openDocument);
     const failed = viewer.documents.onOpenFailed(event => { setLoading(''); setError(event.error.message || 'Unable to open this PDF.'); });
     const locked = viewer.documents.onLocked(() => setLoading(''));
     openDocument();
-    return () => { stopStage?.(); opened(); failed(); locked(); };
+    return () => { cancelled = true; cancelAnimationFrame(frame); stopStage?.(); opened(); failed(); locked(); };
   }, [viewer]);
 
   function ready(next: Viewer) {
