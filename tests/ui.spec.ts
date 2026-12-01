@@ -109,6 +109,11 @@ test('opens each paper in its own tab, reuses existing tabs and closes by button
   await expect(tabs.getByRole('tab')).toHaveCount(3);
   await expect(page).toHaveURL(/#\/reader\/demo-3$/);
 
+  await sidebar.getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(page).toHaveURL(/#\/reader\/demo-1$/);
+  await expect(tabs.getByRole('tab')).toHaveCount(3);
+  await expect(fieldnotesTab).toHaveAttribute('aria-selected', 'true');
+
   await fieldnotesTab.click();
   await expect(page).toHaveURL(/#\/reader\/demo-1$/);
   await expect(tabs.getByRole('tab')).toHaveCount(3);
