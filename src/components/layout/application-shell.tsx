@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { GitFork } from 'lucide-react';
 import { usePref } from '@/app/preferences';
 import { useWorkspace } from '@/app/workspace';
@@ -10,17 +10,20 @@ import { ThemeSwitch } from '../theme-switch';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { SidebarInset, SidebarProvider } from '../ui/sidebar';
+import { SidebarResizeHandle } from './sidebar-resize';
 
 export type WorkspacePage = 'overview' | 'reader' | 'settings';
 
 export function ApplicationShell({ page, id, children }: { page: WorkspacePage; id?: string; children: ReactNode }) {
   const w = useWorkspace();
   const [open, setOpen] = usePref('library-open', true);
+  const [sidebarWidth] = usePref('library-width', 256);
+  const width = Math.min(420, Math.max(200, Number.isFinite(sidebarWidth) ? sidebarWidth : 256));
   return <LayoutProvider>
-    <SidebarProvider open={open} onOpenChange={setOpen}>
+    <SidebarProvider open={open} onOpenChange={setOpen} style={{'--sidebar-width': `${width}px`} as CSSProperties}>
       <a className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:rounded-md focus:bg-background focus:p-2" href="#main"
         onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to main content</a>
-      <AppSidebar page={page} selected={id} />
+      <AppSidebar page={page} selected={id} resizeHandle={<SidebarResizeHandle />} />
       <SidebarInset className="@container/content min-w-0 has-data-[layout=fixed]:h-svh peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]">
         <Header fixed={page !== 'settings'}>
           <SearchButton className="me-auto" />

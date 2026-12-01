@@ -155,9 +155,11 @@ function Sidebar({
   className,
   wrapperClassName,
   children,
+  resizeHandle,
   ...props
 }: React.ComponentProps<'div'> & {
   wrapperClassName?: string
+  resizeHandle?: React.ReactNode
   side?: 'left' | 'right'
   variant?: 'sidebar' | 'floating' | 'inset'
   collapsible?: 'offcanvas' | 'icon' | 'none'
@@ -240,6 +242,7 @@ function Sidebar({
         )}
         {...props}
       >
+        {resizeHandle}
         <div
           data-sidebar='sidebar'
           data-slot='sidebar-inner'

@@ -86,6 +86,57 @@ test('filters by tags and opens papers from the single sidebar in overview and r
 });
 
 
+test('stays responsive after a burst of sidebar clicks', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
+  await page.evaluate(() => {
+    const aside = document.querySelector<HTMLElement>('aside[aria-label="Library explorer"]')!;
+    const buttons = [...aside.querySelectorAll('button')];
+    const all = buttons.find(button => button.textContent?.trim().startsWith('All papers'))!;
+    const tag = buttons.find(button => button.textContent?.trim().startsWith('Tactile'))!;
+    for (let i = 0; i < 40; i++) (i % 2 ? all : tag).click();
+    all.click();
+  });
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8, {timeout:5000});
+  await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
+  await page.getByRole('searchbox', {name:'Search library'}).fill('fieldnotes');
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
+});
+
+test('resizes the shared sidebar from overview and reader and remembers the width', async ({ page }) => {
+  await page.goto('/');
+  const handle = page.getByRole('separator', {name:'Resize library sidebar'});
+  await expect(handle).toBeVisible();
+  const initial = Number(await handle.getAttribute('aria-valuenow'));
+  const gap = page.locator('[data-slot=sidebar-gap]');
+  const before = (await gap.boundingBox())!.width;
+  const box = (await handle.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 300);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 90, box.y + 300, {steps:8});
+  await page.mouse.up();
+  await expect.poll(async () => Number(await handle.getAttribute('aria-valuenow'))).toBeGreaterThan(initial);
+  const widened = (await gap.boundingBox())!.width;
+  expect(widened).toBeGreaterThan(before);
+  expect(Number(await page.evaluate(() => JSON.parse(localStorage.getItem('rp:library-width') ?? '0')))).toBeGreaterThan(initial);
+
+  await page.reload();
+  await expect(page.getByText('Private library connected')).toBeVisible();
+  await expect.poll(async () => Number(await page.getByRole('separator', {name:'Resize library sidebar'}).getAttribute('aria-valuenow'))).toBeGreaterThan(initial);
+
+  await page.goto('/#/reader/demo-1');
+  await expect(page.getByRole('heading', {name:'Fieldnotes: A Generalist Policy for Tabletop Robots'})).toBeVisible();
+  await expect(page.getByRole('separator', {name:'Resize library sidebar'})).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'})).toBeVisible();
+
+  await page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'}).click();
+  await expect(page.getByRole('separator', {name:'Resize library sidebar'})).toHaveCount(0);
+  await page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'}).click();
+  const restored = page.getByRole('separator', {name:'Resize library sidebar'});
+  await restored.dblclick();
+  await expect.poll(async () => Number(await restored.getAttribute('aria-valuenow'))).toBe(initial);
+});
+
 test('expands nested categories and shows every paper under a category in overview', async ({ page }) => {
   const nested = structuredClone(fixtureLibrary);
   nested.categories = [

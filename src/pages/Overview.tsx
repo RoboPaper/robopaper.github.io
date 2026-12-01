@@ -1,5 +1,5 @@
 import { ChevronRight, CloudDownload, Folder, FolderTree, LayoutList, Plus } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { startTransition, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   flexRender, functionalUpdate, getCoreRowModel, getFacetedRowModel, getFacetedUniqueValues,
   getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
@@ -38,11 +38,13 @@ export default function Overview() {
   const [folders, setFolders] = usePref<Record<string, boolean>>('overview-folders', {});
   const [filters, setFilters] = useState<ColumnFiltersState>([]);
   const [query, setQuery] = useState('');
+  const deferredScope = useDeferredValue(w.scope);
+  const deferredTag = useDeferredValue(w.tag);
   const [sorting, setSorting] = useState<SortingState>(initialSort);
   const [selection, setSelection] = useState<RowSelectionState>({});
   const [pagination, setPagination] = useState<PaginationState>({pageIndex:0, pageSize:20});
 
-  const data = useMemo(() => scopePapers(papers, w.scope, categories).filter(p => !w.tag || p.tag_ids.includes(w.tag)), [papers, w.scope, categories, w.tag]);
+  const data = useMemo(() => scopePapers(papers, deferredScope, categories).filter(p => !deferredTag || p.tag_ids.includes(deferredTag)), [papers, deferredScope, categories, deferredTag]);
   const matched = useMemo(() => new Set(w.search(query).map(p => p.id)), [w.search, query]);
   const tagMap = useMemo(() => new Map(tags.map(t => [t.id, t])), [tags]);
   const catMap = useMemo(() => new Map(categories.map(c => [c.id, c])), [categories]);
@@ -103,10 +105,10 @@ export default function Overview() {
     data, columns:columnDefs, getRowId:row => row.id,
     defaultColumn:{minSize:85,maxSize:700}, enableRowSelection:Boolean(w.client), columnResizeMode:'onEnd',
     state:{globalFilter:query, columnFilters:filters, rowSelection:selection,
-      sorting:w.scope === 'read' && sorting[0]?.id === 'Added' ? [{id:'Read',desc:true}] : sorting,
+      sorting:deferredScope === 'read' && sorting[0]?.id === 'Added' ? [{id:'Read',desc:true}] : sorting,
       pagination, columnSizing:sizing, columnVisibility:Object.fromEntries(['Added','Read',...hidden].map(id => [id,false]))},
     onGlobalFilterChange:setQuery,
-    onColumnFiltersChange: update => setFilters(functionalUpdate(update, filters)),
+    onColumnFiltersChange: update => startTransition(() => setFilters(functionalUpdate(update, filters))),
     onRowSelectionChange:setSelection, onSortingChange:setSorting, onPaginationChange:setPagination,
     onColumnSizingChange:update => setSizing(functionalUpdate(update,sizing)),
     onColumnVisibilityChange:update => {

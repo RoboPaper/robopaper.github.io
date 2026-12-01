@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 const updated = 'robopaper:preference';
 
@@ -17,10 +17,10 @@ export function usePref<T>(key: string, fallback: T) {
     window.addEventListener(updated, receive);
     return () => window.removeEventListener(updated, receive);
   }, [key]);
-  function update(value: T) {
+  const update = useCallback((value: T) => {
     setValue(value);
     try { localStorage.setItem('rp:' + key, JSON.stringify(value)); } catch { /* Optional preference. */ }
     window.dispatchEvent(new CustomEvent(updated, {detail:{key,value}}));
-  }
+  }, [key]);
   return [value, update] as const;
 }

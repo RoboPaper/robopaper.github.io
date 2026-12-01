@@ -1,4 +1,5 @@
 import { BookOpen, LibraryBig, Settings } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useWorkspace } from '@/app/workspace';
 import { useLayout } from '@/context/layout-provider';
 import { cn } from '@/lib/utils';
@@ -9,8 +10,8 @@ import {
 } from '../ui/sidebar';
 import type { WorkspacePage } from './application-shell';
 
-export function AppSidebar({ page, selected, embedded = false, className }: {
-  page: WorkspacePage; selected?: string; embedded?: boolean; className?: string;
+export function AppSidebar({ page, selected, embedded = false, className, resizeHandle }: {
+  page: WorkspacePage; selected?: string; embedded?: boolean; className?: string; resizeHandle?: ReactNode;
 }) {
   const w = useWorkspace();
   const { variant, collapsible } = useLayout();
@@ -19,7 +20,7 @@ export function AppSidebar({ page, selected, embedded = false, className }: {
   function openOverview() { w.setScope('all'); w.setTag(''); setOpenMobile(false); }
   return (
     <Sidebar variant={variant} collapsible={embedded ? 'none' : collapsible}
-      className={embedded ? 'relative w-full min-w-0' : undefined} wrapperClassName={className}>
+      className={embedded ? 'relative w-full min-w-0' : undefined} wrapperClassName={className} resizeHandle={resizeHandle}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>

@@ -94,3 +94,6 @@
   font-weight: 100 900;
   font-display: swap;
 }
+
+[data-sidebar-resizing] [data-slot="sidebar-gap"],
+[data-sidebar-resizing] [data-slot="sidebar-container"] { transition: none !important; }

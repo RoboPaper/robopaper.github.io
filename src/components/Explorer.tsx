@@ -1,5 +1,5 @@
 import { Archive, BookOpen, ChevronDown, ChevronRight, FileText, Folder, FolderOpen, FolderPlus, History, Inbox, MoreHorizontal, Settings2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Button } from './ui/button';
@@ -169,12 +169,19 @@ export function Explorer({ selected, className, onActivate }: { selected?: strin
     return next;
   });
   const data = useMemo(() => buildCategories(papers, categories), [papers, categories]);
-  const scoped = useMemo(() => scopePapers(papers, w.scope, categories), [papers, w.scope, categories]);
-  const visible = useMemo(() => w.tag ? scoped.filter(paper => paper.tag_ids.includes(w.tag)) : scoped,
-    [scoped, w.tag]);
-  const ordered = useMemo(() => w.scope === 'all' && !w.tag
+  const deferredScope = useDeferredValue(w.scope);
+  const deferredTag = useDeferredValue(w.tag);
+  const scoped = useMemo(() => scopePapers(papers, deferredScope, categories), [papers, deferredScope, categories]);
+  const visible = useMemo(() => deferredTag ? scoped.filter(paper => paper.tag_ids.includes(deferredTag)) : scoped,
+    [scoped, deferredTag]);
+  const ordered = useMemo(() => deferredScope === 'all' && !deferredTag
     ? [...visible].sort((a, b) => b.created_at.localeCompare(a.created_at))
-    : visible, [visible, w.scope, w.tag]);
+    : visible, [visible, deferredScope, deferredTag]);
+  const tagCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const paper of papers) for (const id of paper.tag_ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+    return counts;
+  }, [papers]);
   const filterLabel = w.tag
     ? tags.find(tag => tag.id === w.tag)?.name ?? 'Tag'
     : w.scope === 'important'
@@ -183,24 +190,27 @@ export function Explorer({ selected, className, onActivate }: { selected?: strin
         ? categories.find(category => category.id === w.scope.slice(9))?.name ?? 'Category'
         : virtual.find(([scope]) => scope === w.scope)?.[1] ?? 'All papers';
 
-  function choose(scope: ReturnType<typeof useWorkspace>['scope'], tag = '') {
-    w.setScope(scope);
-    w.setTag(tag);
+  const { setScope, setTag } = w;
+  const choose = useCallback((scope: ReturnType<typeof useWorkspace>['scope'], tag = '') => {
+    setScope(scope);
+    setTag(tag);
     onActivate?.();
-  }
-  function showOverview() {
+  }, [setScope, setTag, onActivate]);
+  const showOverview = useCallback(() => {
     const section = location.hash.replace(/^#\/?/, '').split('/')[0];
     if (section === 'reader' || section === 'settings') location.hash = '#/';
-  }
-  function selectCategory(id: string) {
+  }, []);
+  const selectCategory = useCallback((id: string) => {
     choose(('category:' + id) as ReturnType<typeof useWorkspace>['scope']);
     showOverview();
-  }
-  function toggle(id: string) {
-    const next = { ...open, [id]: !(open[id] ?? true) };
-    setOpen(next);
-    setStoredOpen(next);
-  }
+  }, [choose, showOverview]);
+  const toggle = useCallback((id: string) => {
+    setOpen(previous => {
+      const next = { ...previous, [id]: !(previous[id] ?? true) };
+      setStoredOpen(next);
+      return next;
+    });
+  }, [setStoredOpen]);
 
   return <aside className={cn('flex min-h-0 flex-col', className)} aria-label="Library explorer">
     <SidebarGroup>
@@ -241,7 +251,7 @@ export function Explorer({ selected, className, onActivate }: { selected?: strin
               <span className="size-2.5 shrink-0 rounded-full" style={{background: tag.color}} />
               <span className="truncate">{tag.name}</span>
               <small className="ms-auto text-xs tabular-nums text-muted-foreground">
-                {papers.filter(paper => paper.tag_ids.includes(tag.id)).length}
+                {tagCounts.get(tag.id) ?? 0}
               </small>
             </SidebarMenuButton>
           </SidebarMenuItem>)}
