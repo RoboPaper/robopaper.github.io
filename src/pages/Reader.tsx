@@ -7,6 +7,7 @@ import { messages, useWorkspace } from '../app/workspace';
 import { Main } from '../components/layout/main';
 import { Button } from '../components/ui/button';
 import Inspector from '../components/Inspector';
+import ReaderTabs from '../components/ReaderTabs';
 import { SearchButton } from '../components/Controls';
 import type { Paper } from '../services/model';
 
@@ -87,13 +88,17 @@ function CurrentPDF({ paper, tools }: { paper: Paper; tools: React.ReactNode }) 
 
 export default function Reader({ id }: { id?: string }) {
   const w = useWorkspace();
-  const paper = w.library.papers.find(p => p.id === (id || w.lastPaper)) ?? (!id ? w.library.papers[0] : undefined);
+  const openPapers = w.openTabs.map(tab => w.library.papers.find(paper => paper.id === tab)).filter((paper): paper is Paper => Boolean(paper));
+  const routed = id ? w.library.papers.find(paper => paper.id === id) : undefined;
+  const paper = routed ?? (!id ? openPapers[0] : undefined);
+  const tabPapers = paper && !openPapers.some(open => open.id === paper.id) ? [...openPapers, paper] : openPapers;
   const [savedInspector, setSavedInspector] = usePref('reader-inspector-width', 22);
   const [desktopRight, setDesktopRight] = usePref('reader-right-open', true);
   const [mobileInspector, setMobileInspector] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 767px)').matches);
   const group = useGroupRef();
+  const closedRoute = useRef<string | null>(null);
   const rightOpen = narrow ? mobileInspector : desktopRight && !maximized;
   const rightSize = !narrow && rightOpen ? savedInspector : 0;
   const defaultLayout = useRef({ document: 100 - rightSize, inspector: rightSize });
@@ -107,12 +112,27 @@ export default function Reader({ id }: { id?: string }) {
     return () => query.removeEventListener('change', onChange);
   }, []);
   useEffect(() => {
-    if (!id && paper && paper.id !== w.lastPaper) w.open(paper.id);
+    if (closedRoute.current && closedRoute.current !== id) closedRoute.current = null;
+  }, [id]);
+  useEffect(() => {
+    if (!id && w.openTabs.length) w.open(w.lastPaper && w.openTabs.includes(w.lastPaper) ? w.lastPaper : w.openTabs[0]);
+  }, [id, w]);
+  useEffect(() => {
+    if (id && id !== closedRoute.current && paper && !w.openTabs.includes(id)) w.open(id);
   }, [id, paper, w]);
   function toggleInspector() {
     if (narrow) { setMobileInspector(!mobileInspector); return; }
     if (maximized) { setMaximized(false); setDesktopRight(true); return; }
     setDesktopRight(!desktopRight);
+  }
+  function closeTab(tabId: string) {
+    const index = tabPapers.findIndex(item => item.id === tabId);
+    const next = tabPapers[index + 1] ?? tabPapers[index - 1];
+    if (tabId === paper?.id) closedRoute.current = tabId;
+    w.closeTab(tabId);
+    if (tabId !== paper?.id) return;
+    if (next) w.open(next.id);
+    else location.hash = '/reader';
   }
   function resetPanels() {
     if (narrow) return;
@@ -127,8 +147,12 @@ export default function Reader({ id }: { id?: string }) {
       onClick={() => setMaximized(!maximized)}>{maximized ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</Button>}
   </div>;
   const details = paper ? <Inspector key={paper.id} paper={paper} /> : <aside className="p-4"><SearchButton /></aside>;
+  const inspectors = tabPapers.map(item => <div key={item.id} className={item.id === paper?.id ? 'h-full' : 'hidden'}>
+    <Inspector paper={item} />
+  </div>);
   return <Main id="main" tabIndex={-1} fixed fluid className="reader-layout min-h-0 p-0">
-    <Group className="reader-panel-group" id="reading-workbench" defaultLayout={defaultLayout.current} groupRef={group}
+    {tabPapers.length > 0 && <ReaderTabs papers={tabPapers} active={paper?.id} onSelect={w.open} onClose={closeTab} />}
+    <Group className="reader-panel-group min-h-0 flex-1" id="reading-workbench" defaultLayout={defaultLayout.current} groupRef={group}
       orientation="horizontal" disabled={narrow} onLayoutChanged={(layout, meta) => {
         if (narrow || maximized || !meta.isUserInteraction) return;
         setDesktopRight(layout.inspector > 0);
@@ -136,7 +160,15 @@ export default function Reader({ id }: { id?: string }) {
         if (preferred.inspector > 0) setSavedInspector(preferred.inspector);
       }}>
       <Panel id="document" className="document-panel" minSize="50%">
-        {paper ? <CurrentPDF key={`${w.client?.repository}/${w.client?.target.branch}/${paper.id}/${paper.pdf.sha256}`} paper={paper} tools={tools} />
+        {tabPapers.length > 0 ? <div className="reader-tab-stack">
+          {tabPapers.map(item => {
+            const selected = item.id === paper?.id;
+            return <div key={item.id} id={`reader-tabpanel-${item.id}`} role="tabpanel" aria-label={item.short_title || item.title} aria-hidden={!selected}
+              className={selected ? 'reader-tab-pane' : 'reader-tab-pane reader-tab-pane-hidden'}>
+              <CurrentPDF key={`${w.client?.repository}/${w.client?.target.branch}/${item.id}/${item.pdf.sha256}`} paper={item} tools={tools} />
+            </div>;
+          })}
+        </div>
           : <div className="reader-center"><div className="border-b bg-background p-1">{tools}</div><div className="grid flex-1 place-content-center justify-items-center gap-3 p-4 text-center text-sm text-muted-foreground">
             <FileText size={28} /><h2 className="text-lg font-semibold text-foreground">{id ? 'Paper unavailable' : 'Open a paper'}</h2><p>{!w.client ? 'Connect your library in Settings to read private papers.' : 'Select a paper from the library sidebar to start reading.'}</p><SearchButton />
           </div></div>}
@@ -144,7 +176,7 @@ export default function Reader({ id }: { id?: string }) {
       <Separator id="reader-inspector-divider" className="panel-separator" aria-label="Resize paper inspector" title="Double-click to reset reading layout"
         disabled={narrow || maximized} disableDoubleClick onDoubleClick={resetPanels} />
       <Panel id="inspector" className="reader-side-panel" minSize="14%" maxSize="35%" collapsible collapsedSize="0%">
-        {!narrow && rightOpen && details}
+        {!narrow && rightOpen && (inspectors.length ? inspectors : details)}
       </Panel>
     </Group>
     {narrow && <Sheet open={mobileInspector} onOpenChange={setMobileInspector}>

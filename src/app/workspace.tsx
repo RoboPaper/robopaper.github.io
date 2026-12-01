@@ -14,6 +14,18 @@ export type Dialog = { type: 'add' | 'edit' | 'delete' | 'category' | 'tags' | '
 type Scope = 'all' | 'important' | 'inbox' | 'added' | 'read' | `category:${string}`;
 
 const messages = (error: unknown) => error instanceof Error ? error.message : 'Operation failed.';
+const READER_TABS_KEY = 'rp:reader-tabs';
+const MAX_READER_TABS = 8;
+
+function readOpenTabs(): string[] {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(READER_TABS_KEY) ?? '[]') as unknown;
+    return Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === 'string'))].slice(0, MAX_READER_TABS) : [];
+  } catch { return []; }
+}
+function storeOpenTabs(ids: string[]) {
+  try { sessionStorage.setItem(READER_TABS_KEY, JSON.stringify(ids)); } catch { /* Optional session state. */ }
+}
 export function paperPatch(library: Library, id: string, patch: Partial<Paper>, expected?: Paper) {
   const paper = library.papers.find(p => p.id === id);
   if (!paper) throw new Error('This paper no longer exists.');
@@ -38,6 +50,7 @@ function useWorkspaceState() {
   const [scope, setScope] = useState<Scope>('all');
   const [tag, setTag] = useState('');
   const [lastPaper, setLastPaper] = useState<string>(() => readPref('last-paper', ''));
+  const [openTabs, setOpenTabs] = useState<string[]>(readOpenTabs);
   const active = useRef<GitHub | null>(null);
   const op = useRef(false);
   const boot = useRef(false);
@@ -67,17 +80,34 @@ function useWorkspaceState() {
     if (client) setDialog({ type: 'add', mode });
     else location.hash = '/settings';
   }
+  function ensureTab(id: string): boolean {
+    if (openTabs.includes(id)) return true;
+    if (openTabs.length >= MAX_READER_TABS) {
+      notify('Reading tab limit reached. Close a tab to open another.');
+      return false;
+    }
+    const next = [...openTabs, id];
+    setOpenTabs(next);
+    storeOpenTabs(next);
+    return true;
+  }
   function open(id: string) {
+    if (!ensureTab(id)) return;
     setLastPaper(id);
     try { localStorage.setItem('rp:last-paper', JSON.stringify(id)); } catch { /* Optional preference. */ }
     location.hash = '/reader/' + encodeURIComponent(id);
+  }
+  function closeTab(id: string) {
+    const next = openTabs.filter(tab => tab !== id);
+    setOpenTabs(next);
+    storeOpenTabs(next);
   }
   function disconnect(forget = true) {
     active.current?.close();
     active.current = null;
     recent.current.clear();
     readPositions.current.clear();
-    if (forget) clearConnection();
+    if (forget) { clearConnection(); setOpenTabs([]); storeOpenTabs([]); }
     setLibrary(emptyLibrary);
     setAccount(null);
     setClient(null);
@@ -93,6 +123,12 @@ function useWorkspaceState() {
         disconnect(false);
         active.current = candidate;
         setLibrary(result.library);
+        const valid = new Set(result.library.papers.map(paper => paper.id));
+        setOpenTabs(current => {
+          const next = current.filter(id => valid.has(id)).slice(0, MAX_READER_TABS);
+          storeOpenTabs(next);
+          return next;
+        });
         setAccount(result.account);
         setClient(candidate);
         saveConnection({ target, token }, remember);
@@ -171,7 +207,7 @@ function useWorkspaceState() {
   }
 
   return { library: current, client, account, restoring, notify, pending, activity, dialog, setDialog,
-    scope, setScope, tag, setTag, search, open, lastPaper, add, connect, disconnect, transact, commit, syncReading, quick, refresh, pdf, readPositions: readPositions.current };
+    scope, setScope, tag, setTag, search, open, ensureTab, closeTab, openTabs, lastPaper, add, connect, disconnect, transact, commit, syncReading, quick, refresh, pdf, readPositions: readPositions.current };
 }
 
 const Workspace = createContext<ReturnType<typeof useWorkspaceState> | null>(null);

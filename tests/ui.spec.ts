@@ -86,6 +86,71 @@ test('filters by tags and opens papers from the single sidebar in overview and r
 });
 
 
+test('opens each paper in its own tab, reuses existing tabs and closes by button or middle click', async ({ page }) => {
+  await page.goto('/');
+  const table = page.getByRole('table');
+  await table.getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(page).toHaveURL(/#\/reader\/demo-1$/);
+
+  const tabs = page.getByRole('tablist', {name:'Open papers'});
+  const fieldnotesTab = tabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/});
+  await expect(tabs.getByRole('tab')).toHaveCount(1);
+  await expect(fieldnotesTab).toHaveAttribute('aria-selected', 'true');
+  await expect(fieldnotesTab).toBeFocused();
+
+  const sidebar = page.getByRole('complementary', {name:'Library explorer'});
+  await sidebar.getByRole('button', {name:/^Touch before Motion/}).click();
+  await expect(page).toHaveURL(/#\/reader\/demo-2$/);
+  await expect(tabs.getByRole('tab')).toHaveCount(2);
+  await expect(fieldnotesTab).toHaveAttribute('aria-selected', 'false');
+  await expect(tabs.getByRole('tab', {name:/^Touch before Motion/})).toHaveAttribute('aria-selected', 'true');
+
+  await sidebar.getByRole('button', {name:/^Learning Interactive World Models/}).click();
+  await expect(tabs.getByRole('tab')).toHaveCount(3);
+  await expect(page).toHaveURL(/#\/reader\/demo-3$/);
+
+  await fieldnotesTab.click();
+  await expect(page).toHaveURL(/#\/reader\/demo-1$/);
+  await expect(tabs.getByRole('tab')).toHaveCount(3);
+  await expect(fieldnotesTab).toHaveAttribute('aria-selected', 'true');
+  await expect(fieldnotesTab).toBeFocused();
+
+  await sidebar.getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(tabs.getByRole('tab')).toHaveCount(3);
+  await expect(fieldnotesTab).toHaveAttribute('aria-selected', 'true');
+
+  await tabs.getByRole('button', {name:/^Close Fieldnotes: A Generalist Policy/}).click();
+  await expect(tabs.getByRole('tab')).toHaveCount(2);
+  await expect(page).toHaveURL(/#\/reader\/demo-2$/);
+  await expect(tabs.getByRole('tab', {name:/^Touch before Motion/})).toHaveAttribute('aria-selected', 'true');
+
+  await tabs.getByRole('tab', {name:/^Touch before Motion/}).click({button:'middle'});
+  await expect(tabs.getByRole('tab')).toHaveCount(1);
+  await expect(page).toHaveURL(/#\/reader\/demo-3$/);
+
+  await tabs.getByRole('button', {name:/^Close Learning Interactive World Models/}).click();
+  await expect(tabs).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/reader$/);
+  await expect(page.getByRole('heading', {name:'Open a paper'})).toBeVisible();
+});
+
+test('keeps open reading tabs when returning to the overview and opening another paper', async ({ page }) => {
+  await page.goto('/');
+  const sidebar = page.getByRole('complementary', {name:'Library explorer'});
+  const tabs = page.getByRole('tablist', {name:'Open papers'});
+  await sidebar.getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await sidebar.getByRole('button', {name:/^Touch before Motion/}).click();
+  await expect(tabs.getByRole('tab')).toHaveCount(2);
+
+  await page.getByRole('link', {name:'RoboPaper home'}).click();
+  await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
+  await page.getByRole('table').getByRole('button', {name:/^DexBench: Evaluating/}).click();
+  await expect(page).toHaveURL(/#\/reader\/demo-4$/);
+  await expect(tabs.getByRole('tab')).toHaveCount(3);
+  await expect(tabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/})).toBeVisible();
+  await expect(tabs.getByRole('tab', {name:/^Touch before Motion/})).toBeVisible();
+});
+
 test('stays responsive after a burst of sidebar clicks', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
@@ -369,4 +434,50 @@ test('uses the native shell and combines facets without making write requests', 
   await expect(add.getByRole('button',{name:'Fetch metadata'})).toBeEnabled();
   await page.keyboard.press('Escape');
   expect(outbound).toEqual([]);
+});
+
+
+test('keeps each tab reader mounted so page and zoom state survive switching', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  const tabs = page.getByRole('tablist', {name:'Open papers'});
+  const fieldnotes = page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/});
+  await expect(fieldnotes.getByRole('button', {name:'1 / 5'})).toBeVisible({timeout: firstRasterTimeout});
+  await fieldnotes.getByRole('button', {name:'Next Page'}).click();
+  await expect(fieldnotes.getByRole('button', {name:'2 / 5'})).toBeVisible();
+
+  const sidebar = page.getByRole('complementary', {name:'Library explorer'});
+  await sidebar.getByRole('button', {name:/^Touch before Motion/}).click();
+  await expect(tabs.getByRole('tab')).toHaveCount(2);
+  await page.getByRole('tabpanel', {name:/^Touch before Motion/}).getByRole('button', {name:'Next Page'}).click();
+  await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/}).getByRole('button', {name:'2 / 5'})).toBeVisible();
+
+  await tabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(fieldnotes.getByRole('button', {name:'2 / 5'})).toBeVisible();
+  await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeHidden();
+
+  await tabs.getByRole('tab', {name:/^Touch before Motion/}).click();
+  await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/}).getByRole('button', {name:'2 / 5'})).toBeVisible();
+});
+
+test('restores open tabs after reload and closes inactive tabs without changing the route', async ({ page }) => {
+  await page.goto('/');
+  const sidebar = page.getByRole('complementary', {name:'Library explorer'});
+  await sidebar.getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await sidebar.getByRole('button', {name:/^Touch before Motion/}).click();
+  const tabs = page.getByRole('tablist', {name:'Open papers'});
+  await expect(tabs.getByRole('tab')).toHaveCount(2);
+
+  await page.reload();
+  await expect(page).toHaveURL(/#\/reader\/demo-2$/);
+  await expect(tabs.getByRole('tab')).toHaveCount(2);
+  await expect(tabs.getByRole('tab', {name:/^Touch before Motion/})).toHaveAttribute('aria-selected', 'true');
+
+  await tabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).click({button:'middle'});
+  await expect(tabs.getByRole('tab')).toHaveCount(1);
+  await expect(page).toHaveURL(/#\/reader\/demo-2$/);
+
+  await tabs.getByRole('button', {name:/^Close Touch before Motion/}).click();
+  await expect(tabs).toHaveCount(0);
+  await expect(page.getByRole('heading', {name:'Open a paper'})).toBeVisible();
 });
