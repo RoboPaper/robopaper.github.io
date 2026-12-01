@@ -11,11 +11,11 @@ import ReaderTabs from '../components/ReaderTabs';
 import { SearchButton } from '../components/Controls';
 import type { Paper } from '../services/model';
 
-const PdfReader = lazy(() => import('../components/PdfReader'));
+const PdfWorkspace = lazy(() => import('../components/PdfWorkspace'));
 
 type Progress = Paper['reading_progress'];
 
-function CurrentPDF({ paper, tools }: { paper: Paper; tools: React.ReactNode }) {
+function ReadingProgress({ paper, handlerRef }: { paper: Paper; handlerRef: { current: (value: Progress) => void } }) {
   const w = useWorkspace();
   const sessionProgress = w.readPositions;
   const workspace = useRef(w);
@@ -23,9 +23,7 @@ function CurrentPDF({ paper, tools }: { paper: Paper; tools: React.ReactNode }) 
   const branch = useRef(w.client);
   const latest = useRef<Paper>(paper);
   latest.current = paper;
-  const viewKey = `${w.client?.repository ?? 'local'}/${w.client?.target.branch ?? ''}/${paper.id}/${paper.pdf.sha256}`;
   const progressKey = (w.client?.repository ?? 'local') + '/' + (w.client?.target.branch ?? '') + '/' + paper.pdf.sha256 + '/' + paper.id;
-  const initial = useRef(sessionProgress.get(progressKey) ?? paper.reading_progress);
   const lastReported = useRef<Progress | undefined>(undefined);
   const [sync, setSync] = useState<'saved' | 'local' | 'syncing' | 'error'>(() => sessionProgress.has(progressKey) ? 'local' : 'saved');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -37,7 +35,7 @@ function CurrentPDF({ paper, tools }: { paper: Paper; tools: React.ReactNode }) 
 
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; clearTimeout(timer.current); };
+    return () => { mounted.current = false; clearTimeout(timer.current); void flush.current?.(); };
   }, []);
   function onProgress(value: Progress) {
     const old = sessionProgress.get(progressKey);
@@ -52,6 +50,7 @@ function CurrentPDF({ paper, tools }: { paper: Paper; tools: React.ReactNode }) 
     clearTimeout(timer.current);
     timer.current = setTimeout(() => void flush.current?.(), 20_000);
   }
+  handlerRef.current = onProgress;
   flush.current = async () => {
     const state = workspace.current;
     const value = sessionProgress.get(progressKey);
@@ -63,7 +62,7 @@ function CurrentPDF({ paper, tools }: { paper: Paper; tools: React.ReactNode }) 
     }
     const revision = generation.current;
     active.current = true;
-    setSync('syncing');
+    if (mounted.current) setSync('syncing');
     try {
       await state.syncReading(latest.current.id, latest.current.pdf.sha256, value);
       if (revision === generation.current) { dirty.current = false; sessionProgress.delete(progressKey); }
@@ -79,12 +78,9 @@ function CurrentPDF({ paper, tools }: { paper: Paper; tools: React.ReactNode }) 
     return () => clearTimeout(timer.current);
   }, [sync]);
 
-  return <div className="reader-center"><Suspense fallback={<div className="pdf-overlay">Starting PDF reader…</div>}>
-    <PdfReader name={(paper.short_title || paper.title) + '.pdf'} size={paper.pdf.size_bytes} viewKey={viewKey}
-      initial={initial.current} onProgress={onProgress} load={(signal, progress) => w.pdf(paper, signal, progress)} toolbar={tools} />
-    {w.client && <div className="flex min-h-7 items-center justify-between gap-2 border-t bg-background px-3 text-xs text-muted-foreground"><span>{sync === 'saved' ? 'Reading position synced' : sync === 'syncing' ? 'Syncing reading position…' : sync === 'error' ? 'Reading position not synced' : 'Reading position saved in this session'}</span>
-      {(sync === 'local' || sync === 'error') && <Button variant="ghost" size="sm" className="h-6" onClick={() => void flush.current?.()}>Sync now</Button>}</div>}
-  </Suspense></div>;
+  if (!w.client) return null;
+  return <div className="flex min-h-7 items-center justify-between gap-2 border-t bg-background px-3 text-xs text-muted-foreground"><span>{sync === 'saved' ? 'Reading position synced' : sync === 'syncing' ? 'Syncing reading position…' : sync === 'error' ? 'Reading position not synced' : 'Reading position saved in this session'}</span>
+    {(sync === 'local' || sync === 'error') && <Button variant="ghost" size="sm" className="h-6" onClick={() => void flush.current?.()}>Sync now</Button>}</div>;
 }
 
 export default function Reader({ id }: { id?: string }) {
@@ -93,6 +89,10 @@ export default function Reader({ id }: { id?: string }) {
   const routed = id ? w.library.papers.find(paper => paper.id === id) : undefined;
   const paper = routed ?? (!id ? openPapers[0] : undefined);
   const tabPapers = paper && !openPapers.some(open => open.id === paper.id) ? [...openPapers, paper] : openPapers;
+  const keyFor = (item: Paper) => `${w.client?.repository ?? 'local'}/${w.client?.target.branch ?? ''}/${item.id}/${item.pdf.sha256}`;
+  const progressKeyFor = (item: Paper) => `${w.client?.repository ?? 'local'}/${w.client?.target.branch ?? ''}/${item.pdf.sha256}/${item.id}`;
+  const initialFor = (item: Paper) => w.readPositions.get(progressKeyFor(item)) ?? item.reading_progress;
+  const progressHandler = useRef<(value: Progress) => void>(() => {});
   const [savedInspector, setSavedInspector] = usePref('reader-inspector-width', 22);
   const [desktopRight, setDesktopRight] = usePref('reader-right-open', true);
   const [mobileInspector, setMobileInspector] = useState(false);
@@ -161,11 +161,18 @@ export default function Reader({ id }: { id?: string }) {
         if (preferred.inspector > 0) setSavedInspector(preferred.inspector);
       }}>
       <Panel id="document" className="document-panel" minSize="50%">
-        {/* Only the selected tab owns a live PDF stage. Keeping hidden EmbedPDF instances
-            mounted leaves stale viewport/scroll geometry after switching tabs. */}
+        {/* One persistent EmbedPDF viewer owns all open documents; tab changes only
+            switch the active document, so its stage never remounts. */}
         {paper ? <div className="reader-tab-stack">
           <div id={`reader-tabpanel-${paper.id}`} role="tabpanel" aria-label={paper.short_title || paper.title} className="reader-tab-pane">
-            <CurrentPDF key={`${w.client?.repository}/${w.client?.target.branch}/${paper.id}/${paper.pdf.sha256}`} paper={paper} tools={tools} />
+            <div className="reader-center">
+              <Suspense fallback={<div className="pdf-overlay">Starting PDF reader…</div>}>
+                <PdfWorkspace papers={tabPapers} active={paper} toolbar={tools} keyFor={keyFor} initialFor={initialFor}
+                  load={(item, signal, progress) => w.pdf(item, signal, progress)}
+                  onProgress={(item, value) => { if (item.id === paper.id) progressHandler.current(value); }} />
+              </Suspense>
+              <ReadingProgress key={`${w.client?.repository ?? 'local'}/${w.client?.target.branch ?? ''}/${paper.id}/${paper.pdf.sha256}`} paper={paper} handlerRef={progressHandler} />
+            </div>
           </div>
         </div>
           : <div className="reader-center"><div className="border-b bg-background p-1">{tools}</div><div className="grid flex-1 place-content-center justify-items-center gap-3 p-4 text-center text-sm text-muted-foreground">

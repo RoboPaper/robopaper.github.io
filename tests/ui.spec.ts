@@ -578,3 +578,182 @@ test('restores the exact page position and zoom after switching reading tabs', a
     expect(after.height).toBeCloseTo(before.height, 0);
   });
 });
+
+test('switches cached papers without downloading, reinitializing or remounting the viewer', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  const pdfRequests: string[] = [];
+  page.on('request', request => { if (request.url().includes('/contents/pdfs/')) pdfRequests.push(request.url()); });
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  const shell = page.locator('section.pdf-shell');
+  const viewerSession = await shell.getAttribute('data-viewer-session');
+  expect(viewerSession).toBeTruthy();
+  await expect(shell).toHaveAttribute('data-open-documents', '1');
+  await expect(shell).toHaveAttribute('data-document-opens', '1');
+
+  const sidebar = page.getByRole('complementary', {name:'Library explorer'});
+  const tabs = page.getByRole('tablist', {name:'Open papers'});
+  await sidebar.getByRole('button', {name:/^Touch before Motion/}).click();
+  await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/}).getByRole('button', {name:'1 / 5'})).toBeVisible({timeout:firstRasterTimeout});
+  await expect(shell).toHaveAttribute('data-open-documents', '2');
+  await expect(shell).toHaveAttribute('data-document-opens', '2');
+  await expect.poll(() => pdfRequests.length).toBe(2);
+
+  const started = Date.now();
+  await tabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/}).getByRole('button', {name:'1 / 5'})).toBeVisible();
+  const switchMs = Date.now() - started;
+  await expect.poll(() => pdfRequests.length).toBe(2);
+  await expect(shell).toHaveAttribute('data-open-documents', '2');
+  await expect(shell).toHaveAttribute('data-document-opens', '2');
+  await expect(page.locator('embedpdf-viewer')).toHaveCount(1);
+  expect(await shell.getAttribute('data-viewer-session')).toBe(viewerSession);
+  expect(switchMs).toBeLessThan(1500);
+});
+
+test('keeps the last paper and a bounded document set during rapid switching', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  const sidebar = page.getByRole('complementary', {name:'Library explorer'});
+  for (const name of [/^Touch before Motion/, /^Learning Interactive World Models/, /^DexBench/, /^Adapting Visuomotor/, /^From Language Plans/]) {
+    await sidebar.getByRole('button', {name}).click();
+  }
+  await expect(page).toHaveURL(/#\/reader\/demo-6$/);
+  const shell = page.locator('section.pdf-shell');
+  await expect.poll(async () => Number(await shell.getAttribute('data-open-documents'))).toBe(4);
+  await expect(page.getByRole('tabpanel', {name:/^From Language Plans/}).getByRole('button', {name:'1 / 5'})).toBeVisible({timeout:firstRasterTimeout});
+  await expect(page.getByRole('tablist', {name:'Open papers'}).getByRole('tab')).toHaveCount(6);
+  await expect(page.getByText('Unable to open this PDF')).toHaveCount(0);
+  expect(Number(await shell.getAttribute('data-document-opens'))).toBeGreaterThanOrEqual(4);
+
+  await page.getByRole('tablist', {name:'Open papers'}).getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/}).getByRole('button', {name:'1 / 5'})).toBeVisible({timeout:firstRasterTimeout});
+  await expect(page.locator('embedpdf-viewer')).toHaveCount(1);
+});
+
+test('evicts the least-recently-used document and restores its exact view when reopened', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  const fieldnotes = page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/});
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await nav(page, 'Next Page').click();
+  await nav(page, 'Next Page').click();
+  await expect(nav(page, '3 / 5')).toBeVisible();
+  const sidebar = page.getByRole('complementary', {name:'Library explorer'});
+  const tabs = page.getByRole('tablist', {name:'Open papers'});
+  for (const [index, name] of [/^Touch before Motion/, /^Learning Interactive World Models/, /^DexBench/, /^Adapting Visuomotor/].entries()) {
+    await sidebar.getByRole('button', {name}).click();
+    await expect(tabs.getByRole('tab')).toHaveCount(index + 2);
+  }
+  const shell = page.locator('section.pdf-shell');
+  await expect.poll(async () => Number(await shell.getAttribute('data-open-documents'))).toBe(4);
+  const opensBefore = Number(await shell.getAttribute('data-document-opens'));
+
+  await tabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(fieldnotes.getByRole('button', {name:'3 / 5'})).toBeVisible({timeout:firstRasterTimeout});
+  await expect.poll(async () => Number(await shell.getAttribute('data-document-opens'))).toBeGreaterThan(opensBefore);
+  await expect(shell).toHaveAttribute('data-open-documents', '4');
+});
+
+test('restores a paper after reload and after leaving the reader', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  const fieldnotes = page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/});
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await nav(page, 'Next Page').click();
+  await nav(page, 'Next Page').click();
+  await nav(page, 'Zoom In').click();
+  await page.mouse.move(700, 420);
+  await page.mouse.wheel(0, 260);
+  await page.waitForTimeout(500);
+  const frames = () => pdf(page).locator('div[style*="--epdf-page-background"]');
+  const positions = async () => {
+    const result: {x:number;y:number;width:number;height:number}[] = [];
+    for (let index = 0; index < await frames().count(); index++) {
+      const box = await frames().nth(index).boundingBox();
+      if (box) result.push({x:box.x, y:box.y, width:box.width, height:box.height});
+    }
+    return result;
+  };
+  const before = await positions();
+  const beforePage = await fieldnotes.getByRole('button', {name:/\/ 5$/}).textContent();
+  const sidebar = page.getByRole('complementary', {name:'Library explorer'});
+  await sidebar.getByRole('button', {name:/^Touch before Motion/}).click();
+  await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible();
+
+  await page.reload();
+  await expect(page).toHaveURL(/#\/reader\/demo-2$/);
+  await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/}).getByRole('button', {name:'1 / 5'})).toBeVisible({timeout:firstRasterTimeout});
+  await page.getByRole('tablist', {name:'Open papers'}).getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect.poll(async () => fieldnotes.getByRole('button', {name:/\/ 5$/}).textContent()).toBe(beforePage);
+  await page.waitForTimeout(400);
+  const afterReload = await positions();
+  expect(afterReload.length).toBe(before.length);
+  afterReload.forEach((position, index) => {
+    expect(position.x).toBeCloseTo(before[index].x, 0);
+    expect(position.y).toBeCloseTo(before[index].y, 0);
+    expect(position.width).toBeCloseTo(before[index].width, 0);
+    expect(position.height).toBeCloseTo(before[index].height, 0);
+  });
+
+  await page.getByRole('link', {name:'RoboPaper home'}).click();
+  await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
+  await sidebar.getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(fieldnotes.getByRole('button', {name:beforePage!})).toBeVisible({timeout:firstRasterTimeout});
+});
+
+test('keeps the active paper and its page after a resize', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  const fieldnotes = page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/});
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await nav(page, 'Next Page').click();
+  await nav(page, 'Next Page').click();
+  await expect(nav(page, '3 / 5')).toBeVisible();
+  const sidebar = page.getByRole('complementary', {name:'Library explorer'});
+  await sidebar.getByRole('button', {name:/^Touch before Motion/}).click();
+  await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible();
+  await page.setViewportSize({width:1180,height:760});
+  await page.getByRole('tablist', {name:'Open papers'}).getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(fieldnotes.getByRole('button', {name:'3 / 5'})).toBeVisible({timeout:firstRasterTimeout});
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await expect(page.locator('section.pdf-shell')).toHaveAttribute('data-open-documents', '2');
+});
+
+
+test('restores the exact active view after a page refresh', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  const fieldnotes = page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/});
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await nav(page, 'Next Page').click();
+  await nav(page, 'Next Page').click();
+  await nav(page, 'Zoom In').click();
+  await page.mouse.move(700, 420);
+  await page.mouse.wheel(0, 260);
+  await page.waitForTimeout(600);
+  const frames = () => pdf(page).locator('div[style*="--epdf-page-background"]');
+  const positions = async () => {
+    const result: {x:number;y:number;width:number;height:number}[] = [];
+    for (let index = 0; index < await frames().count(); index++) {
+      const box = await frames().nth(index).boundingBox();
+      if (box) result.push({x:box.x, y:box.y, width:box.width, height:box.height});
+    }
+    return result;
+  };
+  const before = await positions();
+  const beforePage = await fieldnotes.getByRole('button', {name:/\/ 5$/}).textContent();
+  await page.reload();
+  await expect(page).toHaveURL(/#\/reader\/demo-1$/);
+  await expect.poll(async () => fieldnotes.getByRole('button', {name:/\/ 5$/}).textContent()).toBe(beforePage);
+  await page.waitForTimeout(400);
+  const after = await positions();
+  expect(after.length).toBe(before.length);
+  after.forEach((position, index) => {
+    expect(position.x).toBeCloseTo(before[index].x, 0);
+    expect(position.y).toBeCloseTo(before[index].y, 0);
+    expect(position.width).toBeCloseTo(before[index].width, 0);
+    expect(position.height).toBeCloseTo(before[index].height, 0);
+  });
+});

@@ -1,45 +1,19 @@
 import { PDFViewer } from '@embedpdf/viewer-react';
-import type { EmbedPdfViewerElement, Layout, Viewer, ViewerConfig, ViewerPlugins } from '@embedpdf/viewer-react';
-import wasmUrl from '@embedpdf/engine-runtime-wasm32/embedpdf.wasm?url';
+import type { EmbedPdfViewerElement, Viewer } from '@embedpdf/viewer-react';
 import { Download, FileText, Loader2, Maximize } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { usePref } from '../app/preferences';
 import { useTheme } from '../context/theme-provider';
 import { download } from '../services/model';
-import type { Paper } from '../services/model';
 import { Choice, ErrorText } from './Controls';
+import { baseProgress, engine, pageRasters, pdfFeatures, readerLayout, pdfTokens, sameView, validRotation as rotation, viewerStyle } from './pdfViewerConfig';
+import type { Progress, SavedView } from './pdfViewerConfig';
 import { Button } from './ui/button';
 
-type Progress = Paper['reading_progress'];
 type Loader = (signal: AbortSignal, progress: (bytes: number) => void) => Promise<Uint8Array>;
 type Props = { load: Loader; name: string; size?: number; initial?: Progress; viewKey?: string; onProgress?: (value: Progress) => void; toolbar?: ReactNode };
-type SavedView = ReturnType<ViewerPlugins['stage']['getViewState']>;
-const baseProgress: Progress = { page: 1, zoom: 'page-width', rotation: 0 };
-// Exact per-tab stage state: page, anchor, zoom, rotation and layout. It lives
-// for the session so a remounted viewer returns to the same spot in the PDF.
 const savedViews = new Map<string, SavedView>();
-const sameView = (a: SavedView, b: SavedView) => a.pageIndex === b.pageIndex
-  && a.anchor.pageIndex === b.anchor.pageIndex
-  && Math.abs(a.anchor.fractionX - b.anchor.fractionX) < 0.002
-  && Math.abs(a.anchor.fractionY - b.anchor.fractionY) < 0.002
-  && JSON.stringify(a.zoom) === JSON.stringify(b.zoom)
-  && a.viewRotation === b.viewRotation;
-const engine = { wasmUrl };
-const features: ViewerConfig['features'] = { 'documents.open': false, 'documents.tabs': false, 'documents.download': false, 'documents.print': false, attachments: false, comments: false };
-const readerLayout = (layout: Layout) => layout.remove('menu:document', { from: 'main' })
-  .add('panel:outline', { to: 'main', after: 'panel:thumbnails' });
-// EmbedPDF paints page rasters under the stage's page-background frame. Keep
-// the filter off that frame so its search, text selection and link layers
-// retain their own colors. This selector is covered by the browser tests.
-const pageRasters = 'div[style*="--epdf-page-background"] img[draggable="false"][alt=""]';
-const viewerStyle = { height: '100%', width: '100%', display: 'block' };
-const tokens = {
-  surface: 'var(--background)', 'surface-raised': 'var(--popover)', canvas: 'var(--muted)',
-  text: 'var(--foreground)', 'text-muted': 'var(--muted-foreground)', border: 'var(--border)', hover: 'var(--accent)',
-  radius: 'calc(var(--radius) - 2px)', font: 'inherit',
-};
-const rotation = (degrees?: number) => degrees === 90 || degrees === 180 || degrees === 270 ? degrees : 0;
 
 export default function PdfReader({ load, name, size, initial = baseProgress, viewKey = name, onProgress, toolbar }: Props) {
   const outer = useRef<HTMLElement>(null);
@@ -175,8 +149,8 @@ export default function PdfReader({ load, name, size, initial = baseProgress, vi
     {fullscreenError && <ErrorText error={fullscreenError} />}
     <div className="embedpdf-stage">
       {file && !error && <PDFViewer src={file} elementRef={element} style={viewerStyle} onReady={ready}
-        readOnly features={features} engine={engine} layout={readerLayout} warnBeforeLeaving={false} locale="en"
-        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#cbd5e1' : '#334155', tokens }} />}
+        readOnly features={pdfFeatures} engine={engine} layout={readerLayout} warnBeforeLeaving={false} locale="en"
+        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#cbd5e1' : '#334155', tokens: pdfTokens }} />}
       {(loading || error) && <div className={`pdf-overlay ${error ? '' : 'pdf-loading'}`}>
         {error ? <><ErrorText error={error} /><Button variant="outline" onClick={() => setRetry(value => value + 1)}>Retry</Button></>
           : <><Loader2 className="animate-spin" size={24} /><span role="status">{loading}</span></>}
