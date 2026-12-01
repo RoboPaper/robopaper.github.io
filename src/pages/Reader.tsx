@@ -120,17 +120,19 @@ function ReadingProgress({ paper, handlerRef }: { paper: Paper; handlerRef: { cu
 type PaneContentProps = {
   paper: Paper;
   papers: Paper[];
-  toolbar: ReactNode;
+  toolbar?: ReactNode;
+  actionsHost: HTMLElement | null;
+  onFullscreen: () => void;
   keyFor: (paper: Paper) => string;
   initialFor: (paper: Paper) => Progress;
   load: (paper: Paper, signal: AbortSignal, progress: (bytes: number) => void) => Promise<Uint8Array>;
 };
 
-function ReaderPaneContent({ paper, papers, toolbar, keyFor, initialFor, load }: PaneContentProps) {
+function ReaderPaneContent({ paper, papers, toolbar, actionsHost, onFullscreen, keyFor, initialFor, load }: PaneContentProps) {
   const progressHandler = useRef<(value: Progress) => void>(() => {});
   return <div className="reader-center">
     <Suspense fallback={<div className="pdf-overlay">Starting PDF reader…</div>}>
-      <PdfWorkspace papers={papers} active={paper} toolbar={toolbar} keyFor={keyFor} initialFor={initialFor} load={load}
+      <PdfWorkspace papers={papers} active={paper} toolbar={toolbar} actionsHost={actionsHost} onFullscreen={onFullscreen} keyFor={keyFor} initialFor={initialFor} load={load}
         onProgress={(item, value) => { if (item.id === paper.id) progressHandler.current(value); }} />
     </Suspense>
     <ReadingProgress key={keyFor(paper)} paper={paper} handlerRef={progressHandler} />
@@ -169,8 +171,12 @@ export default function Reader({ id }: { id?: string }) {
   const [focused, setFocused] = useState(initialPanes.current.focused);
   const [dragged, setDragged] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<number | null>(null);
+  const [singleActions, setSingleActions] = useState<HTMLDivElement | null>(null);
+  const [leftActions, setLeftActions] = useState<HTMLDivElement | null>(null);
+  const [rightActions, setRightActions] = useState<HTMLDivElement | null>(null);
   const lastRouteId = useRef(id);
   const group = useGroupRef();
+  const readerRoot = useRef<HTMLElement>(null);
   const closedRoute = useRef<string | null>(null);
   const rightOpen = narrow ? mobileInspector : desktopRight && !maximized;
   const rightSize = !narrow && rightOpen ? savedInspector : 0;
@@ -376,6 +382,11 @@ export default function Reader({ id }: { id?: string }) {
     setSavedInspector(22);
     group.current?.setLayout({ document: 78, inspector: 22 });
   }
+  function toggleFullscreen() {
+    const task = document.fullscreenElement ? document.exitFullscreen?.() : readerRoot.current?.requestFullscreen?.();
+    if (!task) { w.notify('Fullscreen is unavailable in this browser.', true); return; }
+    void task.catch(error => w.notify(messages(error), true));
+  }
   const tools = <div className="flex shrink-0 items-center gap-0.5 border-e pe-1">
     <Button variant={rightOpen ? 'secondary' : 'ghost'} size="icon" className="size-8" aria-label="Toggle paper inspector" aria-pressed={rightOpen} onClick={toggleInspector}><PanelRight /></Button>
     {!narrow && <Button variant="ghost" size="icon" className="size-8" aria-label={maximized ? 'Restore reading layout' : 'Maximize reading area'} aria-pressed={maximized}
@@ -385,17 +396,19 @@ export default function Reader({ id }: { id?: string }) {
   const inspectors = inspectorPapers.map(item => <div key={item.id} className={item.id === paper?.id ? 'h-full' : 'hidden'}>
     <Inspector paper={item} />
   </div>);
-  const paneContent = (active: Paper, papers: Paper[], paneKey: string) => <div id={paneKey} role="tabpanel" aria-label={active.short_title || active.title} className="reader-tab-pane reader-split-tab-pane">
-    <ReaderPaneContent paper={active} papers={papers} toolbar={tools} keyFor={keyFor} initialFor={initialFor}
+  const paneContent = (active: Paper, papers: Paper[], paneKey: string, actionsHost: HTMLElement | null, toolbar?: ReactNode) => <div id={paneKey} role="tabpanel" aria-label={active.short_title || active.title} className="reader-tab-pane reader-split-tab-pane">
+    <ReaderPaneContent paper={active} papers={papers} toolbar={toolbar} actionsHost={actionsHost} onFullscreen={toggleFullscreen} keyFor={keyFor} initialFor={initialFor}
       load={(item, signal, progress) => w.pdf(item, signal, progress)} />
   </div>;
 
-  return <Main id="main" tabIndex={-1} fixed fluid className="reader-layout min-h-0 p-0">
+  return <Main ref={readerRoot} id="main" tabIndex={-1} fixed fluid className="reader-layout min-h-0 p-0">
     {(splitActive || singleTabs.length > 0) && <div className={splitActive ? 'reader-tabs-row reader-split-bar' : 'reader-tabs-row'}>
       {splitActive
-        ? <div className="reader-split-title"><span>Split reading</span></div>
-        : <ReaderTabs papers={singleTabs} active={singlePaper?.id} onSelect={w.open} onClose={closeSingleTab} />}
-      <ViewSwitch split={splitActive} disabled={narrow} onChange={setReadMode} />
+        ? <><div className="reader-split-title"><span>Split reading</span></div>
+          <div className="reader-split-actions">{tools}<ViewSwitch split={splitActive} disabled={narrow} onChange={setReadMode} /></div></>
+        : <><ReaderTabs papers={singleTabs} active={singlePaper?.id} onSelect={w.open} onClose={closeSingleTab} />
+          <div ref={setSingleActions} className="reader-actions-host" />
+          <ViewSwitch split={splitActive} disabled={narrow} onChange={setReadMode} /></>}
     </div>}
     <Group className="reader-panel-group min-h-0 flex-1" id="reading-workbench" defaultLayout={defaultLayout.current} groupRef={group}
       orientation="horizontal" disabled={narrow} onLayoutChanged={(layout, meta) => {
@@ -422,11 +435,14 @@ export default function Reader({ id }: { id?: string }) {
                 if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(null);
               }}
               onDrop={event => dropTab(event, index)}>
-              <ReaderTabs papers={panePapers[index]} active={active?.id} label={`Open papers (${index === 0 ? 'left' : 'right'})`}
-                autoFocus={focused === index} onSelect={tabId => selectPaneTab(index, tabId)}
-                onClose={tabId => closeSplitTab(index, tabId)} onDragStart={startDrag} onDragEnd={() => { setDragged(null); setDropTarget(null); }} />
+              <div className="reader-split-tabbar">
+                <ReaderTabs papers={panePapers[index]} active={active?.id} label={`Open papers (${index === 0 ? 'left' : 'right'})`}
+                  autoFocus={focused === index} onSelect={tabId => selectPaneTab(index, tabId)}
+                  onClose={tabId => closeSplitTab(index, tabId)} onDragStart={startDrag} onDragEnd={() => { setDragged(null); setDropTarget(null); }} />
+                <div ref={index === 0 ? setLeftActions : setRightActions} className="reader-actions-host" />
+              </div>
               <div className="reader-split-body">
-                {active ? paneContent(active, panePapers[index], `reader-pane-${index}-tabpanel-${active.id}`)
+                {active ? paneContent(active, panePapers[index], `reader-pane-${index}-tabpanel-${active.id}`, index === 0 ? leftActions : rightActions)
                   : <div className="reader-split-empty"><FileText size={24} /><p>{index === 0 ? 'Drop a paper here' : 'Click this pane, then open a paper from the library'}</p>{index === 1 && <span className="text-[.7rem] opacity-70">or drag a paper tab here</span>}</div>}
               </div>
             </section>;
@@ -434,7 +450,7 @@ export default function Reader({ id }: { id?: string }) {
         </div>
           : paper ? <div className="reader-tab-stack">
             <div id={`reader-tabpanel-${paper.id}`} role="tabpanel" aria-label={paper.short_title || paper.title} className="reader-tab-pane">
-              <ReaderPaneContent paper={paper} papers={singleTabs} toolbar={tools} keyFor={keyFor} initialFor={initialFor}
+              <ReaderPaneContent paper={paper} papers={singleTabs} toolbar={tools} actionsHost={singleActions} onFullscreen={toggleFullscreen} keyFor={keyFor} initialFor={initialFor}
                 load={(item, signal, progress) => w.pdf(item, signal, progress)} />
             </div>
           </div>

@@ -1,8 +1,9 @@
 import { PDFViewer } from '@embedpdf/viewer-react';
 import type { EmbedPdfViewerElement, Viewer } from '@embedpdf/viewer-react';
-import { Download, FileText, Loader2, Maximize } from 'lucide-react';
+import { Download, Loader2, Maximize } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { usePref } from '../app/preferences';
 import { useTheme } from '../context/theme-provider';
 import { download } from '../services/model';
@@ -39,15 +40,16 @@ type OpenDoc = {
 type Props = {
   papers: Paper[];
   active: Paper;
-  toolbar: ReactNode;
+  toolbar?: ReactNode;
+  actionsHost: HTMLElement | null;
+  onFullscreen: () => void;
   keyFor: (paper: Paper) => string;
   initialFor: (paper: Paper) => Progress;
   load: (paper: Paper, signal: AbortSignal, progress: (bytes: number) => void) => Promise<Uint8Array>;
   onProgress: (paper: Paper, value: Progress) => void;
 };
 
-export default function PdfWorkspace({ papers, active, toolbar, keyFor, initialFor, load, onProgress }: Props) {
-  const outer = useRef<HTMLElement>(null);
+export default function PdfWorkspace({ papers, active, toolbar, actionsHost, onFullscreen, keyFor, initialFor, load, onProgress }: Props) {
   const session = useRef(`viewer-${Math.random().toString(36).slice(2)}`);
   const element = useRef<EmbedPdfViewerElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
@@ -69,7 +71,6 @@ export default function PdfWorkspace({ papers, active, toolbar, keyFor, initialF
   const [error, setError] = useState('');
   const [pages, setPages] = useState(0);
   const [retry, setRetry] = useState(0);
-  const [fullscreenError, setFullscreenError] = useState('');
   const [openCount, setOpenCount] = useState(0);
   const [documentOpens, setDocumentOpens] = useState(0);
   const paperKeys = papers.map(paper => keyFor(paper)).join('|');
@@ -290,23 +291,16 @@ export default function PdfWorkspace({ papers, active, toolbar, keyFor, initialF
   }
 
   const activeName = (active.short_title || active.title) + '.pdf';
-  return <section ref={outer} className={`pdf-shell pdf-${bodyTheme}`} aria-label="PDF reader" data-open-documents={openCount} data-document-opens={documentOpens} data-viewer-session={session.current}>
-    <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-1 border-b bg-background px-2 py-1">
-      {toolbar}
-      <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate px-1 text-xs text-muted-foreground" title={activeName}>
-        <FileText className="size-4 shrink-0" /><span className="truncate">{activeName}</span>
-      </span>
-      <Choice label="PDF page colors" className="h-8 w-auto px-2 text-xs" value={bodyTheme}
-        options={[{value:'auto',label:'Auto'},{value:'original',label:'Original'},{value:'night',label:'Night'},{value:'sepia',label:'Sepia'}]}
-        onChange={value => setBodyTheme(value as typeof bodyTheme)} />
-      <Button variant="ghost" size="icon" className="size-8" aria-label="Download PDF" title="Download original" disabled={!activeBytes} onClick={() => { if (activeBytes) download(new File([activeBytes.slice().buffer], activeName, { type: 'application/pdf' }), activeName); }}><Download /></Button>
-      <Button variant="ghost" size="icon" className="size-8" aria-label="Fullscreen" title="Fullscreen" onClick={() => {
-        const task = document.fullscreenElement ? document.exitFullscreen?.() : outer.current?.requestFullscreen?.();
-        if (!task) { setFullscreenError('Fullscreen is unavailable in this browser.'); return; }
-        void task.then(() => setFullscreenError('')).catch(() => setFullscreenError('Fullscreen is unavailable in this window.'));
-      }}><Maximize /></Button>
-    </div>
-    {fullscreenError && <ErrorText error={fullscreenError} />}
+  const actions = actionsHost && createPortal(<>
+    {toolbar}
+    <Choice label="PDF page colors" className="reader-action-color h-8 w-auto px-2 text-xs" value={bodyTheme}
+      options={[{value:'auto',label:'Auto'},{value:'original',label:'Original'},{value:'night',label:'Night'},{value:'sepia',label:'Sepia'}]}
+      onChange={value => setBodyTheme(value as typeof bodyTheme)} />
+    <Button variant="ghost" size="icon" className="size-8" aria-label="Download PDF" title="Download original" disabled={!activeBytes} onClick={() => { if (activeBytes) download(new File([activeBytes.slice().buffer], activeName, { type: 'application/pdf' }), activeName); }}><Download /></Button>
+    <Button variant="ghost" size="icon" className="reader-action-fullscreen size-8" aria-label="Fullscreen" title="Fullscreen" onClick={onFullscreen}><Maximize /></Button>
+  </>, actionsHost);
+  return <section className={`pdf-shell pdf-${bodyTheme}`} aria-label="PDF reader" data-open-documents={openCount} data-document-opens={documentOpens} data-viewer-session={session.current}>
+    {actions}
     <div className="embedpdf-stage">
       <PDFViewer elementRef={element} style={viewerStyle} onReady={ready}
         readOnly features={pdfFeatures} engine={engine} layout={readerLayout} warnBeforeLeaving={false} locale="en"

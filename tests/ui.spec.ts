@@ -1033,3 +1033,38 @@ test('closing a split pane tab resets its next open', async ({ page }) => {
   await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
   await expect(right.locator('embedpdf-viewer').getByRole('button', {name:'1 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
 });
+
+test('merges PDF actions into the reading tab bar', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+
+  const row = page.locator('.reader-tabs-row');
+  const download = page.locator('.reader-actions-host').first().getByRole('button', {name:'Download PDF'});
+  const rowBox = await row.boundingBox();
+  const downloadBox = await download.boundingBox();
+  const stageBox = await page.locator('.embedpdf-stage').boundingBox();
+  expect(rowBox && downloadBox && stageBox).toBeTruthy();
+  expect(downloadBox!.y).toBeGreaterThanOrEqual(rowBox!.y);
+  expect(downloadBox!.y + downloadBox!.height).toBeLessThanOrEqual(rowBox!.y + rowBox!.height + 1);
+  expect(stageBox!.y).toBeCloseTo(rowBox!.y + rowBox!.height, 0);
+
+  await page.getByRole('switch', {name:'Split view'}).click();
+  const left = page.getByRole('region', {name:'Reading pane 1'});
+  const right = page.getByRole('region', {name:'Reading pane 2'});
+  await right.getByText('Click this pane, then open a paper from the library').click();
+  await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Touch before Motion/}).click();
+  await expect(right.locator('.embedpdf-stage').getByRole('button', {name:'1 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
+
+  for (const pane of [left, right]) {
+    const bar = pane.locator('.reader-split-tabbar');
+    const paneDownload = pane.locator('.reader-actions-host').getByRole('button', {name:'Download PDF'});
+    const barBox = await bar.boundingBox();
+    const paneDownloadBox = await paneDownload.boundingBox();
+    const paneStageBox = await pane.locator('.embedpdf-stage').boundingBox();
+    expect(barBox && paneDownloadBox && paneStageBox).toBeTruthy();
+    expect(paneDownloadBox!.y).toBeGreaterThanOrEqual(barBox!.y);
+    expect(paneDownloadBox!.y + paneDownloadBox!.height).toBeLessThanOrEqual(barBox!.y + barBox!.height + 1);
+    expect(paneStageBox!.y).toBeCloseTo(barBox!.y + barBox!.height, 0);
+  }
+});
