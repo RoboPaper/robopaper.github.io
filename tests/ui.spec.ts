@@ -757,3 +757,64 @@ test('restores the exact active view after a page refresh', async ({ page }) => 
     expect(position.height).toBeCloseTo(before[index].height, 0);
   });
 });
+
+test('closing a paper resets its next open to the first page and default zoom', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  const fieldnotes = page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/});
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  const frames = () => pdf(page).locator('div[style*="--epdf-page-background"]');
+  const frameWidth = async () => (await frames().first().boundingBox())?.width ?? 0;
+  const defaultWidth = await frameWidth();
+
+  await nav(page, 'Next Page').click();
+  await expect(fieldnotes.getByRole('button', {name:'2 / 5'})).toBeVisible();
+  await nav(page, 'Next Page').click();
+  await expect(fieldnotes.getByRole('button', {name:'3 / 5'})).toBeVisible();
+  await nav(page, 'Zoom In').click();
+  await nav(page, 'Zoom In').click();
+  const zoomedWidth = await frameWidth();
+  expect(zoomedWidth).toBeGreaterThan(defaultWidth);
+
+  const sidebar = page.getByRole('complementary', {name:'Library explorer'});
+  const tabs = page.getByRole('tablist', {name:'Open papers'});
+  await sidebar.getByRole('button', {name:/^Touch before Motion/}).click();
+  await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible({timeout:firstRasterTimeout});
+  await tabs.getByRole('button', {name:/^Close Fieldnotes: A Generalist Policy/}).click();
+  await expect(tabs.getByRole('tab')).toHaveCount(1);
+  await expect(page).toHaveURL(/#\/reader\/demo-2$/);
+  await page.reload();
+  await expect(page).toHaveURL(/#\/reader\/demo-2$/);
+  await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible({timeout:firstRasterTimeout});
+
+  await sidebar.getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/}).getByRole('button', {name:'1 / 5'})).toBeVisible({timeout:firstRasterTimeout});
+  await expect.poll(frameWidth).toBeCloseTo(defaultWidth, 0);
+
+  await tabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).click({button:'middle'});
+  await expect(tabs.getByRole('tab')).toHaveCount(1);
+  await expect(page).toHaveURL(/#\/reader\/demo-2$/);
+  await sidebar.getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/}).getByRole('button', {name:'1 / 5'})).toBeVisible({timeout:firstRasterTimeout});
+  await expect.poll(frameWidth).toBeCloseTo(defaultWidth, 0);
+});
+
+test('closing the only tab resets the paper when it is reopened', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/#/reader/demo-1');
+  const fieldnotes = page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/});
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  const frames = () => pdf(page).locator('div[style*="--epdf-page-background"]');
+  const frameWidth = async () => (await frames().first().boundingBox())?.width ?? 0;
+  const defaultWidth = await frameWidth();
+  await expect(nav(page, '1 / 5')).toBeVisible();
+  await nav(page, 'Next Page').click();
+  await expect(fieldnotes.getByRole('button', {name:'2 / 5'})).toBeVisible();
+  await nav(page, 'Zoom In').click();
+  await page.getByRole('tablist', {name:'Open papers'}).getByRole('tab').click({button:'middle'});
+  await expect(page).toHaveURL(/#\/reader$/);
+  await expect(page.getByRole('tablist', {name:'Open papers'})).toHaveCount(0);
+  await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
+  await expect(page.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/}).getByRole('button', {name:'1 / 5'})).toBeVisible({timeout:firstRasterTimeout});
+  await expect.poll(frameWidth).toBeCloseTo(defaultWidth, 0);
+});

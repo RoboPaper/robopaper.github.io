@@ -8,44 +8,11 @@ import { useTheme } from '../context/theme-provider';
 import { download } from '../services/model';
 import type { Paper } from '../services/model';
 import { Choice, ErrorText } from './Controls';
-import { engine, pageRasters, pdfFeatures, readerLayout, pdfTokens, sameView, validRotation, viewerStyle } from './pdfViewerConfig';
-import type { Progress, SavedView, Stage } from './pdfViewerConfig';
+import { baseProgress, engine, pageRasters, sameView, pdfFeatures, readerLayout, pdfTokens, validRotation, viewerStyle } from './pdfViewerConfig';
+import type { Progress, Stage } from './pdfViewerConfig';
 import { Button } from './ui/button';
-import { documentIdFor, evictionVictim, isRestorableView, MAX_OPEN_DOCUMENTS } from './pdfWorkspacePolicy';
-const MAX_SAVED_VIEWS = 64;
-const VIEW_STORAGE_KEY = 'rp:pdf-view-states';
-const VIEW_STORAGE_VERSION = 1;
-
-function loadSavedViews(): Map<string, SavedView> {
-  if (typeof window === 'undefined') return new Map();
-  try {
-    const raw = sessionStorage.getItem(VIEW_STORAGE_KEY);
-    if (!raw) return new Map();
-    const parsed = JSON.parse(raw) as { version?: number; views?: Record<string, SavedView> };
-    if (parsed.version !== VIEW_STORAGE_VERSION || !parsed.views || typeof parsed.views !== 'object') return new Map();
-    return new Map(Object.entries(parsed.views).filter(([, view]) => isRestorableView(view)));
-  } catch { return new Map(); }
-}
-
-const savedViews = loadSavedViews();
-let persistTimer: ReturnType<typeof setTimeout> | undefined;
-function flushSavedViews() {
-  clearTimeout(persistTimer);
-  persistTimer = undefined;
-  if (typeof window === 'undefined') return;
-  try {
-    if (savedViews.size > MAX_SAVED_VIEWS) {
-      for (const key of [...savedViews.keys()].slice(0, savedViews.size - MAX_SAVED_VIEWS)) savedViews.delete(key);
-    }
-    sessionStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ version: VIEW_STORAGE_VERSION, views: Object.fromEntries(savedViews) }));
-  } catch { /* View state is disposable; a full storage must not break reading. */ }
-}
-function rememberView(key: string, view: SavedView) {
-  if (sameView(savedViews.get(key), view)) return;
-  savedViews.set(key, view);
-  clearTimeout(persistTimer);
-  persistTimer = setTimeout(flushSavedViews, 180);
-}
+import { documentIdFor, evictionVictim, MAX_OPEN_DOCUMENTS } from './pdfWorkspacePolicy';
+import { consumeViewReset, flushSavedViews, rememberView, resumeView, savedViewFor } from './pdfViewState';
 function progressOf(stage: Stage): Progress {
   const mode = stage.getZoomMode();
   return {
@@ -66,6 +33,7 @@ type OpenDoc = {
   stage?: Stage;
   detach?: () => void;
   needsRestore: boolean;
+  resetView: boolean;
   closed: boolean;
 };
 type Props = {
@@ -169,7 +137,7 @@ export default function PdfWorkspace({ papers, active, toolbar, keyFor, initialF
     const stage = doc.stage ?? await waitForStage(doc);
     if (!stage || doc.closed) return;
     doc.stage = stage;
-    const saved = savedViews.get(doc.key);
+    const saved = doc.resetView ? undefined : savedViewFor(doc.key);
     if (saved) {
       stage.applyViewState(saved);
       const started = performance.now();
@@ -185,7 +153,7 @@ export default function PdfWorkspace({ papers, active, toolbar, keyFor, initialF
         requestAnimationFrame(stabilize);
       });
     } else {
-      const initial = callbacks.current.initialFor(doc.paper);
+      const initial = doc.resetView ? baseProgress : callbacks.current.initialFor(doc.paper);
       const applyInitial = () => {
         stage.setViewRotation(validRotation(initial.rotation));
         if (initial.zoom === 'page-width') stage.fitWidth();
@@ -213,6 +181,7 @@ export default function PdfWorkspace({ papers, active, toolbar, keyFor, initialF
     remember(doc);
     attach(doc);
     doc.needsRestore = false;
+    doc.resetView = false;
     if (activeKeyRef.current === doc.key) {
       setPages(stage.getPageCount());
       setLoading('');
@@ -240,7 +209,8 @@ export default function PdfWorkspace({ papers, active, toolbar, keyFor, initialF
       // Give every engine instance a unique id so reopen can never race close.
       const result = await viewer.documents.open({ kind: 'bytes', id: documentIdFor(`${key}#${++openInstance.current}`), bytes }, { name, activate: false, signal: controller.signal });
       if (!mounted.current || controller.signal.aborted) return;
-      const doc: OpenDoc = { key, id: result.document.id, paper, bytes, needsRestore: true, closed: false };
+      resumeView(key);
+      const doc: OpenDoc = { key, id: result.document.id, paper, bytes, needsRestore: true, resetView: consumeViewReset(key), closed: false };
       docs.current.set(key, doc);
       setDocumentOpens(value => value + 1);
       refreshCount();

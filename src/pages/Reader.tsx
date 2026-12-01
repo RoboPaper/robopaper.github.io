@@ -10,6 +10,7 @@ import Inspector from '../components/Inspector';
 import ReaderTabs from '../components/ReaderTabs';
 import { SearchButton } from '../components/Controls';
 import type { Paper } from '../services/model';
+import { forgetView } from '../components/pdfViewState';
 
 const PdfWorkspace = lazy(() => import('../components/PdfWorkspace'));
 
@@ -129,6 +130,11 @@ export default function Reader({ id }: { id?: string }) {
   function closeTab(tabId: string) {
     const index = tabPapers.findIndex(item => item.id === tabId);
     const next = tabPapers[index + 1] ?? tabPapers[index - 1];
+    const closing = tabPapers.find(item => item.id === tabId);
+    if (closing) {
+      forgetView(keyFor(closing));
+      w.readPositions.delete(progressKeyFor(closing));
+    }
     if (tabId === paper?.id) closedRoute.current = tabId;
     w.closeTab(tabId);
     if (tabId !== paper?.id) return;
