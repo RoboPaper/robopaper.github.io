@@ -26,6 +26,10 @@ export function ApplicationShell({ page, id, children }: { page: WorkspacePage; 
       <AppSidebar page={page} selected={id} resizeHandle={<SidebarResizeHandle />} />
       <SidebarInset className="@container/content min-w-0 has-data-[layout=fixed]:h-svh peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]">
         <Header fixed={page !== 'settings'}>
+          <a href="#/" aria-label="RoboPaper home" className="flex shrink-0 items-center gap-2 md:hidden">
+            <img src="/robopaper-icon.svg" alt="" aria-hidden="true" draggable={false} className="size-6" />
+            <span className="text-sm font-semibold tracking-tight">RoboPaper</span>
+          </a>
           <SearchButton className="me-auto" />
           {w.activity && <span role="status" className="flex min-w-0 max-w-24 items-center gap-1.5 truncate text-xs text-muted-foreground sm:max-w-none sm:gap-2 sm:text-sm">
             <span className="size-2 animate-pulse rounded-full bg-primary" />{w.activity}

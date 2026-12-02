@@ -1068,3 +1068,40 @@ test('merges PDF actions into the reading tab bar', async ({ page }) => {
     expect(paneStageBox!.y).toBeCloseTo(barBox!.y + barBox!.height, 0);
   }
 });
+
+test('serves the new brand identity and logo assets', async ({ page, request }) => {
+  for (const src of ['/favicon.ico', '/robopaper-icon.svg', '/robopaper-horizontal-editable.svg']) {
+    const response = await request.get(src);
+    expect(response.ok(), `${src} should be served`).toBeTruthy();
+    expect((await response.body()).byteLength, `${src} should not be empty`).toBeGreaterThan(300);
+  }
+
+  await page.goto('/');
+  await expect(page).toHaveTitle('RoboPaper — Personal Research Workspace');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#204D40');
+  await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="icon"][href="/robopaper-icon.svg"]')).toHaveCount(1);
+
+  const home = page.getByRole('link', {name:'RoboPaper home'});
+  const wordmark = home.locator('img[src="/robopaper-horizontal-editable.svg"]');
+  await expect(wordmark).toBeVisible();
+  const image = await wordmark.evaluate(node => {
+    const img = node as HTMLImageElement;
+    return {naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight, width: img.getBoundingClientRect().width, height: img.getBoundingClientRect().height};
+  });
+  expect(image.naturalWidth).toBe(410);
+  expect(image.naturalHeight).toBe(96);
+  expect(image.width).toBeGreaterThan(100);
+  expect(image.height).toBe(32);
+
+  await page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'}).click();
+  await expect(home.locator('img[src="/robopaper-icon.svg"]')).toBeVisible();
+  await expect(wordmark).toBeHidden();
+  await page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'}).click();
+  await expect(wordmark).toBeVisible();
+
+  await page.setViewportSize({width:410, height:900});
+  const mobileHome = page.getByRole('banner').getByRole('link', {name:'RoboPaper home'});
+  await expect(mobileHome).toBeVisible();
+  await expect(mobileHome.locator('img')).toHaveAttribute('src', '/robopaper-icon.svg');
+});

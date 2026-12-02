@@ -26,11 +26,10 @@ export function AppSidebar({ page, selected, embedded = false, className, resize
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip="RoboPaper">
               <a href="#/" onClick={openOverview} aria-label="RoboPaper home">
-                <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"><BookOpen className="size-4" /></span>
-                <span className="grid flex-1 text-start text-sm leading-tight">
-                  <span className="truncate font-semibold">RoboPaper</span>
-                  <span className="truncate text-xs text-muted-foreground">Personal Research Workspace</span>
-                </span>
+                <img src="/robopaper-horizontal-editable.svg" alt="" aria-hidden="true" draggable={false}
+                  className="h-8 w-auto max-w-full shrink-0 object-contain group-data-[collapsible=icon]:hidden dark:rounded-md dark:bg-[#F7F1E3] dark:p-1" />
+                <img src="/robopaper-icon.svg" alt="" aria-hidden="true" draggable={false}
+                  className="hidden size-8 shrink-0 rounded-md object-contain group-data-[collapsible=icon]:block dark:bg-[#F7F1E3]" />
               </a>
             </SidebarMenuButton>
           </SidebarMenuItem>
