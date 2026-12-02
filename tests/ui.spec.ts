@@ -1069,12 +1069,16 @@ test('merges PDF actions into the reading tab bar', async ({ page }) => {
   }
 });
 
-test('serves the new brand identity and logo assets', async ({ page, request }) => {
-  for (const src of ['/favicon.ico', '/robopaper-icon.svg', '/robopaper-horizontal-editable.svg']) {
+test('serves the brand identity with aligned light and dark logos', async ({ page, request }) => {
+  const assets = ['/favicon.ico', '/robopaper-icon.svg', '/robopaper-icon-dark.svg', '/robopaper-horizontal-editable.svg', '/robopaper-horizontal-dark.svg'];
+  for (const src of assets) {
     const response = await request.get(src);
     expect(response.ok(), `${src} should be served`).toBeTruthy();
     expect((await response.body()).byteLength, `${src} should not be empty`).toBeGreaterThan(300);
   }
+  const darkWordmarkSource = await (await request.get('/robopaper-horizontal-dark.svg')).text();
+  expect(darkWordmarkSource).toContain('#F2EBDD');
+  expect(darkWordmarkSource).toContain('#D3B477');
 
   await page.goto('/');
   await expect(page).toHaveTitle('RoboPaper — Personal Research Workspace');
@@ -1083,25 +1087,49 @@ test('serves the new brand identity and logo assets', async ({ page, request }) 
   await expect(page.locator('link[rel="icon"][href="/robopaper-icon.svg"]')).toHaveCount(1);
 
   const home = page.getByRole('link', {name:'RoboPaper home'});
-  const wordmark = home.locator('img[src="/robopaper-horizontal-editable.svg"]');
-  await expect(wordmark).toBeVisible();
-  const image = await wordmark.evaluate(node => {
-    const img = node as HTMLImageElement;
-    return {naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight, width: img.getBoundingClientRect().width, height: img.getBoundingClientRect().height};
-  });
-  expect(image.naturalWidth).toBe(410);
-  expect(image.naturalHeight).toBe(96);
-  expect(image.width).toBeGreaterThan(100);
-  expect(image.height).toBe(32);
+  const lightWordmark = home.locator('img[src="/robopaper-horizontal-editable.svg"]');
+  const darkWordmark = home.locator('img[src="/robopaper-horizontal-dark.svg"]');
+  await expect(lightWordmark).toBeVisible();
+  await expect(darkWordmark).toBeHidden();
+  const lightBox = await lightWordmark.boundingBox();
+  const linkBox = await home.boundingBox();
+  const overviewIconBox = await page.getByRole('link', {name:'Overview'}).locator('svg').boundingBox();
+  expect(lightBox && linkBox && overviewIconBox).toBeTruthy();
+  expect(lightBox!.x).toBeCloseTo(linkBox!.x, 0);
+  expect(lightBox!.height).toBe(32);
+  expect(lightBox!.width).toBeGreaterThan(100);
+  const logoIconCenter = lightBox!.x + lightBox!.width * (47.5 / 410);
+  expect(Math.abs(logoIconCenter - (overviewIconBox!.x + overviewIconBox!.width / 2))).toBeLessThan(1);
 
-  await page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'}).click();
+  const toggle = page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'});
+  await toggle.click();
   await expect(home.locator('img[src="/robopaper-icon.svg"]')).toBeVisible();
-  await expect(wordmark).toBeHidden();
-  await page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'}).click();
-  await expect(wordmark).toBeVisible();
+  await expect(lightWordmark).toBeHidden();
+  await toggle.click();
+  await expect(lightWordmark).toBeVisible();
+
+  await page.getByRole('button', {name:'Toggle theme'}).click();
+  await page.getByRole('menuitem', {name:'Dark'}).click();
+  await expect(page.locator('html')).toHaveClass(/(^|\s)dark(\s|$)/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#102B24');
+  await expect(lightWordmark).toBeHidden();
+  await expect(darkWordmark).toBeVisible();
+  const darkBox = await darkWordmark.boundingBox();
+  expect(darkBox && lightBox).toBeTruthy();
+  expect(darkBox!.x).toBeCloseTo(lightBox!.x, 0);
+  expect(darkBox!.y).toBeCloseTo(lightBox!.y, 0);
+  expect(darkBox!.width).toBeCloseTo(lightBox!.width, 0);
+  expect(darkBox!.height).toBeCloseTo(lightBox!.height, 0);
+  expect(await darkWordmark.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBe(410);
+
+  await toggle.click();
+  await expect(home.locator('img[src="/robopaper-icon-dark.svg"]')).toBeVisible();
+  await expect(darkWordmark).toBeHidden();
+  await toggle.click();
+  await expect(darkWordmark).toBeVisible();
 
   await page.setViewportSize({width:410, height:900});
   const mobileHome = page.getByRole('banner').getByRole('link', {name:'RoboPaper home'});
   await expect(mobileHome).toBeVisible();
-  await expect(mobileHome.locator('img')).toHaveAttribute('src', '/robopaper-icon.svg');
+  await expect(mobileHome.locator('img[src="/robopaper-icon-dark.svg"]')).toBeVisible();
 });
