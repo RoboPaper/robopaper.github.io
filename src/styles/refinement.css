@@ -1,74 +1,119 @@
-/* Navigation material frames an opaque, readable research canvas. */
-:root {
-  --workspace: #eef0f4;
-  --glass: rgb(255 255 255 / .82);
-  --glass-edge: rgb(255 255 255 / .85);
-  --glass-shadow: 0 8px 32px rgb(24 35 55 / .05), inset 0 1px 0 var(--glass-edge);
-}
-.dark {
-  --workspace: #0c111c;
-  --glass: rgb(22 29 44 / .88);
-  --glass-edge: rgb(255 255 255 / .1);
-  --glass-shadow: 0 8px 32px rgb(0 0 0 / .16), inset 0 1px 0 var(--glass-edge);
-}
+/* Shared materials and geometry. Product-specific PDF styles live in reader.css. */
 html { font-optical-sizing: auto; }
+html.light { color-scheme: light; }
+html.dark { color-scheme: dark; }
 body { -webkit-font-smoothing: antialiased; }
-.research-shell {
-  background: var(--workspace);
-  background-image: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--ring) 12%, transparent), transparent 65%);
+@layer base {
+  button, input, textarea, select { color: inherit; }
+  button, input, textarea, select, [role="menuitem"], [role="option"] {
+    transition-duration: var(--motion-normal);
+    transition-timing-function: var(--motion-ease);
+  }
+}
+.research-shell { background: var(--workspace); }
+.page-content { padding: var(--space-6) var(--page-padding); }
+.page-title {
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
 }
 .research-shell [data-slot="sidebar-inner"],
 .research-shell > [data-slot="sidebar-inset"] > header {
   background: var(--glass);
-  border-color: var(--border);
-  -webkit-backdrop-filter: blur(22px) saturate(125%);
-  backdrop-filter: blur(22px) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturation));
+  backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturation));
 }
-.research-shell [data-slot="sidebar-inner"] {
-  border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
-  border-radius: 16px;
-  box-shadow: var(--glass-shadow);
+.research-shell [data-slot="sidebar-inner"],
+.research-shell > [data-slot="sidebar-inset"] {
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--ui-radius-12);
+  box-shadow: var(--shadow-panel);
 }
-.research-shell [data-slot="sidebar-inset"] {
-  box-shadow: 0 1px 2px rgb(18 30 50 / .04), 0 12px 40px rgb(18 30 50 / .035);
+.research-shell > [data-slot="sidebar-inset"] {
+  background: var(--content-surface);
+  /* Clip the toolbar and reader at the panel's curved perimeter without a scroll container. */
+  overflow: clip;
+  min-width: 0;
 }
 .research-shell > [data-slot="sidebar-inset"] > header {
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-bottom: var(--border-width) solid var(--border-subtle);
+  height: var(--header-height);
+  flex-shrink: 0;
 }
-.research-shell [data-slot="sidebar-header"] { padding: 12px 8px; }
-.research-shell [data-slot="sidebar-group-label"] { letter-spacing: .035em; font-size: .6875rem; }
-.papers-overview [data-slot="table-header"] { background: color-mix(in srgb, var(--muted) 45%, var(--card)); }
-.papers-overview [data-slot="table-cell"] { padding-top: .75rem; padding-bottom: .75rem; }
+.research-shell [data-slot="sidebar-header"] { padding: var(--space-3) var(--space-2); }
+.research-shell [data-slot="sidebar-group-label"] {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 500;
+}
+.research-shell svg.lucide { stroke-width: var(--icon-stroke); }
+.papers-overview [data-slot="table-header"] {
+  background: color-mix(in srgb, var(--muted) 45%, var(--card));
+}
+.papers-overview [data-slot="table-cell"] { padding-block: var(--space-3); }
 .library-stat {
-  border-color: color-mix(in srgb, var(--border) 75%, transparent);
-  box-shadow: 0 1px 2px rgb(18 30 50 / .025);
+  border-radius: var(--ui-radius-8);
+  border-color: var(--border-subtle);
+  box-shadow: none;
 }
-.library-stat button > span:first-child { margin-bottom: .4rem; }
+.library-stat button > span:first-child { margin-bottom: var(--space-2); }
+.sidebar-resizer > span { opacity: 0; background: var(--ring); transition: opacity var(--motion-fast); }
+.sidebar-resizer:hover > span,
+.sidebar-resizer:focus-visible > span,
+[data-sidebar-resizing] .sidebar-resizer > span { opacity: .6; }
+.sidebar-resizer:focus-visible { outline: var(--border-width) solid var(--ring); outline-offset: -2px; }
 [data-slot="dialog-content"],
 [data-slot="alert-dialog-content"],
+[data-slot="sheet-content"] {
+  border-radius: var(--ui-radius-12);
+  background: var(--popover);
+  box-shadow: var(--shadow-float);
+}
 [data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"],
 [data-slot="popover-content"],
 [data-slot="select-content"] {
+  border-radius: var(--ui-radius-8);
   background: var(--glass);
-  border-color: color-mix(in srgb, var(--border) 85%, var(--glass-edge));
-  box-shadow: 0 16px 60px rgb(12 20 38 / .15), inset 0 1px 0 var(--glass-edge);
-  -webkit-backdrop-filter: blur(24px) saturate(120%);
-  backdrop-filter: blur(24px) saturate(120%);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-float), inset 0 var(--border-width) 0 var(--glass-edge);
+  -webkit-backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturation));
+  backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturation));
+}
+[data-slot="tooltip-content"] { border-radius: var(--ui-radius-6); box-shadow: var(--shadow-panel); }
+[data-slot="badge"] { border-radius: var(--ui-radius-4); }
+[data-slot="tabs-list"] { border-radius: var(--ui-radius-8); }
+[data-slot="tabs-trigger"] { border-radius: var(--ui-radius-6); }
+@media (min-width: 768px) {
+  .research-shell > [data-slot="sidebar"] [data-slot="sidebar-container"] {
+    padding: var(--shell-gutter);
+    border: 0;
+  }
+  .research-shell > [data-slot="sidebar-inset"] {
+    margin: var(--shell-gutter) var(--shell-gutter) var(--shell-gutter) 0;
+    border-radius: var(--ui-radius-12);
+  }
+  .research-shell > [data-slot="sidebar"][data-state="collapsed"] ~ [data-slot="sidebar-inset"] {
+    margin-left: 0;
+  }
+  .research-shell > [data-slot="sidebar"][data-collapsible="offcanvas"] ~ [data-slot="sidebar-inset"] {
+    margin-left: var(--shell-gutter);
+  }
+}
+@media (max-width: 767px) {
+  :root { --page-padding: var(--space-4); --text-3xl: 1.5rem; }
+  .research-shell > [data-slot="sidebar-inset"] { margin: var(--shell-gutter); }
+  .research-shell > [data-slot="sidebar-inset"] > header > div { gap: var(--space-2); padding-inline: var(--space-3); }
 }
 @supports not (backdrop-filter: blur(1px)) {
-  :root { --glass: var(--background); }
-}
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root, .dark { --glass: var(--background); }
-  .research-shell [data-slot="sidebar-inner"],
-  .research-shell > [data-slot="sidebar-inset"] > header,
-  [data-slot="dialog-content"], [data-slot="alert-dialog-content"],
-  [data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"] {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    border-color: var(--foreground);
-    box-shadow: none;
-  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root, .dark { --glass: var(--background); --material-blur: 0px; }
+}
+@media (prefers-contrast: more) {
+  :root, .dark { --glass: var(--background); --border-subtle: var(--foreground); --material-blur: 0px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -77,14 +122,17 @@ body { -webkit-font-smoothing: antialiased; }
     transition-duration: .01ms !important;
   }
 }
-@media (max-width: 767px) {
-  .research-shell > [data-slot="sidebar-inset"] > header { gap: .5rem; }
-  .research-shell [data-slot="sidebar-inner"] { border-radius: 0; }
-}
 
-/* Native form controls follow the resolved application appearance. */
-html.light { color-scheme: light; }
-html.dark { color-scheme: dark; }
-@layer base {
-  button, input, textarea, select { color: inherit; }
+/* Both floating panels share one viewport frame; content owns its scrollbar. */
+.research-shell > [data-slot="sidebar-inset"] {
+  height: calc(100svh - 2 * var(--shell-gutter));
+}
+.research-shell > [data-slot="sidebar-inset"] > main {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+.research-shell > [data-slot="sidebar-inset"] > .reader-layout {
+  overflow: hidden;
+  padding: 0;
 }

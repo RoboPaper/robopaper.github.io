@@ -18,7 +18,7 @@ export const viewerStyle = { height: '100%', width: '100%', display: 'block' };
 export const pdfTokens = {
   surface: 'var(--background)', 'surface-raised': 'var(--popover)', canvas: 'var(--muted)',
   text: 'var(--foreground)', 'text-muted': 'var(--muted-foreground)', border: 'var(--border)', hover: 'var(--accent)',
-  radius: 'calc(var(--radius) - 2px)', font: 'inherit',
+  radius: 'var(--ui-radius-6)', font: 'inherit',
 };
 export const validRotation = (degrees?: number) => degrees === 90 || degrees === 180 || degrees === 270 ? degrees : 0;
 export const sameView = (a: SavedView | undefined, b: SavedView) => Boolean(a)

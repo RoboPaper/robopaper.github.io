@@ -156,11 +156,11 @@ export default function Settings({ section }: {section?:string}) {
   const selected = sections.find(item => item.value === section)?.value ?? 'connection';
   return <Main id="main" tabIndex={-1}>
     <div className="space-y-0.5">
-      <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Settings</h1>
+      <h1 className="page-title">Settings</h1>
       <p className="text-muted-foreground">Manage your library connection, appearance and exports.</p>
     </div>
     <Separator className="my-4 lg:my-6" />
-    <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:gap-12">
+    <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:gap-8">
       <aside className="top-0 shrink-0 lg:sticky lg:w-1/5">
         <div className="p-1 md:hidden"><Choice label="Settings section" value={selected} options={[...sections]} onChange={value => {location.hash = href(value).slice(1);}} /></div>
         <ScrollArea orientation="horizontal" type="auto" className="hidden w-full min-w-40 bg-background px-1 py-2 md:block">

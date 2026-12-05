@@ -1,0 +1,72 @@
+[
+  {
+    "width": 1920,
+    "documentWidth": 1920,
+    "sidebar": {
+      "top": 8,
+      "bottom": 892,
+      "width": 240,
+      "radius": "12px",
+      "border": "1px",
+      "padding": "0px"
+    },
+    "content": {
+      "top": 8,
+      "bottom": 892,
+      "width": 1656,
+      "radius": "12px",
+      "border": "1px",
+      "padding": "0px"
+    },
+    "rail": {
+      "top": 0,
+      "bottom": 900,
+      "width": 1,
+      "radius": "0px",
+      "border": "0px",
+      "padding": "0px"
+    }
+  },
+  {
+    "width": 1024,
+    "documentWidth": 1024,
+    "sidebar": {
+      "top": 8,
+      "bottom": 892,
+      "width": 240,
+      "radius": "12px",
+      "border": "1px",
+      "padding": "0px"
+    },
+    "content": {
+      "top": 8,
+      "bottom": 892,
+      "width": 760,
+      "radius": "12px",
+      "border": "1px",
+      "padding": "0px"
+    },
+    "rail": {
+      "top": 0,
+      "bottom": 900,
+      "width": 1,
+      "radius": "0px",
+      "border": "0px",
+      "padding": "0px"
+    }
+  },
+  {
+    "width": 390,
+    "documentWidth": 390,
+    "sidebar": null,
+    "content": {
+      "top": 8,
+      "bottom": 892,
+      "width": 374,
+      "radius": "12px",
+      "border": "1px",
+      "padding": "0px"
+    },
+    "rail": null
+  }
+]

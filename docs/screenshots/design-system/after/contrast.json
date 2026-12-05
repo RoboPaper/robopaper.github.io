@@ -1,0 +1,62 @@
+[
+  {
+    "theme": "light",
+    "key": "foreground",
+    "foreground": [
+      2,
+      6,
+      24
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ],
+    "ratio": 20.15701984292255
+  },
+  {
+    "theme": "light",
+    "key": "muted-foreground",
+    "foreground": [
+      98,
+      116,
+      142
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ],
+    "ratio": 4.76396879012936
+  },
+  {
+    "theme": "dark",
+    "key": "foreground",
+    "foreground": [
+      248,
+      250,
+      252
+    ],
+    "background": [
+      2,
+      6,
+      24
+    ],
+    "ratio": 19.26549363164545
+  },
+  {
+    "theme": "dark",
+    "key": "muted-foreground",
+    "foreground": [
+      144,
+      161,
+      185
+    ],
+    "background": [
+      2,
+      6,
+      24
+    ],
+    "ratio": 7.66385500147017
+  }
+]

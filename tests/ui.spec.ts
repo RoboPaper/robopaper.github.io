@@ -1133,3 +1133,26 @@ test('serves the brand identity with aligned light and dark logos', async ({ pag
   await expect(mobileHome).toBeVisible();
   await expect(mobileHome.locator('img[src="/robopaper-icon-dark.svg"]')).toBeVisible();
 });
+
+test('aligns both workspace panels and reveals the resize rail for keyboard focus', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({colorScheme});
+    await page.goto('/');
+    await expect(page.getByRole('heading', {name:'Papers',exact:true})).toBeVisible();
+    const geometry = await page.evaluate(() => ['[data-slot=sidebar-inner]', '[data-slot=sidebar-inset]'].map(selector => {
+      const element = document.querySelector(selector)!;
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {top:rect.top,bottom:rect.bottom,radius:style.borderRadius,border:style.borderWidth};
+    }));
+    expect(geometry[0]).toEqual(geometry[1]);
+    expect(geometry[0].radius).toBe('12px');
+    const resize = page.getByRole('separator', {name:'Resize library sidebar'});
+    await expect(resize.locator('span')).toHaveCSS('opacity', '0');
+    await resize.focus();
+    await expect(resize.locator('span')).toHaveCSS('opacity', '0.6');
+    const original = Number(await resize.getAttribute('aria-valuenow'));
+    await resize.press('ArrowRight');
+    await expect(resize).toHaveAttribute('aria-valuenow', String(original + 16));
+  }
+});

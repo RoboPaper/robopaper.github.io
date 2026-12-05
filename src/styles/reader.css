@@ -1,6 +1,6 @@
 /* Workspace geometry and EmbedPDF page color are specific to Reader. */
 .reader-layout {
-  height: calc(100svh - 4rem);
+  height: calc(100svh - var(--header-height) - 2 * var(--shell-gutter) - 2 * var(--border-width));
 }
 .reader-layout:fullscreen {
   width: 100%;
@@ -32,12 +32,12 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: .75rem;
-  padding: 1rem;
+  gap: var(--space-3);
+  padding: var(--space-4);
   text-align: center;
   background: var(--muted);
   color: var(--muted-foreground);
-  font-size: .875rem;
+  font-size: var(--text-sm);
   z-index: 1;
 }
 .reader-panel-group,
@@ -63,9 +63,9 @@
   display: flex;
   flex: 0 0 auto;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--space-1);
   min-height: 2.5rem;
-  padding: .35rem .5rem 0;
+  padding: var(--space-1) var(--space-2) 0;
   overflow-x: auto;
   overflow-y: hidden;
   border-bottom: 1px solid var(--border);
@@ -76,16 +76,16 @@
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: .25rem;
+  gap: var(--space-1);
   width: 15rem;
   max-width: 15rem;
-  height: 2.1rem;
-  padding: 0 .35rem 0 .65rem;
+  height: 2rem;
+  padding: 0 var(--space-1) 0 var(--space-3);
   border: 1px solid transparent;
   border-bottom: 0;
-  border-radius: .45rem .45rem 0 0;
+  border-radius: var(--ui-radius-6) var(--ui-radius-6) 0 0;
   color: var(--muted-foreground);
-  font-size: .75rem;
+  font-size: var(--text-xs);
   line-height: 1;
   cursor: default;
   user-select: none;
@@ -108,9 +108,9 @@
   display: grid;
   flex: 0 0 auto;
   place-items: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  border-radius: .25rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--ui-radius-4);
   color: inherit;
   opacity: .55;
 }
@@ -156,31 +156,31 @@
   flex: 0 0 auto;
   align-items: center;
   align-self: center;
-  gap: .125rem;
+  gap: var(--space-1);
   min-width: 0;
-  padding: 0 .25rem;
+  padding: 0 var(--space-1);
 }
 .reader-actions-host > * { flex: 0 0 auto; }
 .reader-split-bar {
   min-height: 2.25rem;
   align-items: center;
   justify-content: space-between;
-  gap: .5rem;
-  padding: 0 .5rem;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
 }
 .reader-split-title {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: .4rem;
+  gap: var(--space-2);
   color: var(--muted-foreground);
-  font-size: .75rem;
+  font-size: var(--text-xs);
 }
 .reader-split-actions {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: .25rem;
+  gap: var(--space-1);
 }
 .reader-view-switch {
   position: relative;
@@ -190,13 +190,13 @@
   align-self: center;
   width: 7.5rem;
   height: 1.75rem;
-  margin: 0 .5rem;
+  margin: 0 var(--space-2);
   padding: 2px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--ui-radius-6);
   background: var(--muted);
   color: var(--muted-foreground);
-  font-size: .6875rem;
+  font-size: var(--text-xs);
   line-height: 1;
 }
 .reader-view-switch:focus-visible {
@@ -213,10 +213,10 @@
   bottom: 2px;
   left: 2px;
   width: calc(50% - 2px);
-  border-radius: 999px;
+  border-radius: var(--ui-radius-6);
   background: var(--background);
-  box-shadow: 0 1px 2px rgb(0 0 0 / .12);
-  transition: transform .18s ease;
+  box-shadow: var(--shadow-panel);
+  transition: transform var(--motion-normal) var(--motion-ease);
 }
 .reader-view-switch[data-split="true"] .reader-view-switch-knob { transform: translateX(100%); }
 .reader-view-option {
@@ -224,8 +224,8 @@
   z-index: 1;
   display: grid;
   place-items: center;
-  border-radius: 999px;
-  transition: color .18s ease;
+  border-radius: var(--ui-radius-6);
+  transition: color var(--motion-normal) var(--motion-ease);
 }
 .reader-view-option[data-active="true"] { color: var(--foreground); font-weight: 600; }
 .reader-split {
@@ -268,14 +268,14 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: 2.25rem;
-  padding: .25rem .35rem 0;
+  padding: var(--space-1) var(--space-1) 0;
   border-bottom: 0;
   background: transparent;
 }
 .reader-split-pane .reader-tab {
   width: 10.5rem;
   max-width: 10.5rem;
-  height: 1.95rem;
+  height: 2rem;
 }
 .reader-split-body {
   position: relative;
@@ -297,13 +297,13 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: .5rem;
-  margin: .5rem;
-  padding: 1rem;
+  gap: var(--space-2);
+  margin: var(--space-2);
+  padding: var(--space-4);
   border: 1px dashed transparent;
-  border-radius: .5rem;
+  border-radius: var(--ui-radius-8);
   color: var(--muted-foreground);
-  font-size: .8125rem;
+  font-size: var(--text-sm);
   text-align: center;
 }
 .reader-split-pane[data-drop-target="true"] .reader-split-empty {

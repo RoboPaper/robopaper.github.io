@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './theme.css';
+@import './refinement.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -62,10 +63,10 @@
   overflow: hidden;
 }
 .CollapsibleContent[data-state='open'] {
-  animation: slideDown 300ms ease-out;
+  animation: slideDown var(--motion-normal) var(--motion-ease);
 }
 .CollapsibleContent[data-state='closed'] {
-  animation: slideUp 300ms ease-out;
+  animation: slideUp var(--motion-normal) var(--motion-ease);
 }
 
 @keyframes slideDown {
@@ -97,5 +98,3 @@
 
 [data-sidebar-resizing] [data-slot="sidebar-gap"],
 [data-sidebar-resizing] [data-slot="sidebar-container"] { transition: none !important; }
-
-@import './refinement.css';

@@ -153,9 +153,9 @@ export default function Overview() {
     </Collapsible>;
   }
 
-  return <Main id="main" tabIndex={-1} className="papers-overview flex flex-1 flex-col gap-5 sm:gap-7">
+  return <Main id="main" tabIndex={-1} className="papers-overview flex flex-1 flex-col gap-4 sm:gap-6">
     <div className="flex flex-wrap items-end justify-between gap-2">
-      <div><h1 className="text-[1.75rem] font-semibold tracking-tight sm:text-3xl">Papers</h1><p className="text-muted-foreground">Manage and explore your research library.</p></div>
+      <div><h1 className="page-title">Papers</h1><p className="text-muted-foreground">Manage and explore your research library.</p></div>
       <div className="flex gap-2">
         <Button variant="outline" onClick={() => w.add('arxiv')}><CloudDownload />Import</Button>
         <Button onClick={() => w.add()}><Plus />Add paper</Button>
@@ -163,7 +163,7 @@ export default function Overview() {
     </div>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Library statistics">{counts.map(([label,count,key]) =>
       <Card className="library-stat gap-0 py-0 shadow-none" key={key}>
-        <button type="button" className="rounded-xl px-4 py-3.5 text-start hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+        <button type="button" className="rounded-lg px-4 py-3 text-start hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
           onClick={() => { w.setScope(key === 'important' ? 'important' : 'all'); w.setTag(''); setFilters(key === 'all' || key === 'important' ? [] : [{id:'Status',value:[key]}]); }}>
           <span className="block text-xs font-medium text-muted-foreground">{label}</span><span className="text-2xl font-semibold tracking-tight tabular-nums">{count}</span>
         </button>
@@ -182,7 +182,7 @@ export default function Overview() {
         <Button variant="ghost" size="sm" onClick={() => setSelection({})}>Clear selection</Button>
       </div>}
       <TabsContent value="table" className="flex flex-col gap-4">
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="overflow-hidden rounded-lg border bg-card">
           <Table className="table-fixed" style={{minWidth:table.getVisibleLeafColumns().reduce((sum,col) => sum + (col.id === 'Title' && !sizing.Title ? 255 : col.getSize()),0)}}>
             <colgroup>{table.getVisibleLeafColumns().map(col => <col key={col.id} style={{width:col.id === 'Title' && !sizing.Title ? undefined : col.getSize()}} />)}</colgroup>
             <TableHeader>{table.getHeaderGroups().map(group => <TableRow key={group.id}>
@@ -206,7 +206,7 @@ export default function Overview() {
           <Button variant="outline" size="sm" onClick={() => setFolders(Object.fromEntries(categories.map(c => [c.id,true])))}>Expand all</Button>
           <Button variant="outline" size="sm" onClick={() => setFolders(Object.fromEntries(categories.map(c => [c.id,false])))}>Collapse all</Button>
         </div>
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="overflow-hidden rounded-lg border bg-card">
           {categories.filter(c => !c.parent_id).sort((a,b) => a.order-b.order).map(folder)}
           {catalogue.filter(p => !p.category_ids.length).map(folderPaper)}
           {!catalogue.length && <p className="px-3 py-8 text-center text-sm text-muted-foreground">No papers in this view.</p>}

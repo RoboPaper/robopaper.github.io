@@ -56,8 +56,8 @@ export function SidebarResizeHandle() {
 
   return <div ref={handle} role="separator" aria-orientation="vertical" aria-label="Resize library sidebar"
     aria-valuemin={MIN} aria-valuemax={MAX} aria-valuenow={width} tabIndex={0} title="Drag to resize; double-click to reset"
-    className="group/resizer absolute inset-y-0 end-0 z-30 w-2 translate-x-1/2 cursor-col-resize touch-none select-none max-md:hidden group-data-[collapsible=icon]:hidden group-data-[collapsible=offcanvas]:hidden md:block"
+    className="sidebar-resizer group/resizer absolute inset-y-0 end-0 z-30 w-2 translate-x-1/2 cursor-col-resize touch-none select-none max-md:hidden group-data-[collapsible=icon]:hidden group-data-[collapsible=offcanvas]:hidden md:block"
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={reset} onKeyDown={keydown}>
-    <span className="pointer-events-none absolute inset-y-0 end-0 w-px bg-border/70 transition-colors group-hover/resizer:bg-primary" />
+    <span className="pointer-events-none absolute inset-y-0 end-0 w-px bg-transparent transition-colors" />
   </div>;
 }
