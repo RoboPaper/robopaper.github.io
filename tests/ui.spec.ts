@@ -1156,3 +1156,19 @@ test('aligns both workspace panels and reveals the resize rail for keyboard focu
     await expect(resize).toHaveAttribute('aria-valuenow', String(original + 16));
   }
 });
+
+test('loads a single local wallpaper per theme and falls back for increased contrast', async ({page}) => {
+  const images:string[]=[];
+  page.on('request',request=>{if(request.url().includes('/backgrounds/') && request.resourceType()==='image')images.push(request.url());});
+  await page.emulateMedia({colorScheme:'light'});
+  await page.goto('/');
+  const background=page.locator('.app-background');
+  await expect(background).toHaveCSS('background-image',/\/backgrounds\/cool-light-2\.webp/);
+  await expect.poll(()=>images.length).toBe(1);
+  await page.emulateMedia({colorScheme:'dark'});
+  await expect(background).toHaveCSS('background-image',/\/backgrounds\/cool-dark-2\.webp/);
+  await expect.poll(()=>images.length).toBe(2);
+  expect(images.every(url=>new URL(url).origin===new URL(page.url()).origin)).toBe(true);
+  await page.emulateMedia({colorScheme:'dark',contrast:'more'});
+  await expect(background).toHaveCSS('background-image','none');
+});

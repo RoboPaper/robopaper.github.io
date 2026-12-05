@@ -1,0 +1,48 @@
+[
+  {
+    "width": 1920,
+    "docWidth": 1920,
+    "left": {
+      "top": 10,
+      "bottom": 890,
+      "radius": "12px",
+      "border": "1px"
+    },
+    "right": {
+      "top": 10,
+      "bottom": 890,
+      "radius": "12px",
+      "border": "1px"
+    },
+    "image": "url(\"http://127.0.0.1:4198/backgrounds/cool-dark-2.webp\")"
+  },
+  {
+    "width": 1024,
+    "docWidth": 1024,
+    "left": {
+      "top": 10,
+      "bottom": 890,
+      "radius": "12px",
+      "border": "1px"
+    },
+    "right": {
+      "top": 10,
+      "bottom": 890,
+      "radius": "12px",
+      "border": "1px"
+    },
+    "image": "url(\"http://127.0.0.1:4198/backgrounds/cool-dark-2.webp\")"
+  },
+  {
+    "width": 390,
+    "docWidth": 390,
+    "left": null,
+    "right": {
+      "top": 10,
+      "bottom": 890,
+      "radius": "12px",
+      "border": "1px"
+    },
+    "image": "url(\"http://127.0.0.1:4198/backgrounds/cool-dark-2.webp\")"
+  }
+]
