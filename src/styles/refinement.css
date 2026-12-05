@@ -1,0 +1,90 @@
+/* Navigation material frames an opaque, readable research canvas. */
+:root {
+  --workspace: #eef0f4;
+  --glass: rgb(255 255 255 / .82);
+  --glass-edge: rgb(255 255 255 / .85);
+  --glass-shadow: 0 8px 32px rgb(24 35 55 / .05), inset 0 1px 0 var(--glass-edge);
+}
+.dark {
+  --workspace: #0c111c;
+  --glass: rgb(22 29 44 / .88);
+  --glass-edge: rgb(255 255 255 / .1);
+  --glass-shadow: 0 8px 32px rgb(0 0 0 / .16), inset 0 1px 0 var(--glass-edge);
+}
+html { font-optical-sizing: auto; }
+body { -webkit-font-smoothing: antialiased; }
+.research-shell {
+  background: var(--workspace);
+  background-image: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--ring) 12%, transparent), transparent 65%);
+}
+.research-shell [data-slot="sidebar-inner"],
+.research-shell > [data-slot="sidebar-inset"] > header {
+  background: var(--glass);
+  border-color: var(--border);
+  -webkit-backdrop-filter: blur(22px) saturate(125%);
+  backdrop-filter: blur(22px) saturate(125%);
+}
+.research-shell [data-slot="sidebar-inner"] {
+  border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  border-radius: 16px;
+  box-shadow: var(--glass-shadow);
+}
+.research-shell [data-slot="sidebar-inset"] {
+  box-shadow: 0 1px 2px rgb(18 30 50 / .04), 0 12px 40px rgb(18 30 50 / .035);
+}
+.research-shell > [data-slot="sidebar-inset"] > header {
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+.research-shell [data-slot="sidebar-header"] { padding: 12px 8px; }
+.research-shell [data-slot="sidebar-group-label"] { letter-spacing: .035em; font-size: .6875rem; }
+.papers-overview [data-slot="table-header"] { background: color-mix(in srgb, var(--muted) 45%, var(--card)); }
+.papers-overview [data-slot="table-cell"] { padding-top: .75rem; padding-bottom: .75rem; }
+.library-stat {
+  border-color: color-mix(in srgb, var(--border) 75%, transparent);
+  box-shadow: 0 1px 2px rgb(18 30 50 / .025);
+}
+.library-stat button > span:first-child { margin-bottom: .4rem; }
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="popover-content"],
+[data-slot="select-content"] {
+  background: var(--glass);
+  border-color: color-mix(in srgb, var(--border) 85%, var(--glass-edge));
+  box-shadow: 0 16px 60px rgb(12 20 38 / .15), inset 0 1px 0 var(--glass-edge);
+  -webkit-backdrop-filter: blur(24px) saturate(120%);
+  backdrop-filter: blur(24px) saturate(120%);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  :root { --glass: var(--background); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root, .dark { --glass: var(--background); }
+  .research-shell [data-slot="sidebar-inner"],
+  .research-shell > [data-slot="sidebar-inset"] > header,
+  [data-slot="dialog-content"], [data-slot="alert-dialog-content"],
+  [data-slot="dropdown-menu-content"], [data-slot="popover-content"], [data-slot="select-content"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--foreground);
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+@media (max-width: 767px) {
+  .research-shell > [data-slot="sidebar-inset"] > header { gap: .5rem; }
+  .research-shell [data-slot="sidebar-inner"] { border-radius: 0; }
+}
+
+/* Native form controls follow the resolved application appearance. */
+html.light { color-scheme: light; }
+html.dark { color-scheme: dark; }
+@layer base {
+  button, input, textarea, select { color: inherit; }
+}

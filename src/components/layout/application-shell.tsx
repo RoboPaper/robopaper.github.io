@@ -20,7 +20,7 @@ export function ApplicationShell({ page, id, children }: { page: WorkspacePage; 
   const [sidebarWidth] = usePref('library-width', 256);
   const width = Math.min(420, Math.max(200, Number.isFinite(sidebarWidth) ? sidebarWidth : 256));
   return <LayoutProvider>
-    <SidebarProvider open={open} onOpenChange={setOpen} style={{'--sidebar-width': `${width}px`} as CSSProperties}>
+    <SidebarProvider className="research-shell" open={open} onOpenChange={setOpen} style={{'--sidebar-width': `${width}px`} as CSSProperties}>
       <a className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:rounded-md focus:bg-background focus:p-2" href="#main"
         onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to main content</a>
       <AppSidebar page={page} selected={id} resizeHandle={<SidebarResizeHandle />} />

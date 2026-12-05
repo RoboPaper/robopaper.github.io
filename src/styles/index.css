@@ -97,3 +97,5 @@
 
 [data-sidebar-resizing] [data-slot="sidebar-gap"],
 [data-sidebar-resizing] [data-slot="sidebar-container"] { transition: none !important; }
+
+@import './refinement.css';
