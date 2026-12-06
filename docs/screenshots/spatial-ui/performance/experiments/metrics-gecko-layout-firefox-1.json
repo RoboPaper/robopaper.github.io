@@ -1,0 +1,40 @@
+{
+  "comparisonLabel": "gecko-layout",
+  "workers": 1,
+  "scenario": {
+    "documents": 2,
+    "pagesPerDocument": 120,
+    "attachmentBytesPerDocument": 8388608
+  },
+  "browser": "159.0",
+  "firstRasterMs": 1342.831083,
+  "frameTiming": {
+    "medianMs": 8.340000000000146,
+    "p95Ms": 49.659999999999854,
+    "over32ms": 21,
+    "samples": 149
+  },
+  "rasterCounts": [
+    3,
+    6
+  ],
+  "styles": {
+    "enhancement": "css",
+    "optics": "blur(8px) saturate(1.2)",
+    "toolbar": {
+      "background": "rgba(245, 249, 253, 0.55)",
+      "blur": "blur(12px) saturate(1.2)"
+    },
+    "paper": {
+      "filter": "none",
+      "opacity": "1"
+    },
+    "paperShadows": [
+      "rgba(15, 23, 42, 0.12) 0px 1px 3px 0px, rgba(15, 23, 42, 0.12) 0px 8px 24px 0px, rgba(15, 23, 42, 0.1) 0px 20px 48px 0px",
+      "rgba(15, 23, 42, 0.12) 0px 1px 3px 0px, rgba(15, 23, 42, 0.12) 0px 8px 24px 0px, rgba(15, 23, 42, 0.1) 0px 20px 48px 0px",
+      "rgba(15, 23, 42, 0.12) 0px 1px 3px 0px, rgba(15, 23, 42, 0.12) 0px 8px 24px 0px, rgba(15, 23, 42, 0.1) 0px 20px 48px 0px"
+    ],
+    "shell": "rgba(0, 0, 0, 0)"
+  },
+  "errors": []
+}

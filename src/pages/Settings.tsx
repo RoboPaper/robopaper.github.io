@@ -136,7 +136,7 @@ function LibraryManagement() {
     <div className="flex flex-wrap gap-2">
       <Button variant="outline" disabled={!w.client || w.pending} onClick={() => void w.refresh()}><RefreshCw />Refresh library</Button>
       <Button variant="outline" disabled={!w.client} onClick={() => w.setDialog({type:'tags'})}>Manage tags</Button>
-      <Button variant="outline" disabled={!w.client} onClick={() => w.setDialog({type:'category'})}>New category</Button>
+      <Button variant="outline" disabled={!w.client} onClick={() => w.setDialog({type:'category'})}>New collection</Button>
     </div>
   </ContentSection>;
 }

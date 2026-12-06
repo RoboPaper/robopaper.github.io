@@ -1,5 +1,6 @@
 import './styles/index.css';
 import './styles/reader.css';
+import './styles/glass.css';
 import { createRoot } from 'react-dom/client';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { WorkspaceProvider, useWorkspace } from './app/workspace';

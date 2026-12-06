@@ -78,7 +78,7 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
         }, 'Deleting paper and PDF…');
         if (location.hash.startsWith('#/reader/')) location.hash = '/reader';
       } else if (spec.type === 'category') {
-        await w.commit(action === 'remove' ? 'Deleted category' : 'Saved category', library => {
+        await w.commit(action === 'remove' ? 'Deleted collection' : 'Saved collection', library => {
           if (action === 'remove' && category) {
             const current = library.categories.find(c => c.id === category.id);
             if (!current) return { library };
@@ -91,11 +91,11 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
           } else {
             const next = categorySchema.parse({ id: category?.id ?? savedId.current, name, order, parent_id: parent || null });
             const current = library.categories.find(c => c.id === next.id);
-            if (category && JSON.stringify(current) !== JSON.stringify(category) && JSON.stringify(current) !== JSON.stringify(next)) throw new Error('This category changed. Refresh and retry.');
+            if (category && JSON.stringify(current) !== JSON.stringify(category) && JSON.stringify(current) !== JSON.stringify(next)) throw new Error('This collection changed. Refresh and retry.');
             library.categories = [...library.categories.filter(c => c.id !== next.id), next];
           }
           return { library };
-        }, action === 'remove' ? 'Deleting category and syncing PDF folders…' : 'Saving category and syncing PDF folders…');
+        }, action === 'remove' ? 'Deleting collection and syncing PDF folders…' : 'Saving collection and syncing PDF folders…');
         if (action === 'remove' && w.scope.startsWith('category:')) w.setScope('all');
       } else if (spec.type === 'tags') {
         await w.commit(action === 'merge' ? 'Merged tags' : action === 'remove' ? 'Deleted tag' : 'Saved tag', library => {
@@ -136,7 +136,7 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
   }
 
   const title = spec.type === 'tags' ? 'Manage tags' : spec.type === 'batch' ? 'Batch edit' :
-    spec.type === 'move' ? 'Move to category' : spec.type === 'paper-tags' ? 'Manage paper tags' : category ? 'Edit category' : 'New category';
+    spec.type === 'move' ? 'Move to collection' : spec.type === 'paper-tags' ? 'Manage paper tags' : category ? 'Edit collection' : 'New collection';
   const handle = (event: FormEvent) => {
     event.preventDefault();
     void perform(spec.type === 'delete' ? 'remove' : 'save');
@@ -166,14 +166,14 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
     <form onSubmit={handle} className="space-y-4">
       {spec.type === 'category' && <>
         <Label className="grid gap-2">Name<Input autoFocus value={name} onChange={e => setName(e.target.value)} required /></Label>
-        <Label className="grid gap-2">Parent category<Choice label="Parent category" value={parent} onChange={setParent}
+        <Label className="grid gap-2">Parent collection<Choice label="Parent collection" value={parent} onChange={setParent}
           options={[{value:'',label:'Library root'},...categoryOptions.filter(c => !disabledParents.has(c.value))]} /></Label>
         <Label className="grid gap-2">Sort position<Input type="number" min={0} value={order} onChange={e => setOrder(Number(e.target.value))} required /></Label>
-        {category && confirm && <><p className="text-sm">Remove this category? Assigned papers and their PDF files will be retained.</p>
-          <Label><Checkbox checked={includeChildren} onCheckedChange={checked => setIncludeChildren(checked === true)} /> Also remove child categories</Label>
-          {!includeChildren && <p className="text-sm text-muted-foreground">Child categories move to the parent folder.</p>}</>}
+        {category && confirm && <><p className="text-sm">Remove this collection? Assigned papers and their PDF files will be retained.</p>
+          <Label><Checkbox checked={includeChildren} onCheckedChange={checked => setIncludeChildren(checked === true)} /> Also remove child collections</Label>
+          {!includeChildren && <p className="text-sm text-muted-foreground">Child collections move to the parent folder.</p>}</>}
         {category && <Button variant={confirm ? 'destructive' : 'ghost'} className={confirm ? undefined : 'text-destructive'} type="button" disabled={w.pending}
-          onClick={() => confirm ? void perform('remove') : setConfirm(true)}>{confirm ? 'Confirm category deletion' : 'Delete category'}</Button>}
+          onClick={() => confirm ? void perform('remove') : setConfirm(true)}>{confirm ? 'Confirm collection deletion' : 'Delete collection'}</Button>}
       </>}
       {spec.type === 'tags' && <>
         <Label className="grid gap-2">Tag<Choice label="Tag" value={tagId} options={[{value:'',label:'Create a tag'},...tagOptions]} onChange={value => {
@@ -198,13 +198,13 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
       </>}
       {(spec.type === 'move' || spec.type === 'paper-tags') && <div className="space-y-2">
         <p className="text-sm text-muted-foreground">{spec.paper?.title}</p>
-        <MultiChoice label={spec.type === 'move' ? 'Categories' : 'Tags'} values={assignments}
+        <MultiChoice label={spec.type === 'move' ? 'Collections' : 'Tags'} values={assignments}
           options={spec.type === 'move' ? categoryOptions : tagOptions} onChange={setAssignments} />
       </div>}
       {spec.type === 'batch' && <>
         <p className="text-sm text-muted-foreground">Apply changes to {spec.ids?.length} selected papers.</p>
-        <Label className="grid gap-2">Add category<Choice label="Add category" value={categoryId} onChange={setCategoryId}
-          options={[{value:'',label:'Keep current categories'},...categoryOptions]} /></Label>
+        <Label className="grid gap-2">Add collection<Choice label="Add collection" value={categoryId} onChange={setCategoryId}
+          options={[{value:'',label:'Keep current collections'},...categoryOptions]} /></Label>
         <Label className="grid gap-2">Add tag<Choice label="Add tag" value={tagId} onChange={setTagId}
           options={[{value:'',label:'Keep current tags'},...tagOptions]} /></Label>
         <Label className="grid gap-2">Reading status<Choice label="Reading status" value={status} onChange={value => setStatus(value as Status|'')}

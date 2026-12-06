@@ -91,19 +91,19 @@ export function validateLibrary(library: Library) {
   const tags = new Set(library.tags.map(item => item.id));
   const unique = (values: (string | null)[]) => new Set(values.filter(Boolean)).size === values.filter(Boolean).length;
   if (!unique(library.tags.map(tag => tag.name.toLowerCase().trim()))) throw new Error('Tag names must be unique.');
-  if (!unique(library.categories.map(cat => JSON.stringify([cat.parent_id, cat.name.toLowerCase().trim()])))) throw new Error('Sibling category names must be unique.');
+  if (!unique(library.categories.map(cat => JSON.stringify([cat.parent_id, cat.name.toLowerCase().trim()])))) throw new Error('Sibling collection names must be unique.');
   for (const cat of library.categories) {
     const visited = new Set([cat.id]);
     let parent = cat.parent_id;
     while (parent) {
-      if (visited.has(parent) || !cats.has(parent)) throw new Error('Invalid category parent or circular category hierarchy.');
+      if (visited.has(parent) || !cats.has(parent)) throw new Error('Invalid collection parent or circular collection hierarchy.');
       visited.add(parent);
       parent = cats.get(parent)!.parent_id;
     }
   }
   for (const p of library.papers) {
     if (p.category_ids.some(key => !cats.has(key)) || p.tag_ids.some(key => !tags.has(key)) ||
-      !unique(p.category_ids) || !unique(p.tag_ids)) throw new Error(`Invalid category or tag reference on “${p.title}”.`);
+      !unique(p.category_ids) || !unique(p.tag_ids)) throw new Error(`Invalid collection or tag reference on “${p.title}”.`);
   }
   if (!unique(library.papers.map(p => p.arxiv_id?.toLowerCase() ?? null))) throw new Error('An arXiv record already exists.');
   if (!unique(library.papers.map(p => p.pdf.sha256))) throw new Error('This PDF already exists in the library.');

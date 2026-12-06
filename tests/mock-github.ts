@@ -11,11 +11,11 @@ const cors = {
 };
 const repository = '/repos/RoboPaper/paper-library';
 
-function prepare(library: Library) {
+function prepare(library: Library, pages = 5, attachmentSize = 0) {
   const papers = structuredClone(library.papers);
   const pdfs = new Map<string, Uint8Array>();
   for (const paper of papers) {
-    const bytes = makePdf(paper.title);
+    const bytes = makePdf(paper.title, pages, attachmentSize);
     paper.pdf = { ...paper.pdf, size_bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };
     pdfs.set(paper.pdf.path, bytes);
   }
@@ -23,8 +23,17 @@ function prepare(library: Library) {
 }
 
 /** Serve a private-library fixture through the same API shape as GitHub. */
-export async function mockGitHub(page: Page, source: Library = fixtureLibrary) {
-  const { library, pdfs } = prepare(source);
+export async function mockGitHub(page: Page, source: Library = fixtureLibrary, options: { writable?: boolean; pages?: number; attachmentSize?: number } = {}) {
+  const { library, pdfs } = prepare(source, options.pages, options.attachmentSize);
+  const blobs = new Map<string, Buffer>();
+  const files = new Map<string, string>();
+  for (const [path, bytes] of pdfs) {
+    const sha = createHash('sha1').update(bytes).digest('hex');
+    blobs.set(sha, Buffer.from(bytes)); files.set(path, sha);
+  }
+  let head = 'a'.repeat(40);
+  let staged: { path:string; sha:string | null }[] = [];
+  const commit = 'c'.repeat(40);
   await page.route('https://api.github.com/**', async route => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({status: 204, headers: cors});
@@ -34,9 +43,31 @@ export async function mockGitHub(page: Page, source: Library = fixtureLibrary) {
       headers: {...cors, 'content-type': 'application/json'},
       body: JSON.stringify(value),
     });
+    if (options.writable) {
+      const payload = request.method() === 'GET' ? null : request.postDataJSON();
+      if (path === `${repository}/git/commits/${head}`) return json({tree:{sha:'b'.repeat(40)}});
+      if (path === `${repository}/git/trees/${'b'.repeat(40)}`) return json({tree:[...files].map(([path,sha]) => ({path,sha,type:'blob'}))});
+      if (path === `${repository}/git/blobs`) {
+        const bytes = Buffer.from(payload.content,'base64');
+        const sha = createHash('sha1').update(bytes).digest('hex'); blobs.set(sha,bytes);
+        return json({sha});
+      }
+      if (path === `${repository}/git/trees`) { staged = payload.tree; return json({sha:'d'.repeat(40)}); }
+      if (path === `${repository}/git/commits`) return json({sha:commit});
+      if (path === `${repository}/git/refs/heads/main`) {
+        for (const item of staged) {
+          if (!item.sha) { files.delete(item.path); pdfs.delete(item.path); continue; }
+          files.set(item.path,item.sha);
+          const bytes = blobs.get(item.sha)!;
+          if (item.path.startsWith('data/')) Object.assign(library,JSON.parse(bytes.toString()));
+          else pdfs.set(item.path,new Uint8Array(bytes));
+        }
+        head = commit; return json({object:{sha:head}});
+      }
+    }
     if (path === '/user') return json({login: 'tester'});
     if (path === repository) return json({private: true});
-    if (path === `${repository}/git/ref/heads/main`) return json({object: {sha: 'a'.repeat(40)}});
+    if (path === `${repository}/git/ref/heads/main`) return json({object: {sha: head}});
     if (path === `${repository}/contents/data/papers.json`) return json({schema_version: 1, papers: library.papers});
     if (path === `${repository}/contents/data/categories.json`) return json({schema_version: 1, categories: library.categories});
     if (path === `${repository}/contents/data/tags.json`) return json({schema_version: 1, tags: library.tags});
@@ -48,6 +79,7 @@ export async function mockGitHub(page: Page, source: Library = fixtureLibrary) {
     }
     return route.fulfill({status: 404, headers: {...cors, 'content-type': 'application/json'}, body: JSON.stringify({message: 'not mocked'})});
   });
+  return {library};
 }
 
 /** Seed the tab-scoped connection so the workspace boots as connected. */

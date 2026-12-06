@@ -30,7 +30,8 @@ export function SidebarResizeHandle() {
     drag.current = {startX: event.clientX, startWidth: gapWidth(), current: width};
     document.documentElement.dataset.sidebarResizing = 'true';
     event.currentTarget.setPointerCapture(event.pointerId);
-    event.preventDefault();
+    // Preserve compatibility click/dblclick events in Chromium. touch-none and
+    // select-none already prevent scrolling and text selection while dragging.
   }
   function move(event: PointerEvent<HTMLDivElement>) {
     if (!drag.current) return;

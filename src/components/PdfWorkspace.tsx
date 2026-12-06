@@ -9,7 +9,7 @@ import { useTheme } from '../context/theme-provider';
 import { download } from '../services/model';
 import type { Paper } from '../services/model';
 import { Choice, ErrorText } from './Controls';
-import { baseProgress, engine, pageRasters, sameView, pdfFeatures, readerLayout, pdfTokens, validRotation, viewerStyle } from './pdfViewerConfig';
+import { baseProgress, engine, pageRasters, sameView, pdfFeatures, readerLayout, readerPlugins, pdfTokens, validRotation, viewerStyle } from './pdfViewerConfig';
 import type { Progress, Stage } from './pdfViewerConfig';
 import { Button } from './ui/button';
 import { documentIdFor, evictionVictim, MAX_OPEN_DOCUMENTS } from './pdfWorkspacePolicy';
@@ -303,13 +303,13 @@ export default function PdfWorkspace({ papers, active, toolbar, actionsHost, onF
     {actions}
     <div className="embedpdf-stage">
       <PDFViewer elementRef={element} style={viewerStyle} onReady={ready}
-        readOnly features={pdfFeatures} engine={engine} layout={readerLayout} warnBeforeLeaving={false} locale="en"
+        readOnly features={pdfFeatures} engine={engine} layout={readerLayout} plugins={readerPlugins} warnBeforeLeaving={false} locale="en"
         theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#cbd5e1' : '#334155', tokens: pdfTokens }} />
       {(loading || error) && <div className={`pdf-overlay ${error ? '' : 'pdf-loading'}`}>
         {error ? <><ErrorText error={error} /><Button variant="outline" onClick={() => setRetry(value => value + 1)}>Retry</Button></>
           : <><Loader2 className="animate-spin" size={24} /><span role="status">{loading}</span></>}
       </div>}
     </div>
-    <div className="pdf-footer border-t bg-background px-3 py-1 text-end text-xs text-muted-foreground">{pages ? `${pages} pages` : 'PDF'}</div>
+    <div className="sr-only">{pages ? `${pages} pages` : 'PDF'}</div>
   </section>;
 }

@@ -84,12 +84,12 @@ function CategoryItem({ node, depth, expanded, open, onToggle, onSelect }: {
     const next = name.trim();
     setEditing(false);
     if (!next || next === node.name) return;
-    void w.quick('Renamed category', library => {
+    void w.quick('Renamed collection', library => {
       const category = library.categories.find(item => item.id === node.categoryId);
-      if (!category) throw new Error('Category no longer exists.');
+      if (!category) throw new Error('Collection no longer exists.');
       category.name = next;
       return { library };
-    }, 'Renaming category and syncing PDF folders…');
+    }, 'Renaming collection and syncing PDF folders…');
   }
 
   return <li>
@@ -112,7 +112,7 @@ function CategoryItem({ node, depth, expanded, open, onToggle, onSelect }: {
         if (!w.client || !id) return;
         event.preventDefault();
         const append = event.shiftKey;
-        void w.quick('Updated paper category', library => {
+        void w.quick('Updated paper collection', library => {
           const paper = library.papers.find(p => p.id === id);
           if (!paper) throw new Error('Paper no longer exists.');
           paper.category_ids = append ? [...new Set([...paper.category_ids, node.categoryId])] : [node.categoryId];
@@ -127,7 +127,7 @@ function CategoryItem({ node, depth, expanded, open, onToggle, onSelect }: {
       </Button>
       {hasChildren && expanded ? <FolderOpen className="size-4 shrink-0 text-muted-foreground" /> : <Folder className="size-4 shrink-0 text-muted-foreground" />}
       {editing ? <form className="min-w-0 flex-1" onSubmit={saveName} onClick={event => event.stopPropagation()}>
-        <Input className="h-7" autoFocus aria-label="Category name" value={name} maxLength={120} required
+        <Input className="h-7" autoFocus aria-label="Collection name" value={name} maxLength={120} required
           onChange={event => setName(event.target.value)}
           onBlur={() => setEditing(false)}
           onKeyDown={event => { event.stopPropagation(); if (event.key === 'Escape') { setName(node.name); setEditing(false); } }} />
@@ -138,7 +138,7 @@ function CategoryItem({ node, depth, expanded, open, onToggle, onSelect }: {
           onClick={event => event.stopPropagation()}><MoreHorizontal /></Button></DropdownMenuTrigger>
         <DropdownMenuContent align="start" onClick={event => event.stopPropagation()} onCloseAutoFocus={event => event.preventDefault()}>
           <DropdownMenuItem onSelect={() => { setName(node.name); setEditing(true); }}>Rename</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => w.setDialog({ type: 'category', category: node.categoryId })}>Edit category</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => w.setDialog({ type: 'category', category: node.categoryId })}>Edit collection</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => w.setDialog({ type: 'category', category: 'parent:' + node.categoryId })}>New child</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>}
@@ -153,7 +153,7 @@ function CategoryItem({ node, depth, expanded, open, onToggle, onSelect }: {
 function CategoryList({ nodes, depth = 0, open, onToggle, onSelect }: {
   nodes: CategoryNode[]; depth?: number; open: Record<string, boolean>; onToggle: (id: string) => void; onSelect: (id: string) => void;
 }) {
-  return <ul role={depth === 0 ? 'tree' : 'group'} aria-label={depth === 0 ? 'Paper categories' : undefined} className="space-y-0.5">
+  return <ul role={depth === 0 ? 'tree' : 'group'} aria-label={depth === 0 ? 'Paper collections' : undefined} className="space-y-0.5">
     {nodes.map(node => <CategoryItem key={node.id} node={node} depth={depth} expanded={open[node.categoryId] ?? true}
       open={open} onToggle={onToggle} onSelect={onSelect} />)}
   </ul>;
@@ -187,7 +187,7 @@ export function Explorer({ selected, className, onActivate }: { selected?: strin
     : w.scope === 'important'
       ? 'Important papers'
       : w.scope.startsWith('category:')
-        ? categories.find(category => category.id === w.scope.slice(9))?.name ?? 'Category'
+        ? categories.find(category => category.id === w.scope.slice(9))?.name ?? 'Collection'
         : virtual.find(([scope]) => scope === w.scope)?.[1] ?? 'All papers';
 
   const { setScope, setTag } = w;
@@ -230,12 +230,12 @@ export function Explorer({ selected, className, onActivate }: { selected?: strin
 
     <SidebarGroup>
       <div className="flex items-center">
-        <SidebarGroupLabel>Categories</SidebarGroupLabel>
-        <Button variant="ghost" size="icon" className="ms-auto size-7" title="New category" aria-label="New category"
+        <SidebarGroupLabel>Collections</SidebarGroupLabel>
+        <Button variant="ghost" size="icon" className="ms-auto size-7" title="New collection" aria-label="New collection"
           disabled={!w.client || w.pending} onClick={() => w.setDialog({ type: 'category' })}><FolderPlus /></Button>
       </div>
       {data.length ? <CategoryList nodes={data} open={open} onToggle={toggle} onSelect={selectCategory} />
-        : <p className="px-2 py-1 text-xs text-muted-foreground">No categories yet.</p>}
+        : <p className="px-2 py-1 text-xs text-muted-foreground">No collections yet.</p>}
     </SidebarGroup>
 
     <SidebarGroup>

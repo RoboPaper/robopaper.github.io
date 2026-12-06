@@ -198,12 +198,12 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
           <Label className="grid gap-2">DOI<Input value={values.doi ?? ''} onChange={e => set('doi',e.target.value || null)} /></Label>
           {(['paper','project','code'] as const).map(key => <Label className="grid gap-2" key={key}>{`${key[0].toUpperCase()}${key.slice(1)} URL`}<Input type="url" value={values.links[key]} onChange={e => set('links',{...values.links,[key]:e.target.value})} /></Label>)}
           <div className="space-y-2 text-sm font-medium">Importance<Rating value={values.importance} onChange={arxivUpdate ? undefined : value => set('importance',value)} /></div>
-          <div className="min-w-0 space-y-2 text-sm font-medium">Categories<MultiChoice label="Categories" values={values.category_ids}
+          <div className="min-w-0 space-y-2 text-sm font-medium">Collections<MultiChoice label="Collections" values={values.category_ids}
             disabled={Boolean(arxivUpdate || busy)} options={w.library.categories.map(c => ({value:c.id,label:(c.parent_id ? '↳ ' : '')+c.name}))}
             onChange={ids => set('category_ids',ids)} /></div>
           <div className="min-w-0 space-y-2 text-sm font-medium">Tags<MultiChoice label="Tags" values={values.tag_ids}
             disabled={Boolean(arxivUpdate || busy)} options={w.library.tags.map(t => ({value:t.id,label:t.name}))} onChange={ids => set('tag_ids',ids)} /></div>
-          {mode === 'upload' && <Label className="grid gap-2">New root category<Input value={newCategory} onChange={e => setNewCategory(e.target.value)} placeholder="Optional" maxLength={120} /></Label>}
+          {mode === 'upload' && <Label className="grid gap-2">New root collection<Input value={newCategory} onChange={e => setNewCategory(e.target.value)} placeholder="Optional" maxLength={120} /></Label>}
           {!arxivUpdate && <Label className="grid gap-2">New tags · comma-separated<Input value={newTags} onChange={e => setNewTags(e.target.value)} placeholder="e.g. Tactile, Benchmark" /></Label>}
         </div>}
       </fieldset>

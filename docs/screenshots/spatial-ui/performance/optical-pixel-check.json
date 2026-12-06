@@ -1,0 +1,9 @@
+{
+  "width": 78,
+  "height": 34,
+  "changedPixels": 286,
+  "edgeMeanDifference": 0.18083333333333335,
+  "centerMeanDifference": 0.05234159779614325,
+  "maxDifference": 2,
+  "diagnostic": "Underlying parent frost removed for the isolated grid comparison; foreground unchanged."
+}

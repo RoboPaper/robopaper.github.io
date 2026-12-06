@@ -21,7 +21,7 @@ export function PaperRowActions({ paper }: { paper: Paper }) {
     <DropdownMenuContent align="end" className="w-44">
       <DropdownMenuItem onSelect={() => w.open(paper.id)}>Open</DropdownMenuItem>
       <DropdownMenuItem disabled={disabled} onSelect={() => w.setDialog({type:'edit', paper})}>Edit</DropdownMenuItem>
-      <DropdownMenuItem disabled={disabled} onSelect={() => w.setDialog({type:'move', paper})}>Move to category</DropdownMenuItem>
+      <DropdownMenuItem disabled={disabled} onSelect={() => w.setDialog({type:'move', paper})}>Move to collection</DropdownMenuItem>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger disabled={disabled}>Change status</DropdownMenuSubTrigger>
         <DropdownMenuSubContent>{statuses.map(status => <DropdownMenuItem key={status} disabled={paper.status === status}

@@ -1,13 +1,17 @@
-import { FileText, Maximize2, Minimize2, PanelRight } from 'lucide-react';
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { FileText, Maximize2, Minimize2, Info } from 'lucide-react';
+import { lazy, Suspense, Fragment, useEffect, useRef, useState } from 'react';
 import type { DragEvent, ReactNode } from 'react';
-import { Group, Panel, Separator, useGroupRef } from 'react-resizable-panels';
+import { Group, Panel, Separator } from 'react-resizable-panels';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../components/ui/sheet';
+import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
+import { useReaderChrome } from '../components/useReaderChrome';
 import { usePref } from '../app/preferences';
 import { messages, useWorkspace } from '../app/workspace';
 import { Main } from '../components/layout/main';
 import { Button } from '../components/ui/button';
 import Inspector from '../components/Inspector';
+import type { NoteDraft } from '../components/Inspector';
+import { LiquidGlassSurface } from '../components/LiquidGlassSurface';
 import ReaderTabs from '../components/ReaderTabs';
 import { SearchButton } from '../components/Controls';
 import type { Paper } from '../services/model';
@@ -113,7 +117,7 @@ function ReadingProgress({ paper, handlerRef }: { paper: Paper; handlerRef: { cu
   }, [sync]);
 
   if (!w.client) return null;
-  return <div className="flex min-h-7 items-center justify-between gap-2 border-t bg-background px-3 text-xs text-muted-foreground"><span>{sync === 'saved' ? 'Reading position synced' : sync === 'syncing' ? 'Syncing reading position…' : sync === 'error' ? 'Reading position not synced' : 'Reading position saved in this session'}</span>
+  return <div className="reading-sync"><span>{sync === 'saved' ? 'Reading position synced' : sync === 'syncing' ? 'Syncing reading position…' : sync === 'error' ? 'Reading position not synced' : 'Reading position saved in this session'}</span>
     {(sync === 'local' || sync === 'error') && <Button variant="ghost" size="sm" className="h-6" onClick={() => void flush.current?.()}>Sync now</Button>}</div>;
 }
 
@@ -158,12 +162,13 @@ export default function Reader({ id }: { id?: string }) {
   const keyFor = (item: Paper) => `${w.client?.repository ?? 'local'}/${w.client?.target.branch ?? ''}/${item.id}/${item.pdf.sha256}`;
   const progressKeyFor = (item: Paper) => `${w.client?.repository ?? 'local'}/${w.client?.target.branch ?? ''}/${item.pdf.sha256}/${item.id}`;
   const initialFor = (item: Paper) => w.readPositions.get(progressKeyFor(item)) ?? item.reading_progress;
-  const [savedInspector, setSavedInspector] = usePref('reader-inspector-width', 22);
-  const [desktopRight, setDesktopRight] = usePref('reader-right-open', true);
-  const [mobileInspector, setMobileInspector] = useState(false);
-  const [maximized, setMaximized] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [immersive, setImmersive] = useState(false);
   const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 767px)').matches);
   const [split, setSplit] = usePref('reader-split-view', false);
+  const [splitRatio, setSplitRatio] = usePref('reader-split-ratio', 50);
+  const safeSplitRatio = Math.min(75, Math.max(25, Number.isFinite(splitRatio) ? splitRatio : 50));
   const splitActive = split && !narrow;
   const initialPanes = useRef<PaneState | null>(null);
   if (!initialPanes.current) initialPanes.current = initialPaneState(w.openTabs, routed?.id);
@@ -175,12 +180,9 @@ export default function Reader({ id }: { id?: string }) {
   const [leftActions, setLeftActions] = useState<HTMLDivElement | null>(null);
   const [rightActions, setRightActions] = useState<HTMLDivElement | null>(null);
   const lastRouteId = useRef(id);
-  const group = useGroupRef();
   const readerRoot = useRef<HTMLElement>(null);
+  const noteDrafts = useRef(new Map<string, NoteDraft>());
   const closedRoute = useRef<string | null>(null);
-  const rightOpen = narrow ? mobileInspector : desktopRight && !maximized;
-  const rightSize = !narrow && rightOpen ? savedInspector : 0;
-  const defaultLayout = useRef({ document: 100 - rightSize, inspector: rightSize });
   const focusedPane = panes[focused] ?? panes[0];
   const focusedPaper = focusedPane?.active ? w.library.papers.find(item => item.id === focusedPane.active) : undefined;
   const paper = splitActive ? focusedPaper ?? routed : singlePaper;
@@ -191,9 +193,6 @@ export default function Reader({ id }: { id?: string }) {
       .filter((item): item is Paper => Boolean(item))
     : singleTabs;
 
-  useLayoutEffect(() => {
-    group.current?.setLayout({ document: 100 - rightSize, inspector: rightSize });
-  }, [rightSize, group]);
   useEffect(() => {
     const query = matchMedia('(max-width: 767px)');
     const onChange = () => setNarrow(query.matches);
@@ -252,12 +251,8 @@ export default function Reader({ id }: { id?: string }) {
       : pane) as [Pane, Pane]);
   }, [splitActive, id, focused, panes, w.openTabs]);
 
-  function toggleInspector() {
-    if (narrow) { setMobileInspector(!mobileInspector); return; }
-    if (maximized) { setMaximized(false); setDesktopRight(true); return; }
-    setDesktopRight(!desktopRight);
-  }
   function forgetClosed(item: Paper) {
+    noteDrafts.current.delete(keyFor(item));
     forgetView(keyFor(item));
     w.readPositions.delete(progressKeyFor(item));
   }
@@ -375,54 +370,60 @@ export default function Reader({ id }: { id?: string }) {
     setDropTarget(null);
     if (tabId) moveTab(tabId, target);
   }
-  function resetPanels() {
-    if (narrow) return;
-    setMaximized(false);
-    setDesktopRight(true);
-    setSavedInspector(22);
-    group.current?.setLayout({ document: 78, inspector: 22 });
-  }
   function toggleFullscreen() {
-    const task = document.fullscreenElement ? document.exitFullscreen?.() : readerRoot.current?.requestFullscreen?.();
+    const task = document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.();
     if (!task) { w.notify('Fullscreen is unavailable in this browser.', true); return; }
     void task.catch(error => w.notify(messages(error), true));
   }
-  const tools = <div className="flex shrink-0 items-center gap-0.5 border-e pe-1">
-    <Button variant={rightOpen ? 'secondary' : 'ghost'} size="icon" className="size-8" aria-label="Toggle paper inspector" aria-pressed={rightOpen} onClick={toggleInspector}><PanelRight /></Button>
-    {!narrow && <Button variant="ghost" size="icon" className="size-8" aria-label={maximized ? 'Restore reading layout' : 'Maximize reading area'} aria-pressed={maximized}
-      onClick={() => setMaximized(!maximized)}>{maximized ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</Button>}
-  </div>;
-  const details = paper ? <Inspector key={paper.id} paper={paper} /> : <aside className="p-4"><SearchButton /></aside>;
-  const inspectors = inspectorPapers.map(item => <div key={item.id} className={item.id === paper?.id ? 'h-full' : 'hidden'}>
-    <Inspector paper={item} />
-  </div>);
+  const chromeHidden = useReaderChrome(readerRoot, immersive, inspectorOpen || detailsOpen || Boolean(w.dialog));
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      // Inner menus and panels consume their first Escape before the workspace.
+      if (event.key !== 'Escape' || event.defaultPrevented || inspectorOpen || detailsOpen || w.dialog) return;
+      const shadowPanelOpen = [...(readerRoot.current?.querySelectorAll('embedpdf-viewer') ?? [])]
+        .some(element => element.shadowRoot?.querySelector('[role="dialog"], [role="menu"]'));
+      if (!shadowPanelOpen) setImmersive(false);
+    };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [inspectorOpen, detailsOpen, w.dialog]);
+  const tools = <LiquidGlassSurface className="reader-global-tools" data-glass="clear" refract>
+    <Popover open={inspectorOpen} onOpenChange={setInspectorOpen}>
+      <PopoverTrigger asChild><Button variant={inspectorOpen ? 'secondary' : 'ghost'} size="icon" className="size-8" aria-label="Toggle paper inspector" title="Paper information" aria-pressed={inspectorOpen}><Info /></Button></PopoverTrigger>
+      <PopoverContent align="end" sideOffset={12} className="adaptive-inspector glass-surface" data-glass="solid"
+        aria-label="Paper information">
+        {inspectorPapers.map(item => <div key={item.id} hidden={item.id !== paper?.id}>
+          <Inspector paper={item} compact onDetails={() => { setInspectorOpen(false); setDetailsOpen(true); }} />
+        </div>)}
+        {!paper && <p className="p-3 text-sm text-muted-foreground">Open a paper to see its information.</p>}
+      </PopoverContent>
+    </Popover>
+    <Button variant="ghost" size="icon" className="size-8" aria-label={immersive ? 'Exit immersive reading' : 'Enter immersive reading'} title={immersive ? 'Exit immersive reading · Esc' : 'Immersive reading'} aria-pressed={immersive}
+      onClick={() => setImmersive(!immersive)}>{immersive ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</Button>
+  </LiquidGlassSurface>;
   const paneContent = (active: Paper, papers: Paper[], paneKey: string, actionsHost: HTMLElement | null, toolbar?: ReactNode) => <div id={paneKey} role="tabpanel" aria-label={active.short_title || active.title} className="reader-tab-pane reader-split-tab-pane">
     <ReaderPaneContent paper={active} papers={papers} toolbar={toolbar} actionsHost={actionsHost} onFullscreen={toggleFullscreen} keyFor={keyFor} initialFor={initialFor}
       load={(item, signal, progress) => w.pdf(item, signal, progress)} />
   </div>;
 
-  return <Main ref={readerRoot} id="main" tabIndex={-1} fixed fluid className="reader-layout min-h-0 p-0">
-    {(splitActive || singleTabs.length > 0) && <div className={splitActive ? 'reader-tabs-row reader-split-bar' : 'reader-tabs-row'}>
+  return <Main ref={readerRoot} id="main" tabIndex={-1} fixed fluid className="reader-layout min-h-0 p-0" data-mode={immersive ? 'immersive' : 'spatial'} data-chrome-hidden={chromeHidden}>
+    {(splitActive || singleTabs.length > 0) && <LiquidGlassSurface className={splitActive ? 'reader-tabs-row reader-split-bar glass-surface' : 'reader-tabs-row glass-surface'}>
       {splitActive
         ? <><div className="reader-split-title"><span>Split reading</span></div>
           <div className="reader-split-actions">{tools}<ViewSwitch split={splitActive} disabled={narrow} onChange={setReadMode} /></div></>
         : <><ReaderTabs papers={singleTabs} active={singlePaper?.id} onSelect={w.open} onClose={closeSingleTab} />
           <div ref={setSingleActions} className="reader-actions-host" />
-          <ViewSwitch split={splitActive} disabled={narrow} onChange={setReadMode} /></>}
-    </div>}
-    <Group className="reader-panel-group min-h-0 flex-1" id="reading-workbench" defaultLayout={defaultLayout.current} groupRef={group}
-      orientation="horizontal" disabled={narrow} onLayoutChanged={(layout, meta) => {
-        if (narrow || maximized || !meta.isUserInteraction) return;
-        setDesktopRight(layout.inspector > 0);
-        const preferred = meta.requestedLayout ?? layout;
-        if (preferred.inspector > 0) setSavedInspector(preferred.inspector);
-      }}>
-      <Panel id="document" className="document-panel" minSize="50%">
-        {splitActive ? <div className="reader-split">
+          {tools}<ViewSwitch split={splitActive} disabled={narrow} onChange={setReadMode} /></>}
+    </LiquidGlassSurface>}
+    <div className="reader-panel-group min-h-0 flex-1">
+      <div className="document-panel h-full">
+        {splitActive ? <Group className="reader-split" id="reader-documents" orientation="horizontal"
+          defaultLayout={{'reading-pane-0':safeSplitRatio,'reading-pane-1':100-safeSplitRatio}}
+          onLayoutChanged={(layout, meta) => { if (meta.isUserInteraction) setSplitRatio(layout['reading-pane-0']); }}>
           {[0, 1].map(index => {
             const pane = panes[index];
             const active = pane.active ? panePapers[index].find(item => item.id === pane.active) : undefined;
-            return <section key={index} role="region" aria-label={`Reading pane ${index + 1}`} className="reader-split-pane"
+            return <Fragment key={index}><Panel id={`reading-pane-${index}`} minSize="25%"><section role="region" aria-label={`Reading pane ${index + 1}`} className="reader-split-pane"
               data-active={focused === index} data-drop-target={dropTarget === index}
               onPointerDownCapture={() => focusPane(index)}
               onFocusCapture={() => focusPane(index)}
@@ -445,31 +446,26 @@ export default function Reader({ id }: { id?: string }) {
                 {active ? paneContent(active, panePapers[index], `reader-pane-${index}-tabpanel-${active.id}`, index === 0 ? leftActions : rightActions)
                   : <div className="reader-split-empty"><FileText size={24} /><p>{index === 0 ? 'Drop a paper here' : 'Click this pane, then open a paper from the library'}</p>{index === 1 && <span className="text-[.7rem] opacity-70">or drag a paper tab here</span>}</div>}
               </div>
-            </section>;
+            </section></Panel>{index === 0 && <Separator className="reader-split-divider" aria-label="Resize reading panes" />}</Fragment>;
           })}
-        </div>
+        </Group>
           : paper ? <div className="reader-tab-stack">
             <div id={`reader-tabpanel-${paper.id}`} role="tabpanel" aria-label={paper.short_title || paper.title} className="reader-tab-pane">
-              <ReaderPaneContent paper={paper} papers={singleTabs} toolbar={tools} actionsHost={singleActions} onFullscreen={toggleFullscreen} keyFor={keyFor} initialFor={initialFor}
+              <ReaderPaneContent paper={paper} papers={singleTabs} actionsHost={singleActions} onFullscreen={toggleFullscreen} keyFor={keyFor} initialFor={initialFor}
                 load={(item, signal, progress) => w.pdf(item, signal, progress)} />
             </div>
           </div>
             : <div className="reader-center"><div className="border-b bg-background p-1">{tools}</div><div className="grid flex-1 place-content-center justify-items-center gap-3 p-4 text-center text-sm text-muted-foreground">
               <FileText size={28} /><h2 className="text-lg font-semibold text-foreground">{id ? 'Paper unavailable' : 'Open a paper'}</h2><p>{!w.client ? 'Connect your library in Settings to read private papers.' : 'Select a paper from the library sidebar to start reading.'}</p><SearchButton />
             </div></div>}
-      </Panel>
-      <Separator id="reader-inspector-divider" className="panel-separator" aria-label="Resize paper inspector" title="Double-click to reset reading layout"
-        disabled={narrow || maximized} disableDoubleClick onDoubleClick={resetPanels} />
-      <Panel id="inspector" className="reader-side-panel" minSize="14%" maxSize="35%" collapsible collapsedSize="0%">
-        {!narrow && rightOpen && (inspectors.length ? inspectors : details)}
-      </Panel>
-    </Group>
-    {narrow && <Sheet open={mobileInspector} onOpenChange={setMobileInspector}>
-      <SheetContent side="right" className="w-[min(360px,88vw)] gap-0">
+      </div>
+    </div>
+    <Sheet open={detailsOpen} onOpenChange={setDetailsOpen}>
+      <SheetContent side="right" className="paper-details-sheet gap-0">
         <SheetHeader className="border-b"><SheetTitle>Paper details</SheetTitle>
-          <SheetDescription className="sr-only">Inspect and manage the selected paper.</SheetDescription></SheetHeader>
-        <div className="min-h-0 flex-1">{details}</div>
+          <SheetDescription className="sr-only">Full metadata, links, notes and paper actions.</SheetDescription></SheetHeader>
+        <div className="min-h-0 flex-1">{inspectorPapers.map(item => <div key={item.id} className={item.id === paper?.id ? 'h-full' : 'hidden'}><Inspector paper={item} draft={noteDrafts.current.get(keyFor(item))} onDraft={draft => { if (draft) noteDrafts.current.set(keyFor(item),draft); else noteDrafts.current.delete(keyFor(item)); }} /></div>)}</div>
       </SheetContent>
-    </Sheet>}
+    </Sheet>
   </Main>;
 }

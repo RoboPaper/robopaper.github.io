@@ -181,3 +181,40 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 }
+
+/* Spatial UI 2.0: functional surfaces carry glass, document pixels stay solid. */
+:root {
+  --navigation-opacity: .48;
+  --floating-opacity: .82;
+  --background-overlay: rgb(235 241 247 / .14);
+  --reader-surface: rgb(242 248 253 / .18);
+  --glass-toolbar: rgb(245 249 253 / .55);
+  --glass-clear: rgb(245 249 253 / .45);
+  --glass-solid: rgb(245 249 253 / .82);
+  --glass-blur: 12px;
+  --glass-refraction: 4;
+  --glass-rim-width: 5px;
+  --glass-specular: rgb(255 255 255 / .48);
+  --glass-inner: rgb(255 255 255 / .18);
+  --glass-border: rgb(255 255 255 / .38);
+  --glass-toolbar-shadow: inset 0 1px 0 var(--glass-specular), inset 0 -1px 0 var(--glass-inner), 0 4px 12px rgb(15 23 42 / .08), 0 12px 32px rgb(15 23 42 / .10);
+  --pdf-page-shadow: 0 1px 3px rgb(15 23 42 / .12), 0 8px 24px rgb(15 23 42 / .12), 0 20px 48px rgb(15 23 42 / .10);
+  --inspector-width: 260px;
+  --reader-control-inset: 12px;
+  --reader-split-gap: 16px;
+  --reader-toolbar-height: 40px;
+  --reader-sync-height: 24px;
+  --immersive-overlay: rgb(18 34 52 / .09);
+}
+.dark {
+  --background-overlay: rgb(9 18 32 / .16);
+  --reader-surface: rgb(16 27 42 / .18);
+  --glass-toolbar: rgb(23 36 52 / .62);
+  --glass-clear: rgb(23 36 52 / .48);
+  --glass-solid: rgb(23 36 52 / .84);
+  --glass-specular: rgb(221 237 255 / .34);
+  --glass-inner: rgb(208 228 248 / .10);
+  --glass-border: rgb(208 228 248 / .24);
+  --pdf-page-shadow: 0 1px 3px rgb(0 0 0 / .20), 0 8px 24px rgb(0 0 0 / .20), 0 20px 48px rgb(0 0 0 / .18);
+  --immersive-overlay: rgb(5 14 26 / .20);
+}

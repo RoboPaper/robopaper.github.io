@@ -1,0 +1,35 @@
+{
+  "comparisonLabel": "before",
+  "workers": 1,
+  "scenario": {
+    "documents": 2,
+    "pagesPerDocument": 120,
+    "attachmentBytesPerDocument": 8388608
+  },
+  "browser": "159.0",
+  "firstRasterMs": 1366.577292,
+  "frameTiming": {
+    "medianMs": 8.33999999999969,
+    "p95Ms": 24.980000000000018,
+    "over32ms": 5,
+    "samples": 149
+  },
+  "rasterCounts": [
+    3,
+    6
+  ],
+  "styles": {
+    "optics": null,
+    "toolbar": {
+      "background": "oklch(1 0 0)",
+      "blur": "none"
+    },
+    "paper": {
+      "filter": "none",
+      "opacity": "1"
+    },
+    "paperShadows": [],
+    "shell": "oklch(0.968 0.007 247.896)"
+  },
+  "errors": []
+}

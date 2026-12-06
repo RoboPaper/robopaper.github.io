@@ -55,7 +55,7 @@ export default function Overview() {
     ['Important papers', papers.filter(p => p.importance >= 4).length, 'important'],
   ] as const;
   const facets: Facet[] = [
-    {columnId:'Category', title:'Category', options: categories.map(c => ({value:c.id, label:c.name}))},
+    {columnId:'Category', title:'Collection', options: categories.map(c => ({value:c.id, label:c.name}))},
     {columnId:'Tags', title:'Tags', options: tags.map(t => ({value:t.id, label:t.name}))},
     {columnId:'Importance', title:'Importance', options: [0,1,2,3,4,5,'4+'].map(value => ({value:String(value), label:value === 0 ? 'Unrated' : value + (value === 1 ? ' star' : ' stars')}))},
     {columnId:'Status', title:'Status', options: statuses.map(s => ({value:s, label:statusLabel[s]}))},
@@ -189,7 +189,7 @@ export default function Overview() {
               {group.headers.map(header => <TableHead key={header.id} colSpan={header.colSpan} scope="col" className="relative"
                 aria-sort={header.column.getIsSorted() === 'asc' ? 'ascending' : header.column.getIsSorted() === 'desc' ? 'descending' : undefined}>
                 {header.column.id === 'selection' ? flexRender(header.column.columnDef.header,header.getContext()) : header.column.id === 'Actions' ? <span className="sr-only">Actions</span>
-                  : <DataTableColumnHeader column={header.column} title={header.column.id === 'Title' ? 'Paper title' : header.column.id} className="-ms-2" />}
+                  : <DataTableColumnHeader column={header.column} title={header.column.id === 'Title' ? 'Paper title' : header.column.id === 'Category' ? 'Collection' : header.column.id} className="-ms-2" />}
                 {header.column.getCanResize() && <span role="presentation" title="Drag to resize column" onMouseDown={header.getResizeHandler()} onTouchStart={header.getResizeHandler()}
                   onDoubleClick={() => header.column.resetSize()} className="absolute inset-y-1 end-0 w-1 cursor-col-resize touch-none hover:bg-border" />}
               </TableHead>)}
