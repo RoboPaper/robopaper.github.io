@@ -625,3 +625,18 @@ body:has(.reader-layout[data-mode="immersive"]) .app-background::after {
 /* Metadata stays readable over both paper and the environmental backdrop. */
 .inspector-compact dt,
 .inspector-compact .text-muted-foreground { color: var(--navigation-muted); }
+
+/* One compact workspace bar; PDF controls float below the document. */
+.reader-layout { height: calc(100svh - 2 * var(--shell-gutter) - 2 * var(--border-width)); }
+.reader-workspace-tools { display:flex; align-items:center; flex-shrink:0; gap:var(--space-1); padding-inline:var(--space-1); }
+.reader-workspace-tools [data-slot="button"] { width:var(--space-8); height:var(--space-8); }
+.reader-empty-tools { display:flex; justify-content:space-between; padding:var(--space-2); }
+.reader-split-title > span { font-size:var(--text-xs); }
+@media (max-width: 767px) {
+  .reader-workspace-tools { gap:0; padding-inline:0; }
+  .reader-workspace-tools > [aria-label="Search papers"] { display:none; }
+  .reader-view-switch { width:4.5rem; }
+}
+@media (max-width: 767px) {
+  .reader-view-switch:disabled { display:none; }
+}

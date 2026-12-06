@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import type { ReactNode } from 'react'
 import { usePref } from '@/app/preferences'
 
@@ -12,7 +12,9 @@ const ThemeContext = createContext<{
 } | null>(null)
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = usePref<Theme>('theme', 'system')
+  const [theme, saveTheme] = usePref<Theme>('theme', 'system')
+  const [, setPdfTheme] = usePref('pdf-theme', 'auto')
+  const setTheme = useCallback((value: Theme) => { saveTheme(value); setPdfTheme('auto') }, [saveTheme, setPdfTheme])
   const [systemDark, setSystemDark] = useState(() => matchMedia(media).matches)
   const resolvedTheme = theme === 'system' ? systemDark ? 'dark' : 'light' : theme
 

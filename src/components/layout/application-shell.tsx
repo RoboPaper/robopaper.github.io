@@ -26,7 +26,7 @@ export function ApplicationShell({ page, id, children }: { page: WorkspacePage; 
         onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to main content</a>
       <AppSidebar page={page} selected={id} resizeHandle={<SidebarResizeHandle />} />
       <SidebarInset className="@container/content min-w-0 has-data-[layout=fixed]:h-svh peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]">
-        <Header fixed={page !== 'settings'}>
+        {page !== 'reader' && <Header fixed={page !== 'settings'}>
           <a href="#/" aria-label="RoboPaper home" className="flex shrink-0 items-center gap-2 md:hidden">
             <img src="/robopaper-icon.svg" alt="" aria-hidden="true" draggable={false} className="size-6 dark:hidden" />
             <img src="/robopaper-icon-dark.svg" alt="" aria-hidden="true" draggable={false} className="hidden size-6 dark:block" />
@@ -41,7 +41,7 @@ export function ApplicationShell({ page, id, children }: { page: WorkspacePage; 
           <Button variant="ghost" size="icon" className="rounded-md" asChild>
             <a href="#/settings" aria-label={w.client ? 'GitHub connected' : 'Connect GitHub'} title={w.client ? 'GitHub connected' : 'Connect GitHub'}><GitFork /></a>
           </Button>
-        </Header>
+        </Header>}
         {children}
       </SidebarInset>
     </SidebarProvider>

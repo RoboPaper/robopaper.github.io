@@ -1,4 +1,4 @@
-import { FileText, Maximize2, Minimize2, Info } from 'lucide-react';
+import { FileText, Maximize2, Minimize2, Info, Search } from 'lucide-react';
 import { lazy, Suspense, Fragment, useEffect, useRef, useState } from 'react';
 import type { DragEvent, ReactNode } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
@@ -15,6 +15,8 @@ import { LiquidGlassSurface } from '../components/LiquidGlassSurface';
 import ReaderTabs from '../components/ReaderTabs';
 import { SearchButton } from '../components/Controls';
 import type { Paper } from '../services/model';
+import { ThemeSwitch } from '../components/theme-switch';
+import { SidebarTrigger } from '../components/ui/sidebar';
 import { forgetView } from '../components/pdfViewState';
 
 const PdfWorkspace = lazy(() => import('../components/PdfWorkspace'));
@@ -387,6 +389,7 @@ export default function Reader({ id }: { id?: string }) {
     window.addEventListener('keydown', escape);
     return () => window.removeEventListener('keydown', escape);
   }, [inspectorOpen, detailsOpen, w.dialog]);
+  const workspaceTools = <div className="reader-workspace-tools"><SidebarTrigger className="size-8" /><Button variant="ghost" size="icon" className="size-8" aria-label="Search papers" title="Search papers · ⌘K / Ctrl+K" onClick={() => w.setDialog({type:'search'})}><Search /></Button><ThemeSwitch /></div>;
   const tools = <LiquidGlassSurface className="reader-global-tools" data-glass="clear" refract>
     <Popover open={inspectorOpen} onOpenChange={setInspectorOpen}>
       <PopoverTrigger asChild><Button variant={inspectorOpen ? 'secondary' : 'ghost'} size="icon" className="size-8" aria-label="Toggle paper inspector" title="Paper information" aria-pressed={inspectorOpen}><Info /></Button></PopoverTrigger>
@@ -409,9 +412,9 @@ export default function Reader({ id }: { id?: string }) {
   return <Main ref={readerRoot} id="main" tabIndex={-1} fixed fluid className="reader-layout min-h-0 p-0" data-mode={immersive ? 'immersive' : 'spatial'} data-chrome-hidden={chromeHidden}>
     {(splitActive || singleTabs.length > 0) && <LiquidGlassSurface className={splitActive ? 'reader-tabs-row reader-split-bar glass-surface' : 'reader-tabs-row glass-surface'}>
       {splitActive
-        ? <><div className="reader-split-title"><span>Split reading</span></div>
+        ? <><div className="reader-split-title">{workspaceTools}<span>Split reading</span></div>
           <div className="reader-split-actions">{tools}<ViewSwitch split={splitActive} disabled={narrow} onChange={setReadMode} /></div></>
-        : <><ReaderTabs papers={singleTabs} active={singlePaper?.id} onSelect={w.open} onClose={closeSingleTab} />
+        : <>{workspaceTools}<ReaderTabs papers={singleTabs} active={singlePaper?.id} onSelect={w.open} onClose={closeSingleTab} />
           <div ref={setSingleActions} className="reader-actions-host" />
           {tools}<ViewSwitch split={splitActive} disabled={narrow} onChange={setReadMode} /></>}
     </LiquidGlassSurface>}
@@ -455,7 +458,7 @@ export default function Reader({ id }: { id?: string }) {
                 load={(item, signal, progress) => w.pdf(item, signal, progress)} />
             </div>
           </div>
-            : <div className="reader-center"><div className="border-b bg-background p-1">{tools}</div><div className="grid flex-1 place-content-center justify-items-center gap-3 p-4 text-center text-sm text-muted-foreground">
+            : <div className="reader-center"><div className="reader-empty-tools">{workspaceTools}{tools}</div><div className="grid flex-1 place-content-center justify-items-center gap-3 p-4 text-center text-sm text-muted-foreground">
               <FileText size={28} /><h2 className="text-lg font-semibold text-foreground">{id ? 'Paper unavailable' : 'Open a paper'}</h2><p>{!w.client ? 'Connect your library in Settings to read private papers.' : 'Select a paper from the library sidebar to start reading.'}</p><SearchButton />
             </div></div>}
       </div>

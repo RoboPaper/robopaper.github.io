@@ -47,7 +47,7 @@ React 19、Tailwind 4 和现有 Shadcn/Radix 组件负责应用界面。EmbedPDF
 | 语义色 | `--foreground` / `--muted-foreground` / `--ring` / `--primary` | 沿用品牌和主题语义色。颜色不独自承担激活、错误与焦点含义。 |
 | 动效 | `--motion-fast` / `--motion-normal` / `--motion-slow` / `--motion-ease` | 150 / 180 / 200ms，`cubic-bezier(.2,0,0,1)`。 |
 
-Stage 配置中的几何以 **屏幕像素数值** 传入，不接受 CSS 字符串。统一在 `readerPlugins` 中声明，禁止各阅读实例重新定义。纸张外围左右 32px，窄于 640px 的阅读实例降为 16px；顶部 76px、底部 88px 保证首尾页可以完全滚动到浮动控件之外；页间距固定为 24px，不随缩放膨胀。
+Stage 配置中的几何以 **屏幕像素数值** 传入，不接受 CSS 字符串。统一在 `readerPlugins` 中声明，禁止各阅读实例重新定义。纸张外围左右 32px，窄于 640px 的阅读实例降为 16px；顶部 24px、底部 104px 保证首尾页可以完全滚动到浮动控件之外；页间距固定为 24px，不随缩放膨胀。
 
 ### 字体与图标
 
@@ -57,9 +57,13 @@ Lucide 常规图标 16px，必要时 18 / 20px，描边 1.75。PDF 引擎保留�
 
 ## Spatial Reader 与 Floating Paper
 
-默认保留主导航、全局搜索和多文档页签。顶部页签与文档操作处于独立玻璃矩形中；原生搜索、目录、缩略图与交互工具以悬浮工具栏组织。底部控制器统一包含翻页、页码、缩放、Fit Width 和 Fit Page，不重复显示第二套按钮。
+默认保留主导航、全局搜索和多文档页签。Reader 不再显示独立的 64px 应用 Header，侧栏开关、搜索、明暗主题、文档页签、Info 和单双栏操作合并到顶部工作区。双栏额外保留各自的文档页签，避免混淆正在操作的论文。
+
+PDF 工具全部位于底部。阅读实例宽度小于 760px 时，通过官方 LayoutEnv 回调将工具合成唯一的底部单行控制器，优先保留翻页、页码、缩放与 Fit Width，其余工具按可用宽度折叠进 More。宽阅读区可并排显示工具组与阅读控制器。响应式改变只调整原生 Layout 数据，不更换 Viewer 配置函数、不重建 PDF。手机不显示不可用的单双栏开关。
 
 PDF canvas 与引擎 `background` 使用官方透明 token，纸张背景不变。官方 `page-shadow` 提供多层纸张阴影，不用外部 CSS 改写 PDF 坐标、页框或虚拟化结构。Original、Night、Sepia、Auto 保留，现有页面栅格选择器只处理配色，搜索高亮、文本选择与链接层不加滤镜。
+
+主动切换网页 Light / Dark / System 主题时，将 PDF 配色切回 Auto，使纸张同步跟随当前主题；之后仍可单独选择 Original、Night 或 Sepia。此操作只改变配色，不重建 Viewer 或清除阅读位置。
 
 现有阅读器为 `readOnly`。本轮保留已有 PDF 批注的显示和论文 Notes，不新增缺少保存协议的 PDF 批注写入功能。上传预览继续复用已有 PdfReader。
 
@@ -100,7 +104,7 @@ Details 保留作者、会议、摘要、链接、完整编辑、下载、删除
 
 CSS.supports 仅用于语法门槛，不是画面支持证明。Chrome 的增强与关闭增强截图使用相同栅格背景做像素对照，结果记录于性能证据目录。WebKit、Firefox 使用实际验证过的 CSS Glass，不传 SVG backdrop URL。Edge 与 Chrome 共用 Chromium 路径，本轮没有单独安装 Edge 验证。Firefox 动态 contrast 模拟会使既有样式表保留旧计算值，因此该测试在设定偏好后重新加载，并另测原生 forced-colors 首选项。
 
-原生 PDF 悬浮栏通过公开 `::part(toolbar)` 与主题 token 统一材质。原生面板通过 Layout `panels({present:…})` 在桌面使用 overlay、紧凑尺寸使用 sheet，不因宽屏自动停靠压缩纸张。没有引入 Headless 重写，也没有在舞台或 PDF 上添加 WebGL、DOM 截图复制或光学滤镜。
+原生 PDF 悬浮栏通过公开 `::part(toolbar)` 与主题 token 统一材质。缩略图和目录按当前产品要求使用可调整宽度的 dock：点击条目后仍常驻，只有切换面板或主动关闭时收起；也可从折叠工具菜单唤出。搜索仍使用临时 overlay / sheet，Info 仍为浮层。没有引入 Headless 重写，也没有在舞台或 PDF 上添加 WebGL、DOM 截图复制或光学滤镜。
 
 高对比、减少透明度关闭光学层、背景图及渐变并使用实色。`prefers-reduced-motion` 关闭非必要过渡。缺少 backdrop-filter 时使用实色浮层。系统减少透明度媒体查询的支持取决于浏览器。
 
@@ -118,7 +122,7 @@ CSS.supports 仅用于语法门槛，不是画面支持证明。Chrome 的增强
 
 所有截图来自生产构建和合成测试 PDF。测试使用隔离的 GitHub API 模拟接口，不访问或修改私人论文库。截图前后对比包含默认 Info 宽边栏到按需浮层、旧灰底到透明舞台、普通到沉浸及单双栏。
 
-第一轮截图发现底部缩放按钮重复、Inspector 长标题撑大内部容器、浮层动画中间帧影响比较。已删除重复控制，约束字段网格与滚动容器宽度，并在采集时完成动画。完整回归又发现宽屏引擎原生面板自动 dock，已通过官方 API 改为 overlay。后续新增功能必须复用这些约束。
+第一轮截图发现底部缩放按钮重复、Inspector 长标题撑大内部容器、浮层动画中间帧影响比较。已删除重复控制，约束字段网格与滚动容器宽度，并在采集时完成动画。首轮曾将原生面板统一为 overlay；随后按阅读反馈将缩略图与目录恢复为常驻 dock，搜索和 Info 仍按需出现。当前工具栏与主题规则见 [Reader 紧凑布局修正](READER_COMPACT_UPDATE.md)。
 
 维护时优先使用共享 token、基础 UI 和既有 Workspace 服务。严禁为视觉改变数据模型、对 PDF 正文做玻璃处理、在模式切换时更换 Viewer 的非 live 配置，或新加持续高开销的动画依赖。最终功能与性能结果见 [UI 2.0 验证记录](UI_2_VALIDATION.md)。
 

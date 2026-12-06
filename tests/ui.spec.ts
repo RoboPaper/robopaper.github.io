@@ -7,7 +7,7 @@ import { connectedPage, mockGitHub } from './mock-github';
 
 const pdf = (page: Page) => page.locator('embedpdf-viewer');
 const raster = (page: Page) => pdf(page).locator('div[style*="--epdf-page-background"] img[draggable="false"][alt=""][src]').first();
-const nav = (page: Page, name: string) => pdf(page).getByRole('button', { name, exact: true });
+const nav = (page: Page, name: string) => pdf(page).getByRole('toolbar').getByRole('button', { name, exact: true });
 // A cold Pages load must first download and start the PDFium WASM module.
 const firstRasterTimeout = 30_000;
 
@@ -75,7 +75,7 @@ test('filters by tags and opens papers from the single sidebar in overview and r
   await expect(page).toHaveURL(/#\/reader\/demo-2$/);
   await expect(page.getByRole('complementary', {name:'Library explorer'})).toHaveCount(1);
   await expect(page.getByRole('link', {name:'RoboPaper home'})).toBeVisible();
-  await expect(page.getByRole('banner').getByRole('button', {name:/Search papers/}).first()).toBeVisible();
+  await expect(page.getByRole('button', {name:'Search papers',exact:true}).first()).toBeVisible();
   const explorer = page.getByRole('tree', {name:'Paper collections'});
   await explorer.getByText('World Models', {exact:true}).click();
   await expect(sidebar.getByText(/World Models · 1/)).toBeVisible();
@@ -197,11 +197,11 @@ test('resizes the shared sidebar from overview and reader and remembers the widt
   await page.goto('/#/reader/demo-1');
   await expect(page.getByRole('tab', {name:'Fieldnotes: A Generalist Policy for Tabletop Robots', exact:true})).toBeVisible();
   await expect(page.getByRole('separator', {name:'Resize library sidebar'})).toBeVisible();
-  await expect(page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'})).toBeVisible();
+  await expect(page.locator('[data-sidebar=trigger]')).toBeVisible();
 
-  await page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'}).click();
+  await page.locator('[data-sidebar=trigger]').click();
   await expect(page.getByRole('separator', {name:'Resize library sidebar'})).toHaveCount(0);
-  await page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'}).click();
+  await page.locator('[data-sidebar=trigger]').click();
   const restored = page.getByRole('separator', {name:'Resize library sidebar'});
   await restored.dblclick();
   await expect.poll(async () => Number(await restored.getAttribute('aria-valuenow'))).toBe(initial);
@@ -248,11 +248,13 @@ test('reads PDFium pages, navigates and preserves the viewer across layout chang
   await nav(page, 'Outline').click();
   await pdf(page).getByRole('treeitem', { name: 'Introduction' }).click();
   await expect(nav(page, '1 / 5')).toBeVisible();
-  await expect(pdf(page).getByRole('dialog', {name:'Outline'})).toHaveCount(0);
+  await expect(pdf(page).getByRole('region', {name:'Outline',exact:true})).toBeVisible();
   await nav(page, 'Thumbnails').click();
   await pdf(page).getByRole('option', { name:'Page 3', exact:true }).dblclick();
   await expect(nav(page, '3 / 5')).toBeVisible();
-  await expect(pdf(page).getByRole('dialog',{name:'Thumbnails'})).toHaveCount(0);
+  await expect(pdf(page).getByRole('region',{name:'Thumbnails',exact:true})).toBeVisible();
+  await nav(page,'Thumbnails').first().click();
+  await expect(pdf(page).getByRole('region',{name:'Thumbnails',exact:true})).not.toBeVisible();
   await nav(page, 'Search').click();
   const search = pdf(page).getByRole('dialog',{name:'Search'});
   await search.getByRole('textbox', { name:'Search document…' }).fill('manipulation');
@@ -285,7 +287,7 @@ test('reads PDFium pages, navigates and preserves the viewer across layout chang
   await page.setViewportSize({ width: 410, height: 800 });
   await expect(page.getByRole('complementary', {name:'Library explorer'})).toBeHidden();
   await expect(page.getByRole('complementary', {name:'Paper inspector'})).not.toBeVisible();
-  await page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'}).click();
+  await page.locator('[data-sidebar=trigger]').click();
   await expect(page.getByRole('dialog', {name:'Sidebar'})).toBeVisible();
   await expect(page.getByRole('complementary', {name:'Library explorer'})).toBeVisible();
 });
@@ -1417,4 +1419,91 @@ test('keeps inspector and menus available in browser fullscreen', async ({page,b
   await page.evaluate(() => document.exitFullscreen());
   await expect(page.locator('.reader-layout')).toHaveAttribute('data-mode','immersive');
   expect(await page.locator('.pdf-shell').getAttribute('data-viewer-session')).toBe(session);
+});
+
+
+test('compacts reader chrome and restores PDF theme following after manual page colors', async ({page},testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('rp:pdf-theme',JSON.stringify('original')));
+  await page.emulateMedia({colorScheme:'light'});
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await expect(page.getByRole('banner')).toHaveCount(0);
+  await expect(page.locator('[data-sidebar=trigger]')).toBeVisible();
+  const bar=(await page.locator('.reader-tabs-row').boundingBox())!;
+  expect(bar.y).toBeLessThan(30);
+  const viewerSession=await page.locator('.pdf-shell').getAttribute('data-viewer-session');
+  await page.getByRole('button',{name:'Toggle theme'}).click();
+  await page.getByRole('menuitem',{name:'Dark',exact:true}).click();
+  await expect(page.getByRole('menu')).not.toBeVisible();
+  await expect(page.locator('.pdf-shell')).toHaveClass(/pdf-auto/);
+  await expect(raster(page)).toHaveCSS('filter',/invert/);
+  await page.getByRole('button',{name:'Toggle theme'}).click();
+  await page.getByRole('menuitem',{name:'Light',exact:true}).click();
+  await expect(page.getByRole('menu')).not.toBeVisible();
+  await expect(raster(page)).toHaveCSS('filter','none');
+  expect(await page.locator('.pdf-shell').getAttribute('data-viewer-session')).toBe(viewerSession);
+  const output=process.env.ROBOPAPER_SCREENSHOTS;
+  if(output && testInfo.project.name==='chromium') {
+    mkdirSync(resolve(output),{recursive:true});
+    await page.screenshot({path:resolve(output,'compact-reader-light.png'),animations:'disabled'});
+    await nav(page,'Outline').click();
+    await pdf(page).getByRole('treeitem',{name:'Introduction'}).click();
+    await expect(pdf(page).getByRole('region',{name:'Outline',exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Toggle paper inspector'}).click();
+    await page.screenshot({path:resolve(output,'compact-reader-outline-info.png'),animations:'disabled'});
+    await page.keyboard.press('Escape');
+    await page.getByRole('button',{name:'Toggle theme'}).click();
+    await page.getByRole('menuitem',{name:'Dark',exact:true}).click();
+  await expect(page.getByRole('menu')).not.toBeVisible();
+    await expect(raster(page)).toHaveCSS('filter',/invert/);
+    await page.screenshot({path:resolve(output,'compact-reader-dark.png'),animations:'disabled'});
+    await nav(page,'Outline').click();
+    await page.getByRole('switch',{name:'Split view'}).click();
+    const right=page.getByRole('region',{name:'Reading pane 2'});
+    await right.getByText('Click this pane, then open a paper from the library').click();
+    await page.getByRole('complementary',{name:'Library explorer'}).getByRole('button',{name:/^Touch before Motion/}).click();
+    await expect(right.locator('embedpdf-viewer').locator('img[src]').first()).toBeVisible({timeout:firstRasterTimeout});
+    await expect(page.locator('.pdf-loading')).toHaveCount(0);
+    for (const pane of [page.getByRole('region',{name:'Reading pane 1'}),right]) {
+      const viewer=pane.locator('embedpdf-viewer');
+      await expect(viewer.locator('[data-bar="main"]')).toHaveCount(0);
+      await expect(viewer.getByRole('button',{name:'Next Page',exact:true})).toBeVisible();
+      await expect(viewer.getByRole('button',{name:'Zoom In',exact:true})).toBeVisible();
+    }
+    await page.screenshot({path:resolve(output,'compact-reader-split-dark.png'),animations:'disabled'});
+    await page.setViewportSize({width:390,height:844});
+    await expect(page.locator('.reader-split')).toHaveCount(0);
+    await expect(page.locator('.pdf-shell')).toHaveCount(1);
+    await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+    await expect(page.locator('.pdf-loading')).toHaveCount(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+    await page.screenshot({path:resolve(output,'compact-reader-mobile.png'),animations:'disabled'});
+
+  }
+});
+
+
+test('folds split PDF tools into a single row with persistent outline access', async ({page}) => {
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
+  await page.getByRole('switch',{name:'Split view'}).click();
+  const left=page.getByRole('region',{name:'Reading pane 1'});
+  const right=page.getByRole('region',{name:'Reading pane 2'});
+  await right.getByText('Click this pane, then open a paper from the library').click();
+  await page.getByRole('complementary',{name:'Library explorer'}).getByRole('button',{name:/^Touch before Motion/}).click();
+  for(const pane of [left,right]) {
+    const viewer=pane.locator('embedpdf-viewer');
+    await expect(viewer.getByRole('toolbar')).toHaveCount(1);
+    await expect(viewer.getByRole('button',{name:'Zoom In',exact:true})).toBeVisible();
+    await expect(viewer.getByRole('button',{name:'Next Page',exact:true})).toBeVisible();
+    expect((await viewer.getByRole('toolbar').boundingBox())!.height).toBeLessThanOrEqual(44);
+  }
+  const viewer=left.locator('embedpdf-viewer');
+  await viewer.getByRole('button',{name:'More',exact:true}).click();
+  await viewer.getByRole('menu').getByText('Outline',{exact:true}).click();
+  const outline=viewer.getByRole('region',{name:'Outline',exact:true});
+  await outline.getByRole('treeitem',{name:'Introduction'}).click();
+  await expect(outline).toBeVisible();
+  await outline.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(outline).not.toBeVisible();
 });
