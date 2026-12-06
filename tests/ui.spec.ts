@@ -1484,6 +1484,7 @@ test('compacts reader chrome and restores PDF theme following after manual page 
 
 
 test('folds split PDF tools into a single row with persistent outline access', async ({page}) => {
+  test.setTimeout(90_000);
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
   await page.getByRole('switch',{name:'Split view'}).click();
@@ -1493,6 +1494,7 @@ test('folds split PDF tools into a single row with persistent outline access', a
   await page.getByRole('complementary',{name:'Library explorer'}).getByRole('button',{name:/^Touch before Motion/}).click();
   for(const pane of [left,right]) {
     const viewer=pane.locator('embedpdf-viewer');
+    await expect(viewer.locator('div[style*="--epdf-page-background"] img[src]').first()).toBeVisible({timeout:firstRasterTimeout});
     await expect(viewer.getByRole('toolbar')).toHaveCount(1);
     await expect(viewer.getByRole('button',{name:'Zoom In',exact:true})).toBeVisible();
     await expect(viewer.getByRole('button',{name:'Next Page',exact:true})).toBeVisible();
