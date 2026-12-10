@@ -76,7 +76,7 @@ function useWorkspaceState() {
       })
       .finally(() => setRestoring(false));
   }, []);
-  function add(mode: 'upload' | 'arxiv' = 'upload') {
+  function add(mode: 'upload' | 'arxiv' = 'arxiv') {
     if (client) setDialog({ type: 'add', mode });
     else location.hash = '/settings';
   }

@@ -20,7 +20,7 @@ export function LibraryDialog({ spec }: { spec: Dialog }) {
   const w = useWorkspace();
   const close = () => w.setDialog(null);
   if (spec.type === 'search') return <SearchDialog close={close} />;
-  if (spec.type === 'add' || spec.type === 'edit') return <PaperDialog paper={spec.paper} close={close} initialMode={spec.mode} />;
+  if (spec.type === 'add' || spec.type === 'edit') return <PaperDialog paper={spec.paper} close={close} initialMode={spec.mode ?? (spec.type === 'add' ? 'arxiv' : 'upload')} />;
   return <Maintenance spec={spec} close={close} />;
 }
 function SearchDialog({ close }: { close: () => void }) {

@@ -1654,3 +1654,86 @@ test('confirms an arXiv version update through the glass import form with mocked
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
   expect(library.papers[0].arxiv_version).toBe(2);
 });
+
+test('always opens Import on arXiv and keeps Add paper as the PDF upload entry', async ({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'Add paper',exact:true}).click();
+  let dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
+  await expect(dialog.getByRole('tab',{name:'Upload PDF',exact:true})).toHaveAttribute('aria-selected','true');
+  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.getByRole('button',{name:'Import',exact:true}).click();
+  dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
+  await expect(dialog.getByRole('tab',{name:'Import arXiv',exact:true})).toHaveAttribute('aria-selected','true');
+  await dialog.getByRole('tab',{name:'Upload PDF',exact:true}).click();
+  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.getByRole('button',{name:'Import',exact:true}).click();
+  await expect(dialog.getByRole('tab',{name:'Import arXiv',exact:true})).toHaveAttribute('aria-selected','true');
+});
+
+test('imports multiple arXiv links into separate collections and retries only failed papers',async({page},testInfo)=>{
+  const {mockArxivJobs}=await import('./mock-arxiv');
+  const jobs=await mockArxivJobs(page,{failImportOnce:'2401.00002'});
+  await page.goto('/');await page.getByRole('button',{name:'Import',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
+  await dialog.getByLabel('arXiv URL or identifier',{exact:true}).fill('https://arxiv.org/abs/2401.00001\n2401.00002\nnot-an-arxiv-link\n2401.00001v2');
+  await dialog.getByRole('button',{name:'Fetch metadata',exact:true}).click();
+  await expect(dialog.getByRole('listitem',{name:'Paper on line 2'}).getByText('Batch paper 2',{exact:true})).toBeVisible();
+  const choose=async(line:number,name:string)=>{
+    await expect(dialog).toHaveCSS('opacity','1');
+    await dialog.getByRole('combobox',{name:`Collection for line ${line}`,exact:true}).click();
+    await page.getByRole('option',{name,exact:true}).click();
+    await expect(page.getByRole('option')).toHaveCount(0);
+  };
+  await choose(1,'World Models');await choose(2,'Dexterous Manipulation');
+  if(testInfo.project.name==='chromium' && process.env.ROBOPAPER_SCREENSHOTS) {
+    mkdirSync(resolve(process.env.ROBOPAPER_SCREENSHOTS),{recursive:true});
+    await dialog.screenshot({path:resolve(process.env.ROBOPAPER_SCREENSHOTS,'arxiv-batch-collections.png'),animations:'disabled'});
+  }
+  await dialog.getByRole('button',{name:'Import 2 papers',exact:true}).click();
+  await expect(dialog.getByRole('listitem',{name:'Paper on line 1'}).getByRole('status')).toHaveText('Imported');
+  await expect(dialog.getByRole('button',{name:'Retry remaining imports',exact:true})).toBeEnabled();
+  await dialog.getByRole('button',{name:'Retry remaining imports',exact:true}).click();
+  await expect(dialog.getByRole('listitem',{name:'Paper on line 2'}).getByRole('status')).toHaveText('Imported');
+  expect(jobs.calls.filter(call=>call.stage==='preview').map(call=>call.id)).toEqual(['2401.00001','2401.00002']);
+  expect(jobs.calls.filter(call=>call.stage==='import').map(call=>call.id)).toEqual(['2401.00001v2','2401.00002v2','2401.00002v2']);
+  expect(jobs.library.papers.find(paper=>paper.id==='batch-1')?.category_ids).toEqual(['world']);
+  expect(jobs.library.papers.find(paper=>paper.id==='batch-2')?.category_ids).toEqual(['dex']);
+  expect(jobs.library.papers.filter(paper=>paper.id==='batch-1')).toHaveLength(1);
+});
+
+test('retries failed metadata without losing another papers selected collections',async({page})=>{
+  const {mockArxivJobs}=await import('./mock-arxiv');
+  const jobs=await mockArxivJobs(page,{failPreviewOnce:'2401.00001'});
+  await page.goto('/');await page.getByRole('button',{name:'Import',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
+  await dialog.getByLabel('arXiv URL or identifier',{exact:true}).fill('2401.00001\n2401.00002');
+  await dialog.getByRole('button',{name:'Fetch metadata',exact:true}).click();
+  await expect(dialog.getByRole('listitem',{name:'Paper on line 2'}).getByText('Batch paper 2',{exact:true})).toBeVisible();
+  await expect(dialog).toHaveCSS('opacity','1');
+  await dialog.getByRole('combobox',{name:'Collection for line 2',exact:true}).click();
+  await page.getByRole('option',{name:'World Models',exact:true}).click();
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await dialog.getByRole('button',{name:'Fetch remaining metadata',exact:true}).click();
+  await expect(dialog.getByRole('listitem',{name:'Paper on line 1'}).getByText('Batch paper 1',{exact:true})).toBeVisible();
+  await expect(dialog.getByRole('combobox',{name:'Collection for line 2',exact:true})).toContainText('World Models');
+  expect(jobs.calls.map(call=>call.id)).toEqual(['2401.00001','2401.00002','2401.00001']);
+});
+
+test('stops the arXiv queue after the current paper and resumes remaining imports',async({page})=>{
+  const {mockArxivJobs}=await import('./mock-arxiv');
+  const jobs=await mockArxivJobs(page,{holdFirstImport:true});
+  await page.goto('/');await page.getByRole('button',{name:'Import',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
+  await dialog.getByLabel('arXiv URL or identifier',{exact:true}).fill('2401.00001\n2401.00002');
+  await dialog.getByRole('button',{name:'Fetch metadata',exact:true}).click();
+  await expect(dialog.getByRole('listitem',{name:'Paper on line 2'}).getByText('Batch paper 2',{exact:true})).toBeVisible();
+  await dialog.getByRole('button',{name:'Import 2 papers',exact:true}).click();
+  await jobs.firstImport;
+  await dialog.getByRole('button',{name:'Stop after current paper',exact:true}).click();jobs.release();
+  const next=dialog.getByRole('button',{name:'Import 1 paper',exact:true});
+  await expect(next).toBeEnabled();
+  expect(jobs.calls.filter(call=>call.stage==='import')).toHaveLength(1);
+  await next.click();
+  await expect(dialog.getByRole('listitem',{name:'Paper on line 2'}).getByRole('status')).toHaveText('Imported');
+  expect(jobs.calls.filter(call=>call.stage==='import')).toHaveLength(2);
+});

@@ -12,6 +12,8 @@ import { DialogFooter } from './ui/dialog';
 import { Label } from './ui/label';
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
 import { Textarea } from './ui/textarea';
+import { ArxivBatchImport } from './ArxivBatchImport';
+import { MAX_ARXIV_BATCH } from '../services/arxivImport';
 
 const PdfReader = lazy(() => import('./PdfReader'));
 type Attachment = { data: Uint8Array; name: string; hash: string };
@@ -35,6 +37,7 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
   const categoryId = useRef(crypto.randomUUID());
   const fileInput = useRef<HTMLInputElement>(null);
   const active = useRef(false);
+  const batch = mode === 'arxiv' && source.split(/\r?\n/).filter(line=>line.trim()).length > 1;
   const set = <K extends keyof Editable>(key: K, value: Editable[K]) => setValues(previous => ({ ...previous, [key]: value }));
 
   async function pick(file?: File) {
@@ -158,22 +161,23 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
     finally { active.current = false; setBusy(''); }
   }
 
-  const formReady = Boolean(paper || mode === 'upload' || resolved);
+  const formReady = !batch && Boolean(paper || mode === 'upload' || resolved);
   const arxivUpdate = resolved && w.library.papers.some(p => p.arxiv_id?.toLowerCase() === values.arxiv_id?.toLowerCase());
   return <Modal title={paper ? 'Edit paper' : 'Add paper'}
     description={paper ? 'Update the record or replace its PDF attachment.' : 'Upload a PDF or import a paper from arXiv.'}
     onClose={close} wide busy={Boolean(busy)}>
     {!paper && <Tabs value={mode} onValueChange={value => {setMode(value as typeof mode); setError('');}}>
       <TabsList>
-        <TabsTrigger value="upload" disabled={Boolean(busy)}><UploadCloud />Upload PDF</TabsTrigger>
         <TabsTrigger value="arxiv" disabled={Boolean(busy)}><CloudDownload />Import arXiv</TabsTrigger>
+        <TabsTrigger value="upload" disabled={Boolean(busy)}><UploadCloud />Upload PDF</TabsTrigger>
       </TabsList>
     </Tabs>}
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={event => { if (batch) event.preventDefault(); else void submit(event); }} className="space-y-4">
       <fieldset disabled={Boolean(busy)} className="min-w-0 space-y-4">
         {mode === 'arxiv' ? <div className="flex flex-wrap items-end gap-2">
-          <Label className="grid min-w-40 flex-1 gap-2">arXiv URL or identifier<Input placeholder="https://arxiv.org/abs/2301.00001 or 2301.00001v2" value={source} onChange={e => { setSource(e.target.value); setResolved(''); }} /></Label>
-          <Button type="button" variant="outline" onClick={() => void fetchMetadata()} disabled={!source.trim() || !w.client}>Fetch metadata</Button>
+          <Label className="grid min-w-40 flex-1 gap-2">arXiv URL or identifier<Textarea rows={3} className="max-h-40" aria-label="arXiv URL or identifier" aria-describedby="arxiv-source-help" placeholder={'https://arxiv.org/abs/2301.00001\nhttps://arxiv.org/abs/2301.00002v2'} value={source} onChange={e => { setSource(e.target.value); setResolved(''); }} />
+            <span id="arxiv-source-help" className="text-xs font-normal text-muted-foreground">One link or ID per line · up to {MAX_ARXIV_BATCH} papers. Choose collections separately after fetching metadata.</span></Label>
+          {!batch && <Button type="button" variant="outline" onClick={() => void fetchMetadata()} disabled={!source.trim() || !w.client}>Fetch metadata</Button>}
         </div> : <div className="flex flex-wrap items-center gap-3 rounded-md border border-dashed bg-muted/25 p-3"
           onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void pick(e.dataTransfer.files[0]); }}>
           <input type="file" className="sr-only" tabIndex={-1} accept="application/pdf,.pdf" ref={fileInput} onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} aria-label="Choose PDF file" />
@@ -184,7 +188,7 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
           <Button variant="outline" size="sm" type="button" onClick={() => fileInput.current?.click()}>{paper || attachment ? 'Choose file' : 'Browse files'}</Button>
         </div>}
         {preview && attachment && mode === 'upload' && <div className="flex h-80 overflow-hidden rounded-md border"><Suspense><PdfReader key={attachment.hash} load={async () => attachment.data} name={attachment.name} /></Suspense></div>}
-        {arxivUpdate && <p className="text-sm text-muted-foreground">This version replaces the PDF and preserves your reading progress, classification, rating, status and notes.</p>}
+        {!batch && arxivUpdate && <p className="text-sm text-muted-foreground">This version replaces the PDF and preserves your reading progress, classification, rating, status and notes.</p>}
         {formReady && <div className="grid gap-4 sm:grid-cols-2">
           <Label className="grid gap-2 sm:col-span-2">Full title<Input value={values.title} required maxLength={1000} onChange={e => set('title',e.target.value)} /></Label>
           <Label className="grid gap-2">Short title<Input value={values.short_title} onChange={e => set('short_title',e.target.value)} /></Label>
@@ -207,12 +211,13 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
           {!arxivUpdate && <Label className="grid gap-2">New tags · comma-separated<Input value={newTags} onChange={e => setNewTags(e.target.value)} placeholder="e.g. Tactile, Benchmark" /></Label>}
         </div>}
       </fieldset>
+      {batch && <ArxivBatchImport key={source} source={source} onBusyChange={setBusy} close={close} />}
       <ErrorText error={error} />
       <DialogFooter>
         <span role="status" className="me-auto flex items-center gap-2 text-sm text-muted-foreground">{busy && <><Loader2 className="size-4 animate-spin" />{busy}</>}</span>
         {!w.client ? <Button variant="outline" asChild><a href="#/settings" onClick={close}>Connect GitHub to save</a></Button> :
-          <><Button type="button" variant="outline" disabled={Boolean(busy)} onClick={close}>Cancel</Button>
-            <Button type="submit" disabled={Boolean(busy) || !formReady}>{paper ? 'Save changes' : mode === 'arxiv' ? 'Confirm import' : 'Save paper'}</Button></>}
+          <><Button type="button" variant="outline" disabled={Boolean(busy)} onClick={close}>{batch?'Close':'Cancel'}</Button>
+            {!batch && <Button type="submit" disabled={Boolean(busy) || !formReady}>{paper ? 'Save changes' : mode === 'arxiv' ? 'Confirm import' : 'Save paper'}</Button>}</>}
       </DialogFooter>
     </form>
   </Modal>;

@@ -52,7 +52,7 @@ function App() {
       </Suspense>
     </ApplicationShell>
     <Suspense fallback={null}>
-      {w.dialog && <LibraryDialog key={w.dialog.type + (w.dialog.paper?.id ?? '') + (w.dialog.category ?? '')} spec={w.dialog} />}
+      {w.dialog && <LibraryDialog key={w.dialog.type + (w.dialog.paper?.id ?? '') + (w.dialog.category ?? '') + (w.dialog.mode ?? '')} spec={w.dialog} />}
     </Suspense>
     <Toaster position="bottom-right" />
   </>;

@@ -158,7 +158,7 @@ export default function Overview() {
       <div><h1 className="page-title">Papers</h1><p className="text-muted-foreground">Manage and explore your research library.</p></div>
       <div className="flex gap-2">
         <Button variant="outline" onClick={() => w.add('arxiv')}><CloudDownload />Import</Button>
-        <Button onClick={() => w.add()}><Plus />Add paper</Button>
+        <Button onClick={() => w.add('upload')}><Plus />Add paper</Button>
       </div>
     </div>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Library statistics">{counts.map(([label,count,key]) =>
