@@ -1,0 +1,72 @@
+{
+  "comparisonLabel": "after",
+  "workers": 1,
+  "scenario": {
+    "documents": 2,
+    "pagesPerDocument": 120,
+    "attachmentBytesPerDocument": 8388608
+  },
+  "browser": "159.0.8154.6",
+  "firstRasterMs": 1513.558125,
+  "frameTiming": {
+    "medianMs": 16.699999999999818,
+    "p95Ms": 16.799999999999272,
+    "over32ms": 4,
+    "samples": 149
+  },
+  "before": [
+    {
+      "name": "Documents",
+      "value": 5
+    },
+    {
+      "name": "Nodes",
+      "value": 1109
+    },
+    {
+      "name": "JSHeapUsedSize",
+      "value": 27787792
+    },
+    {
+      "name": "JSHeapTotalSize",
+      "value": 52543488
+    }
+  ],
+  "after": [
+    {
+      "name": "Documents",
+      "value": 5
+    },
+    {
+      "name": "Nodes",
+      "value": 1202
+    },
+    {
+      "name": "JSHeapUsedSize",
+      "value": 52596328
+    },
+    {
+      "name": "JSHeapTotalSize",
+      "value": 85131264
+    }
+  ],
+  "rasterCounts": [
+    4,
+    6
+  ],
+  "styles": {
+    "enhancement": "edge",
+    "optics": "blur(8px) saturate(1.2) url(\"#glass-_r_1r_\")",
+    "toolbar": {
+      "background": "rgba(22, 37, 49, 0.82)",
+      "blur": "blur(16px) saturate(1.2)"
+    },
+    "paper": {
+      "filter": "none",
+      "opacity": "1"
+    },
+    "paperShadows": [],
+    "shell": "rgba(0, 0, 0, 0)"
+  },
+  "errors": []
+}

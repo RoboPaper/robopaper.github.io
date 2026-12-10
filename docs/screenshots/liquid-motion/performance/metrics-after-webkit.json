@@ -1,0 +1,36 @@
+{
+  "comparisonLabel": "after",
+  "workers": 1,
+  "scenario": {
+    "documents": 2,
+    "pagesPerDocument": 120,
+    "attachmentBytesPerDocument": 8388608
+  },
+  "browser": "27.2",
+  "firstRasterMs": 1594.837458,
+  "frameTiming": {
+    "medianMs": 17,
+    "p95Ms": 18,
+    "over32ms": 0,
+    "samples": 149
+  },
+  "rasterCounts": [
+    16,
+    21
+  ],
+  "styles": {
+    "enhancement": "css",
+    "optics": "blur(8px) saturate(1.2)",
+    "toolbar": {
+      "background": "rgba(22, 37, 49, 0.82)",
+      "blur": "blur(16px) saturate(1.2)"
+    },
+    "paper": {
+      "filter": "none",
+      "opacity": "1"
+    },
+    "paperShadows": [],
+    "shell": "rgba(0, 0, 0, 0)"
+  },
+  "errors": []
+}

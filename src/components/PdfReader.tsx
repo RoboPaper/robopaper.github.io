@@ -1,6 +1,6 @@
 import { PDFViewer } from '@embedpdf/viewer-react';
 import type { EmbedPdfViewerElement, Viewer } from '@embedpdf/viewer-react';
-import { Download, FileText, Loader2, Maximize } from 'lucide-react';
+import { Download, FileText, Maximize } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { usePref } from '../app/preferences';
@@ -10,6 +10,7 @@ import { Choice, ErrorText } from './Controls';
 import { baseProgress, engine, pageRasters, pdfFeatures, readerLayout, pdfTokens, sameView, validRotation as rotation, viewerStyle } from './pdfViewerConfig';
 import type { Progress, SavedView } from './pdfViewerConfig';
 import { Button } from './ui/button';
+import { Skeleton } from './ui/skeleton';
 
 type Loader = (signal: AbortSignal, progress: (bytes: number) => void) => Promise<Uint8Array>;
 type Props = { load: Loader; name: string; size?: number; initial?: Progress; viewKey?: string; onProgress?: (value: Progress) => void; toolbar?: ReactNode };
@@ -150,10 +151,10 @@ export default function PdfReader({ load, name, size, initial = baseProgress, vi
     <div className="embedpdf-stage">
       {file && !error && <PDFViewer src={file} elementRef={element} style={viewerStyle} onReady={ready}
         readOnly features={pdfFeatures} engine={engine} layout={readerLayout} warnBeforeLeaving={false} locale="en"
-        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#cbd5e1' : '#334155', tokens: pdfTokens }} />}
+        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#83cfc0' : '#2f6f68', tokens: pdfTokens }} />}
       {(loading || error) && <div className={`pdf-overlay ${error ? '' : 'pdf-loading'}`}>
         {error ? <><ErrorText error={error} /><Button variant="outline" onClick={() => setRetry(value => value + 1)}>Retry</Button></>
-          : <><Loader2 className="animate-spin" size={24} /><span role="status">{loading}</span></>}
+          : <><div className="pdf-loading-preview" aria-hidden="true"><Skeleton className="h-3 w-3/4" /><Skeleton className="h-2 w-full" /><Skeleton className="h-2 w-full" /><Skeleton className="h-2 w-5/6" /></div><span role="status">{loading}</span></>}
       </div>}
     </div>
     <div className="pdf-footer border-t bg-background px-3 py-1 text-end text-xs text-muted-foreground">{pages ? `${pages} pages` : 'PDF'}</div>

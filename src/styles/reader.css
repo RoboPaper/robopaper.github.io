@@ -594,7 +594,7 @@ body:has(.reader-layout[data-mode="immersive"]) .app-background::after {
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-.embedpdf-stage > embedpdf-viewer::part(toolbar) { background: var(--popover); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.embedpdf-stage > embedpdf-viewer::part(toolbar) { background: var(--popover); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 .inspector-fields {

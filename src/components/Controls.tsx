@@ -37,7 +37,7 @@ export function StatusPill({ status }: { status: Status }) {
 
 export function TagPill({ tag, onClick }: { tag: Tag; onClick?: () => void }) {
   const content = <><span className="size-1.5 shrink-0 rounded-full" style={{background:tag.color}} />{tag.name}</>;
-  const style = 'max-w-full whitespace-normal break-all';
+  const style = 'max-w-full whitespace-normal break-normal [overflow-wrap:anywhere]';
   return onClick ? <Badge asChild variant="outline" className={cn(style,'hover:bg-accent')}>
     <button type="button" title={`Filter by ${tag.name}`} onClick={onClick}>{content}</button>
   </Badge> : <Badge variant="outline" className={style}>{content}</Badge>;
@@ -45,8 +45,8 @@ export function TagPill({ tag, onClick }: { tag: Tag; onClick?: () => void }) {
 
 export function SearchButton({ label = 'Search papers', className }: { label?: string; className?: string }) {
   const w = useWorkspace();
-  return <Button variant="outline" aria-keyshortcuts="Meta+K Control+K"
-    className={cn('group relative h-8 min-w-0 w-full flex-1 justify-start bg-muted/25 text-sm font-normal text-muted-foreground shadow-none hover:bg-accent sm:w-40 sm:pe-12 md:flex-none lg:w-52 xl:w-64',className)}
+  return <Button variant="outline" aria-label={label} aria-keyshortcuts="Meta+K Control+K"
+    className={cn('global-search group relative h-8 min-w-0 w-full flex-1 justify-start bg-muted/25 text-sm font-normal text-muted-foreground shadow-none hover:bg-accent sm:w-40 sm:pe-12 md:flex-none lg:w-52 xl:w-64',className)}
     onClick={() => w.setDialog({type:'search'})}>
     <Search className="size-4" /><span className="truncate">{label}</span>
     <kbd className="pointer-events-none absolute end-1 top-1 hidden h-5 items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium select-none group-hover:bg-accent sm:flex">

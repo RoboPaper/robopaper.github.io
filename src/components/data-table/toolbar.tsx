@@ -11,7 +11,7 @@ export function DataTableToolbar<TData>({ table, filters, tableView, onReset }: 
   table: Table<TData>; filters: Facet[]; tableView: boolean; onReset: () => void;
 }) {
   const filtered = table.getState().columnFilters.length > 0 || Boolean(table.getState().globalFilter);
-  return <div className="flex flex-wrap items-center justify-between gap-2">
+  return <div className="library-toolbar flex flex-wrap items-center justify-between gap-2">
     <div className="flex flex-1 flex-wrap items-center gap-2">
       <Input type="search" aria-label="Search library" placeholder="Filter papers…" className="h-8 w-37.5 lg:w-62.5"
         value={table.getState().globalFilter} onChange={event => table.setGlobalFilter(event.target.value)} />

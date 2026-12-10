@@ -1,0 +1,36 @@
+{
+  "comparisonLabel": "firefox-solid-control",
+  "workers": 1,
+  "scenario": {
+    "documents": 2,
+    "pagesPerDocument": 120,
+    "attachmentBytesPerDocument": 8388608
+  },
+  "browser": "159.0",
+  "firstRasterMs": 1287.340792,
+  "frameTiming": {
+    "medianMs": 8.340000000000146,
+    "p95Ms": 58.63999999999942,
+    "over32ms": 38,
+    "samples": 149
+  },
+  "rasterCounts": [
+    4,
+    6
+  ],
+  "styles": {
+    "enhancement": "css",
+    "optics": "none",
+    "toolbar": {
+      "background": "rgba(25, 41, 53, 0.94)",
+      "blur": "none"
+    },
+    "paper": {
+      "filter": "none",
+      "opacity": "1"
+    },
+    "paperShadows": [],
+    "shell": "rgba(0, 0, 0, 0)"
+  },
+  "errors": []
+}

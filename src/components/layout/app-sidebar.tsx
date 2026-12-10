@@ -9,6 +9,7 @@ import {
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar,
 } from '../ui/sidebar';
 import type { WorkspacePage } from './application-shell';
+import { SidebarNavigation } from './sidebar-navigation';
 
 export function AppSidebar({ page, selected, embedded = false, className, resizeHandle }: {
   page: WorkspacePage; selected?: string; embedded?: boolean; className?: string; resizeHandle?: ReactNode;
@@ -46,7 +47,7 @@ export function AppSidebar({ page, selected, embedded = false, className, resize
       <SidebarContent className="min-h-0">
         <SidebarGroup>
           <SidebarGroupLabel>Workspace</SidebarGroupLabel>
-          <SidebarMenu>
+          <SidebarNavigation active={page}>
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={page === 'overview'} tooltip="Overview">
                 <a href="#/" aria-current={page === 'overview' ? 'page' : undefined} onClick={openOverview}>
@@ -59,7 +60,7 @@ export function AppSidebar({ page, selected, embedded = false, className, resize
                 <a href={readerLink} aria-current={page === 'reader' ? 'page' : undefined} onClick={() => setOpenMobile(false)}><BookOpen /><span>Reader</span></a>
               </SidebarMenuButton>
             </SidebarMenuItem>
-          </SidebarMenu>
+          </SidebarNavigation>
         </SidebarGroup>
         <Explorer selected={selected} className="group-data-[collapsible=icon]:hidden" onActivate={() => {
           if (page === 'settings') location.hash = '/';

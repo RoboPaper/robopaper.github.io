@@ -1,59 +1,90 @@
-# RoboPaper UI 2.0 设计系统
+# RoboPaper Liquid Glass 设计系统
 
-RoboPaper 是以论文为主体的桌面科研工作空间。默认使用 Spatial Reader，沉浸阅读使用 Immersive Focus。导航、控件与信息浮层承载玻璃材质，PDF 纸张维持实体与清晰度。Overview、文件夹列表和 Settings 继续使用高不透明度内容面板。
+RoboPaper 是个人学术文献管理系统，面向论文组织、检索与阅读。保留 Overview / Table / Folders、集合、标签、导入、搜索和现有 Reader；视觉工作不扩展为科研项目管理、关系网络或 AI 工作台。
 
-## 架构与适用范围
+首次访问默认深色，已保存的 Light / Dark / System 设置继续生效。`public/theme-init.js` 在首次绘制前应用偏好，`ThemeProvider` 负责运行期间同步。禁止视觉更新清除任何用户设置、文献记录或阅读位置。
 
-React 19、Tailwind 4 和现有 Shadcn/Radix 组件负责应用界面。EmbedPDF **3.4.0** 负责 PDFium 渲染、虚拟化、文本选择、搜索、目录、链接及阅读相机。双栏是两个独立文档工作区，同一 PDF 的双页展示仍由 EmbedPDF View Controls 管理。
+## 架构与职责
 
-- `theme.css` 集中声明几何、字体、颜色、材质、光影与动效令牌。
-- `refinement.css` 管理应用外壳和公共内容组件。
-- `glass.css` 提供 Subtle / Clear / Balanced / Solid 四级共享材质。
-- `reader.css` 管理透明阅读舞台、页签、分栏、Inspector、沉浸与响应式布局。
-- `LiquidGlassSurface.tsx` 为小面积交互层提供静态边缘位移增强。文字和图标始终位于独立的兄弟层。
-- `pdfViewerConfig.ts` 通过 EmbedPDF 官方 Layout、Theme Tokens 和 Stage 配置定义悬浮栏与纸张空间。
-- `PdfWorkspace.tsx` 保留原有文档缓存、LRU、阅读位置同步与视图恢复机制。
+React 19 + Tailwind 4 + 现有 Radix/Shadcn 基础组件；PDF 使用 EmbedPDF 3.4.0 / PDFium。没有新增动画、WebGL 或 UI 框架依赖。
 
-## Spatial Layer System
+| 文件 | 职责 |
+| --- | --- |
+| `src/styles/theme.css` | 唯一的语义色、几何、字体、玻璃、阴影、层级和动效 Token 源 |
+| `refinement.css` | 外壳对齐、页面留白、内容表面、弹出层材质 |
+| `glass.css` | 功能层玻璃、边缘光学层、局部光照与无滤镜降级 |
+| `motion.css` | 按压、选择、展开、页面、骨架屏及减少动态效果规则 |
+| `reader.css` | 保留紧凑 Reader 的布局、双栏、页签、Inspector 与沉浸模式 |
+| `LiquidGlassSurface.tsx` | 已有玻璃组件：Subtle / Balanced / Clear / Solid；仅小控件可选边缘折射 |
+| `use-glass-lighting.ts` | 单个委托监听，桌面鼠标局部光照；不经 React 逐帧更新 |
+| `SidebarNavigation` | 复用导航链接，单一选中材质通过 transform 平滑移动 |
+| `Button` / `Input` / `Dialog` 等 | 保持原有语义、焦点和行为，共享视觉规则；不另造一套 GlassButton 等重复组件 |
 
-| 层级 | 组件 | 材质与规则 |
+## 颜色与可读性
+
+| 语义 | Dark | Light |
 | --- | --- | --- |
-| 0 | 全局环境 | 同源 WebP，固定、居中、Cover，85% 饱和度。默认遮罩 14% 浅色 / 16% 深色。 |
-| 1 | 主导航 | 48% 冷调基色、16px blur、115% saturation，细边缘高光和轻阴影。 |
-| 2 | Reader 舞台 | 18% 外壳，内部 Reader / PDF shell / canvas 透明，无舞台光学滤镜。普通页面维持 95% 内容表面。 |
-| 3 | PDF 纸张 | 100% 不透明，不添加模糊、折射、透视或装饰动画。使用独立多层纸张阴影。 |
-| 4 | 阅读控件 | 浅色 55% / 深色 62% Balanced Glass，12px blur，方向高光与柔和悬浮阴影。 |
-| 5 | Inspector / Popover | 浅色 82% / 深色 84% Solid Glass。正文可读性优先，避免嵌套光学滤镜。 |
-| 6 | Details / Dialog | 高不透明度语义表面，Radix 管理焦点、层级、关闭与返回。 |
+| 环境 `--workspace` | #0A121B | #E4EDEF |
+| 内容 `--background` / `--card` | #101B25 / #111E29 | #F0F5F6 / #F6F9FA |
+| 浮层 `--popover` | #192935 | #F2F7F8 |
+| 正文 `--foreground` | #EDF4F5 | #1C2D35 |
+| 次要文字 `--muted-foreground` | #A7B6BF | #526671 |
+| 主操作 `--primary` | #83CFC0 | #2F6F68 |
+| 主操作文字 `--primary-foreground` | #102B2A | #FFFFFF |
+| 蓝 / 紫 / 金 | #9CB8E8 / #B9A6DF / #D9BB91 | #587BAC / #8670AD / #91713E |
 
-半透明只作用于材质底色。不得给包含正文、图标或 PDF 的整个组件设置透明度。不同层级不能机械复用相同填充与阴影。
+主强调色用于 Add paper、当前选择图标和状态。其余控件以中性色为主。标签沿用用户设定颜色，禁止替换已有标签配色。正文、次要文字与主按钮文字的 Token 对比度通过浏览器检查达到 4.5:1；精确结果见本轮 `audit.json`。这属于 Token 对比检查，不将其宣称为所有透明背景像素的全自动无障碍认证。
 
-## Design Tokens
+## 材质分层
 
-| 类别 | 令牌 | 规范 |
+| 级别 | 范围 | 材质 |
 | --- | --- | --- |
-| 圆角 | `--ui-radius-{4,6,8,12}` | 标签 4px，按钮和输入 6px，卡片及原生 PDF 浮动控件 8px，主面板、页签容器、Inspector、Dialog 12px。PDF 保持引擎原生近直角纸张。 |
-| 间距 | `--space-{1,2,3,4,6,8}` | 4 / 8 / 12 / 16 / 24 / 32px。基于 4pt 网格组织字段、分组和留白。 |
-| 外壳 | `--shell-gutter` / `--header-height` | 10px 面板外距、64px 常规 Header。导航与右面板上下对齐。 |
-| Reader | `--reader-control-inset` / `--reader-toolbar-height` | 外层控件距边缘 12px，常规高度 40px。EmbedPDF 原生悬浮栏保持官方 20px 安全边距。 |
-| 分栏 | `--reader-split-gap` | 16px 透明热区，平时无实体分隔线。Hover、拖拽和键盘聚焦时出现轻反馈。 |
-| Inspector | `--inspector-width` | 默认 260px，最大不超过视口减 24px，12px 内边距、8–12px 字段间距。 |
-| 材质 | `--navigation-opacity` / `--content-opacity` / `--reader-surface` | 导航 .48，普通内容 .95，Reader .18。 |
-| 玻璃 | `--glass-clear` / `--glass-toolbar` / `--glass-solid` | Clear 45% / 48%，Balanced 55% / 62%，Solid 82% / 84%，顺序为浅 / 深主题。 |
-| 光学 | `--glass-blur` / `--glass-refraction` / `--glass-rim-width` | blur 12px，Inspector 16px；4px 位移比例，5px 边缘带。中心位移场近中性，不过滤前景文字。 |
-| 高光 | `--glass-specular` / `--glass-inner` / `--glass-border` | 浅色 48% / 18% / 38%；深色 34% / 10% / 24%。环境光渐变峰值 7–8%。 |
-| 光影 | `--glass-toolbar-shadow` | 两层内高光，加 4px/12px 与 12px/32px 柔和外阴影，外阴影透明度 8–10%。 |
-| 纸张 | `--pdf-page-shadow` | 浅色 1px/3px/.12、8px/24px/.12、20px/48px/.10；深色对应 .20 / .20 / .18。 |
-| 语义色 | `--foreground` / `--muted-foreground` / `--ring` / `--primary` | 沿用品牌和主题语义色。颜色不独自承担激活、错误与焦点含义。 |
-| 动效 | `--motion-fast` / `--motion-normal` / `--motion-slow` / `--motion-ease` | 150 / 180 / 200ms，`cubic-bezier(.2,0,0,1)`。 |
+| Floating Glass | Sidebar / Header / Dialog / Menu / Popover | 导航底色 78%，浮层 94%；24px blur；1px 边缘、高光、内阴影与柔和双层外阴影 |
+| Subtle Glass | 筛选工具栏 / 统计 / 分组控件 | 高不透明度表面与微弱方向高光，不叠加 backdrop blur |
+| Content Surface | 文献表格 / 元数据 / PDF 正文 | 内容底色 98% 或实色；没有鼠标光效、折射或背景模糊 |
+| Reader Controls | 页签栏 / 浮动控件 / Info | Balanced Glass：浅 80% / 深 82%；16px blur；Clear 为 64% / 66%，仅用于小面积阅读控件；Solid 为 94% |
 
-Stage 配置中的几何以 **屏幕像素数值** 传入，不接受 CSS 字符串。统一在 `readerPlugins` 中声明，禁止各阅读实例重新定义。纸张外围左右 32px，窄于 640px 的阅读实例降为 16px；顶部 24px、底部 104px 保证首尾页可以完全滚动到浮动控件之外；页间距固定为 24px，不随缩放膨胀。
+文字不能与光学层一起模糊或位移，组件整体不能使用 opacity 伪装半透明材质。页面过渡的短暂淡入除外。不要逐行添加玻璃，也不要在大面积 PDF 上施加 SVG 滤镜。
 
-### 字体与图标
+局部高光通过 `--light-x` / `--light-y` / `--light-strength` 驱动，仅 `.glass-light` 与 `.liquid-glass` 响应。每次进入读取几何，移动最多每个 rAF 写一次 CSS Variables；离开后淡出并清理。没有持续运行的 JavaScript 动画。触屏、减少动态效果、减少透明度、高对比和强制配色均禁用鼠标光效。
 
-系统无衬线优先，Inter 从同源资源补充。正文 16/24px，常规控件与列表 14/20px，元数据与 Inspector 12/16px。页面标题 28/36px、字重 600，移动端 24px。日期、页码及缩放使用等宽数字。Inspector 长标题单行省略，完整内容通过 title 与 Details 访问。
+## 几何、字体与图标
 
-Lucide 常规图标 16px，必要时 18 / 20px，描边 1.75。PDF 引擎保留自身完整且一致的图标系统。图标按钮必须具备 ARIA 名称、Hover 和可见键盘焦点。
+| 类型 | Token / 规则 |
+| --- | --- |
+| 小细节 | `--ui-radius-{4,6,8,12}` = 4 / 6 / 8 / 12px，服务标签、页签与嵌套元素 |
+| 控件 | `--radius-control` = 10px；按钮与导航行 |
+| 输入 / 工具条 | `--radius-input` = 12px；Input / Select / 统计与菜单 |
+| 主面板 | `--radius-panel` = 18px；左右面板完全一致 |
+| 浮动窗口 | `--radius-floating` = 20px；Dialog / Sheet |
+| 间距 | `--space-{1,2,3,4,6,8}` = 4 / 8 / 12 / 16 / 24 / 32px |
+| 外壳 | `--shell-gutter` = 12px；常规 Header 64px；内容边距桌面 32px、手机 16px |
+| 阅读区 | 顶部工作区 40px，控件内距 12px，双栏分隔热区 16px；保留既有紧凑布局 |
+| 层级 | background 0 / workspace 1 / toolbar 40 / overlay 50 / nested menu 60 |
+
+系统 UI 字体优先，Inter 同源加载；中文回退 PingFang SC / Hiragino Sans GB / Microsoft YaHei。正文 16/24、列表与控件 14/20、元数据 12/16、页面标题 28/36；常规字重 400/500，标题 600。数字使用 tabular-nums。禁止用超大标题降低文献信息密度。
+
+应用图标统一 Lucide，常规 16px，描边 1.75；PDF 引擎继续使用其自身一致的图标系统。图标按钮必须有可访问名称。保留既有 ARIA、键盘搜索、焦点反馈、菜单导航和 Escape 关闭行为。
+
+Collection 行、文件夹图标、名称和展开按钮均使用普通箭头 `cursor: default`，并禁用无意义的文字选择；重命名 Input 单独恢复 `cursor: text` 与文字选择。拖拽热区仍使用 col-resize，论文页签保留 grab / grabbing。不要对整站设置统一 cursor。
+
+## Motion Tokens 与交互
+
+| 场景 | Token / 规则 |
+| --- | --- |
+| Hover / Focus | `--motion-fast` 140ms / `--motion-normal` 180ms，轻微填充与边缘变化 |
+| Press | scale .98；只在按下时，正常布局尺寸不变 |
+| 选择移动 / Sheet / 页面进入 | `--motion-slow` 240ms；导航使用 transform 与 `--motion-spring` cubic-bezier(.22,1,.36,1) |
+| 常规缓动 | `--motion-ease` cubic-bezier(.2,0,0,1) |
+| Popup | 180ms opacity + .98 scale，保留 Radix 的触发点、焦点与关闭动画 |
+| Collection 展开 | Radix measured height，180ms；可立即逆转或继续操作，不等待动画 |
+| 页面进入 | 240ms 淡入与 4px 位移；仅 Overview / Settings，PDF 实例不参与 |
+| 环境光 | CSS 渐变层 28s 缓慢 transform；手机关闭，Reader 内暂停 |
+| Loading | 共享 Skeleton 1.8s 低对比 shimmer；PDF 预览骨架与文字状态；导入保留原有状态文本 |
+
+只有两个低饱和光斑，不新增粒子或网格。背景继续使用现有同源 WebP 与更厚的中性遮罩，避免背景图纹理抢占内容注意力。不会请求第三方图片，也不改变图片许可证。
+
+`prefers-reduced-motion: reduce` 完全移除自定义动画、平滑滚动和按压缩放；不影响选择与反馈结果。高对比、减少透明度与强制配色使用实色背景、关闭光学层与环境光。系统媒体查询是否受支持取决于浏览器；未支持 backdrop-filter 的环境走实色 fallback。
 
 ## Spatial Reader 与 Floating Paper
 
@@ -102,28 +133,16 @@ Details 保留作者、会议、摘要、链接、完整编辑、下载、删除
 
 大型导航使用稳定 CSS 玻璃。顶部页签容器采用 `LiquidGlassSurface` 的 CSS 材质；Info 与沉浸按钮所在的小型控制组启用 `refract`，仅在 Chromium 且语法支持时启用 SVG `feImage` + `feDisplacementMap`。位移场由圆角矩形边缘法线生成，只在尺寸变化时重算，并限制在不超过 320×100px 的控件；没有逐帧光学动画。Clear 控件模糊 8px，模糊先于位移，保留边缘折射；前景文字、图标和命中坐标不参与位移。
 
-CSS.supports 仅用于语法门槛，不是画面支持证明。Chrome 的增强与关闭增强截图使用相同栅格背景做像素对照，结果记录于性能证据目录。WebKit、Firefox 使用实际验证过的 CSS Glass，不传 SVG backdrop URL。Edge 与 Chrome 共用 Chromium 路径，本轮没有单独安装 Edge 验证。Firefox 动态 contrast 模拟会使既有样式表保留旧计算值，因此该测试在设定偏好后重新加载，并另测原生 forced-colors 首选项。
+CSS.supports 仅用于语法门槛，不是画面支持证明。Chrome 的增强与关闭增强截图使用相同栅格背景做像素对照，结果记录于性能证据目录。WebKit、Firefox 不传 SVG backdrop URL。Firefox 在 Reader 使用更厚实的材质替代导航和阅读工具栏的 backdrop blur，保留边缘与阴影；Overview、Settings 与弹层仍使用 CSS Glass。生产 CSS 必须把带前缀的 filter 声明放在标准声明之前，避免前缀优化删除 Firefox 的重置规则。Edge 与 Chrome 共用 Chromium 路径，本轮没有单独安装 Edge 验证。Firefox 动态 contrast 模拟会使既有样式表保留旧计算值，因此该测试在设定偏好后重新加载，并另测原生 forced-colors 首选项。
 
 原生 PDF 悬浮栏通过公开 `::part(toolbar)` 与主题 token 统一材质。缩略图和目录按当前产品要求使用可调整宽度的 dock：点击条目后仍常驻，只有切换面板或主动关闭时收起；也可从折叠工具菜单唤出。搜索仍使用临时 overlay / sheet，Info 仍为浮层。没有引入 Headless 重写，也没有在舞台或 PDF 上添加 WebGL、DOM 截图复制或光学滤镜。
 
 高对比、减少透明度关闭光学层、背景图及渐变并使用实色。`prefers-reduced-motion` 关闭非必要过渡。缺少 backdrop-filter 时使用实色浮层。系统减少透明度媒体查询的支持取决于浏览器。
 
-## Background System
+## 验证与维护约束
 
-继续复用六张本地 2560×1440 WebP，总量约 150KiB，无运行时第三方图片请求。平滑抽象画面压缩后小于建议体积，分辨率和许可均保留。作者、来源、许可证见 [背景资源登记](../public/backgrounds/SOURCES.md)。
+本轮记录与截图见 [Liquid Glass 升级记录](LIQUID_GLASS_UPGRADE.md)。上一轮 Reader 缩略图/目录常驻、底部单行工具与 PDF 主题跟随规则继续有效，参见 [紧凑阅读修正](READER_COMPACT_UPDATE.md)。
 
-默认浅色 Ice Channel（cool-light-2），默认深色 Ming Huang 银蓝阴影（cool-dark-2）。前者提供均匀冰蓝空间，后者使深色玻璃有可辨环境光。Silver 褶皱会分散阅读注意力，Teal 的局部色彩更强，保留为候选。六候选均在 UI 2.0 当前 Reader 的两种主题中实际渲染比较。[候选实拍](screenshots/spatial-ui/after/audit/)
+测试在隔离的 GitHub API 模拟接口上操作合成 PDF，不连接或修改用户真实论文库。生产环境不内置演示论文。完整构建、Lint、类型检查、单元测试、浏览器交互、响应式和性能结果需实际运行后记录，不能用“编译通过”替代视觉验收。
 
-背景不随 PDF 滚动。只有一个全局固定图片层和独立遮罩；更换主题只下载当前主题所用文件。`--background-image:none` 提供纯色底验证。
-
-## 视觉验收与开发约束
-
-[改造前](screenshots/spatial-ui/before/) · [八种阅读组合](screenshots/spatial-ui/after/) · [主题、背景和响应式](screenshots/spatial-ui/after/audit/) · [性能与光学对照](screenshots/spatial-ui/performance/)
-
-所有截图来自生产构建和合成测试 PDF。测试使用隔离的 GitHub API 模拟接口，不访问或修改私人论文库。截图前后对比包含默认 Info 宽边栏到按需浮层、旧灰底到透明舞台、普通到沉浸及单双栏。
-
-第一轮截图发现底部缩放按钮重复、Inspector 长标题撑大内部容器、浮层动画中间帧影响比较。已删除重复控制，约束字段网格与滚动容器宽度，并在采集时完成动画。首轮曾将原生面板统一为 overlay；随后按阅读反馈将缩略图与目录恢复为常驻 dock，搜索和 Info 仍按需出现。当前工具栏与主题规则见 [Reader 紧凑布局修正](READER_COMPACT_UPDATE.md)。
-
-维护时优先使用共享 token、基础 UI 和既有 Workspace 服务。严禁为视觉改变数据模型、对 PDF 正文做玻璃处理、在模式切换时更换 Viewer 的非 live 配置，或新加持续高开销的动画依赖。最终功能与性能结果见 [UI 2.0 验证记录](UI_2_VALIDATION.md)。
-
-设计依据为 [Apple HIG](https://developer.apple.com/design/human-interface-guidelines/)、[Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/) 和 [EmbedPDF Layout](https://www.embedpdf.com/docs/viewer/react/customize/layout)。apple-design 本地资料中 `liquid-glass.md` 的功能层原则、`layout.md` 的层级与对齐、`popovers.md` 的临时信息规范用于 Web 组件实现。参考项目代码与许可证的核查见 [技术调研](UI_2_RESEARCH.md)。
+后续开发先复用 Token 与基础组件。禁止为视觉改造修改数据模型、持久化协议、PDF 缓存/LRU、阅读相机或 Pages 部署方式；不得引入新的笔记、关系网络、AI 或项目管理模块。

@@ -1,6 +1,7 @@
 import './styles/index.css';
 import './styles/reader.css';
 import './styles/glass.css';
+import './styles/motion.css';
 import { createRoot } from 'react-dom/client';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { WorkspaceProvider, useWorkspace } from './app/workspace';
@@ -9,6 +10,8 @@ import { ThemeProvider } from './context/theme-provider';
 import { ApplicationShell } from './components/layout/application-shell';
 import type { WorkspacePage } from './components/layout/application-shell';
 import { Toaster } from './components/ui/sonner';
+import { Skeleton } from './components/ui/skeleton';
+import { useGlassLighting } from './hooks/use-glass-lighting';
 
 const Reader = lazy(() => import('./pages/Reader'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -22,6 +25,7 @@ function route(): { page: WorkspacePage; id?: string } {
 }
 
 function App() {
+  useGlassLighting();
   const w = useWorkspace();
   const [current, setRoute] = useState(route);
   useEffect(() => {
@@ -41,7 +45,9 @@ function App() {
   }, [w]);
   return <>
     <ApplicationShell page={current.page} id={current.id}>
-      <Suspense fallback={<main id="main" tabIndex={-1} className="p-4 text-sm text-muted-foreground">Loading workspace…</main>}>
+      <Suspense fallback={<main id="main" tabIndex={-1} className="page-content space-y-4" aria-busy="true" aria-label="Loading workspace">
+        <span className="sr-only" role="status">Loading workspace…</span><Skeleton className="h-8 w-40" /><Skeleton className="h-24 w-full" />
+      </main>}>
         {current.page === 'settings' ? <Settings section={current.id} /> : current.page === 'reader' ? <Reader id={current.id} /> : <Overview />}
       </Suspense>
     </ApplicationShell>

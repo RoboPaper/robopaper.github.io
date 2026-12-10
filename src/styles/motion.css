@@ -1,0 +1,113 @@
+/* One interaction language, independent of content and PDF rendering. */
+[data-slot="button"], [data-slot="tabs-trigger"], [data-slot="sidebar-menu-button"],
+.collection-row, .library-stat button, .reader-tab, [data-slot="table-row"] {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: var(--motion-normal);
+  transition-timing-function: var(--motion-ease);
+}
+[data-slot="button"] { border-radius: var(--radius-control); }
+[data-slot="button"][data-variant="default"] { box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 3px rgb(0 0 0 / .06); }
+[data-slot="button"][data-variant="outline"] { background: color-mix(in srgb, var(--background) 75%, transparent); }
+[data-slot="button"]:active:not(:disabled, [aria-disabled="true"]) { transform: scale(var(--press-scale)); }
+[data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"] { border-radius: var(--radius-input); }
+[data-slot="input"]:focus-visible, [data-slot="textarea"]:focus-visible, [data-slot="select-trigger"]:focus-visible {
+  background: color-mix(in srgb, var(--popover) 85%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 15%, transparent);
+}
+[data-slot="sidebar-menu-button"] { border-radius: var(--radius-control); }
+.collection-row { border-radius: var(--radius-control); cursor: default; user-select: none; }
+.collection-row button { cursor: default; }
+.collection-row input { cursor: text; user-select: text; }
+.collection-children { overflow: hidden; }
+.collection-children[data-state="open"], [data-slot="collapsible-content"][data-state="open"] {
+  animation: slideDown var(--motion-normal) var(--motion-ease);
+}
+.collection-children[data-state="closed"], [data-slot="collapsible-content"][data-state="closed"] {
+  animation: slideUp var(--motion-normal) var(--motion-ease);
+}
+.workspace-navigation { position: relative; isolation: isolate; }
+.navigation-selection {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: var(--nav-height, 32px);
+  border-radius: var(--radius-control);
+  background: var(--edge-gradient), var(--surface-selected);
+  box-shadow: var(--surface-shadow), inset 0 0 0 var(--border-width) var(--edge-border);
+  transform: translateY(var(--nav-y, 0px));
+  opacity: var(--nav-opacity, 0);
+  transition: transform var(--motion-slow) var(--motion-spring), opacity var(--motion-normal) var(--motion-ease);
+  pointer-events: none;
+  z-index: -1;
+}
+.research-shell .workspace-navigation [data-active="true"] { background: transparent; box-shadow: none; }
+.research-shell .workspace-navigation [data-active="true"] > svg { color: var(--primary); }
+.library-toolbar {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-input);
+  background: var(--edge-gradient), color-mix(in srgb, var(--card) 75%, transparent);
+}
+.papers-overview [data-slot="table-body"] [data-slot="table-row"]:hover { background: var(--surface-hover); }
+.papers-overview [data-slot="table-row"][data-state="selected"] {
+  background: var(--surface-selected);
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+.papers-overview [data-slot="table-head"] { color: var(--muted-foreground); font-size: var(--text-xs); }
+.papers-overview [data-slot="table-head"][aria-sort] { color: var(--foreground); }
+.papers-overview [data-slot="table-header"] { background: color-mix(in srgb, var(--muted) 50%, var(--card)); }
+.pdf-loading-preview {
+  display: grid;
+  gap: var(--space-3);
+  width: 160px;
+  padding: var(--space-6) var(--space-4);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-input);
+  background: var(--card);
+}
+[data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"] {
+  background: rgb(5 13 20 / .38);
+  animation-duration: var(--motion-normal);
+}
+[data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"],
+[data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"], [data-slot="select-content"] {
+  animation-duration: var(--motion-normal);
+  animation-timing-function: var(--motion-ease);
+  --tw-enter-scale: .98;
+  --tw-exit-scale: .98;
+}
+[data-slot="sheet-content"] { animation-duration: var(--motion-slow); }
+/* Short route entrances do not remount documents or animate their pixels. */
+.papers-overview, main[data-page="settings"] { animation: workspace-enter var(--motion-slow) var(--motion-ease); }
+[data-slot="skeleton"] {
+  background-image: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--foreground) 5%, transparent) 50%, transparent 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.8s ease-in-out infinite;
+}
+@keyframes ambient-drift { to { transform: translate3d(3%, -2%, 0) scale(1.03); } }
+@keyframes workspace-enter { from { opacity: .6; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes skeleton-shimmer { to { background-position: -200% 0; } }
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="button"]:hover:not(:disabled) { border-color: color-mix(in srgb, var(--foreground) 22%, transparent); }
+  [data-slot="button"][data-variant="outline"]:hover { background: var(--surface-hover); box-shadow: var(--surface-shadow); }
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .app-background::after { animation: none; }
+  .glass-light::before, .glass-optics::after { display: none; }
+  :root { --material-blur: 12px; --glass-blur: 8px; }
+  .library-toolbar { padding: var(--space-2); }
+}
+@media (max-width: 767px) {
+  header .global-search { flex: 0 0 auto; width: 2rem; padding-inline: 0; justify-content: center; }
+  header .global-search > span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .glass-light::before, .glass-optics::after { display: none; }
+  [data-slot="button"]:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .app-background::after { display: none; }
+  .library-toolbar, .library-stat { background: var(--card); box-shadow: none; }
+  .navigation-selection { background: var(--accent); border: 1px solid var(--ring); }
+}

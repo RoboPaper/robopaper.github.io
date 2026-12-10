@@ -9,6 +9,7 @@ export function LiquidGlassSurface({ children, className = '', refract = false, 
   useEffect(() => {
     const element = host.current;
     if (!element || !refract || !/Chrome\//.test(navigator.userAgent) || !CSS.supports('backdrop-filter', 'url(#test)')) return;
+    if (['(prefers-reduced-motion: reduce)', '(prefers-reduced-transparency: reduce)', '(prefers-contrast: more)', '(forced-colors: active)'].some(query => matchMedia(query).matches)) return;
     let frame = 0;
     const observer = new ResizeObserver(([entry]) => {
       cancelAnimationFrame(frame);

@@ -154,7 +154,7 @@ function Exports() {
 
 export default function Settings({ section }: {section?:string}) {
   const selected = sections.find(item => item.value === section)?.value ?? 'connection';
-  return <Main id="main" tabIndex={-1}>
+  return <Main id="main" tabIndex={-1} data-page="settings">
     <div className="space-y-0.5">
       <h1 className="page-title">Settings</h1>
       <p className="text-muted-foreground">Manage your library connection, appearance and exports.</p>

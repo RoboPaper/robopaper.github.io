@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
+import { Collapsible, CollapsibleContent } from './ui/collapsible';
 import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from './ui/sidebar';
 import { cn } from '@/lib/utils';
 import { now } from '../services/model';
@@ -92,10 +93,10 @@ function CategoryItem({ node, depth, expanded, open, onToggle, onSelect }: {
     }, 'Renaming collection and syncing PDF folders…');
   }
 
-  return <li>
+  return <Collapsible asChild open={expanded}><li>
     <div role="treeitem" aria-label={node.name} aria-level={depth + 1} aria-expanded={hasChildren ? expanded : undefined} aria-selected={selected} tabIndex={0} title={node.name}
       style={{ paddingInlineStart: 4 + depth * 14 }}
-      className={cn('group flex min-h-8 w-full min-w-0 items-center gap-0.5 rounded-md text-sm outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+      className={cn('collection-row group flex min-h-8 w-full min-w-0 cursor-default select-none items-center gap-0.5 rounded-md text-sm outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring',
         selected && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground')}
       onClick={() => onSelect(node.categoryId)}
       onContextMenu={event => { if (w.client) { event.preventDefault(); setMenu(true); } }}
@@ -143,11 +144,11 @@ function CategoryItem({ node, depth, expanded, open, onToggle, onSelect }: {
         </DropdownMenuContent>
       </DropdownMenu>}
     </div>
-    {hasChildren && expanded && <ul role="group" className="space-y-0.5">
+    {hasChildren && <CollapsibleContent className="collection-children"><ul role="group" className="space-y-0.5">
       {node.children.map(child => <CategoryItem key={child.id} node={child} depth={depth + 1} expanded={open[child.categoryId] ?? true}
         open={open} onToggle={onToggle} onSelect={onSelect} />)}
-    </ul>}
-  </li>;
+    </ul></CollapsibleContent>}
+  </li></Collapsible>;
 }
 
 function CategoryList({ nodes, depth = 0, open, onToggle, onSelect }: {

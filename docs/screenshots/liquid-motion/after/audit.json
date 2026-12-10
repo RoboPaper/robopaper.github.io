@@ -1,0 +1,18 @@
+{
+  "browser": "chromium",
+  "themes": {
+    "dark": {
+      "primary": 15.190288631067133,
+      "secondary": 8.124113689792829,
+      "button": 8.316351997121515,
+      "panelRadius": "18px"
+    },
+    "light": {
+      "primary": 13.44675378170536,
+      "secondary": 5.674838892686923,
+      "button": 5.842196339869166,
+      "panelRadius": "18px"
+    }
+  },
+  "errors": []
+}
