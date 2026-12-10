@@ -7,7 +7,7 @@ import type { Editable } from '../services/model';
 import { Choice, ErrorText } from './Controls';
 import { Button } from './ui/button';
 
-type Row = ArxivSource & { phase: 'pending'|'fetching'|'ready'|'importing'|'imported'|'error'; metadata?: Editable; detail?: string; paperId?: string };
+type Row = ArxivSource & { phase: 'pending'|'fetching'|'ready'|'importing'|'imported'|'error'; metadata?: Editable; detail?: string; paperId?: string; collectionChanged?: boolean };
 
 export function ArxivBatchImport({ source, onBusyChange, close }: {source:string; onBusyChange:(value:string)=>void; close:()=>void}) {
   const w = useWorkspace();
@@ -58,12 +58,14 @@ export function ArxivBatchImport({ source, onBusyChange, close }: {source:string
         patch(row.line,{phase:'importing',detail:'Checking library…',error:undefined});
         try {
           let paperId='';
+          let categoryIds=row.metadata!.category_ids;
           await w.transact('Imported '+row.metadata!.title,async api => {
-            const result=await importArxivPaper(api,row.metadata!,detail => patch(row.line,{detail}));
+            const result=await importArxivPaper(api,row.metadata!,detail => patch(row.line,{detail}),row.collectionChanged ?? false);
             paperId=result.paperId;
+            categoryIds=result.library.papers.find(paper=>paper.id===paperId)!.category_ids;
             return result.library;
           },`Importing paper ${index+1} / ${ready.length}…`);
-          patch(row.line,{phase:'imported',paperId,detail:undefined});
+          patch(row.line,{phase:'imported',paperId,metadata:{...row.metadata!,category_ids:categoryIds},detail:undefined});
         } catch (error) { patch(row.line,{phase:'error',error:messages(error),detail:undefined}); }
       }
       // Also reconcile jobs whose import succeeded before a polling/assignment error.
@@ -94,7 +96,7 @@ export function ArxivBatchImport({ source, onBusyChange, close }: {source:string
           <div className="min-w-0 space-y-1"><p className="text-xs font-medium">Collection · line {row.line}</p>
             <Choice label={`Collection for line ${row.line}`} value={row.metadata.category_ids[0] ?? ''} disabled={busy || row.phase==='imported'}
               options={[{value:'',label:'Unassigned (Inbox)'},...w.library.categories.map(category=>({value:category.id,label:(category.parent_id?'↳ ':'')+category.name}))]}
-              onChange={id => patch(row.line,{metadata:{...row.metadata!,category_ids:id?[id]:[]}})} />
+              onChange={id => patch(row.line,{metadata:{...row.metadata!,category_ids:id?[id]:[]},collectionChanged:true})} />
             {row.metadata.category_ids.length>1 && <p className="text-xs text-muted-foreground">Existing collections are kept until you choose a different collection.</p>}
           </div>
         </div>}

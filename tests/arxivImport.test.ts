@@ -75,6 +75,15 @@ describe('Batch arXiv import',()=>{
     await expect(importArxivPaper(h.api,{...metadata,category_ids:['missing']},()=>{})).rejects.toThrow(/no longer exists/);
     expect(h.importJob).not.toHaveBeenCalled();
   });
+  it('keeps current remote collections when the user did not change the selection',async()=>{
+    const library=structuredClone(fixtureLibrary);
+    Object.assign(library.papers[0],{arxiv_id:metadata.arxiv_id,arxiv_version:2,category_ids:['dex']});
+    const h=harness(library);
+    const result=await importArxivPaper(h.api,metadata,()=>{},false);
+    expect(result.library.papers[0].category_ids).toEqual(['dex']);
+    expect(h.commit).not.toHaveBeenCalled();
+    expect(h.importJob).not.toHaveBeenCalled();
+  });
   it('does not accept an unverified workflow result',async()=>{
     const h=harness();
     h.importJob.mockResolvedValueOnce({paper_id:'missing',commit:'not-a-sha'});

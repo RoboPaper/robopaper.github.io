@@ -32,12 +32,12 @@ export function confirmedArxivMetadata(source: ArxivSource, value: unknown) {
 type ImportAPI = Pick<GitHub, 'snapshot' | 'importJob' | 'commit' | 'lifetime'>;
 
 /** Each retry re-reads the library: a lost response must not create a second import. */
-export async function importArxivPaper(api: ImportAPI, metadata: Editable, status: (value: string) => void) {
+export async function importArxivPaper(api: ImportAPI, metadata: Editable, status: (value: string) => void, assignCollections = true) {
   metadata = editableSchema.parse(metadata);
   if (!metadata.arxiv_id || !metadata.arxiv_version) throw new Error('Fetch and confirm arXiv metadata first.');
   let {library} = await api.snapshot();
-  if (metadata.category_ids.some(id => !library.categories.some(category => category.id===id))) throw new Error('A selected collection no longer exists. Choose collections again.');
   let paper = library.papers.find(item => item.arxiv_id?.toLowerCase() === metadata.arxiv_id!.toLowerCase());
+  if ((assignCollections || !paper) && metadata.category_ids.some(id => !library.categories.some(category => category.id===id))) throw new Error('A selected collection no longer exists. Choose collections again.');
   if (paper && (paper.arxiv_version ?? 0) > metadata.arxiv_version) throw new Error('The library already contains a newer version. Fetch metadata again.');
   if (!paper || (paper.arxiv_version ?? 0) < metadata.arxiv_version) {
     const result = await api.importJob<{paper_id:string;commit:string}>('import', {
@@ -50,7 +50,7 @@ export async function importArxivPaper(api: ImportAPI, metadata: Editable, statu
     }
   }
   const paperId = paper.id;
-  if (JSON.stringify(paper.category_ids) !== JSON.stringify(metadata.category_ids)) {
+  if (assignCollections && JSON.stringify(paper.category_ids) !== JSON.stringify(metadata.category_ids)) {
     status('Assigning collections…');
     library = await api.commit('Assign imported paper collections', fresh => {
       const current = fresh.papers.find(item => item.id === paperId);
