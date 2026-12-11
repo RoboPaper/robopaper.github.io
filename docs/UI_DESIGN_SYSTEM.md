@@ -94,7 +94,7 @@ RoboPaper 是个人学术文献管理系统，覆盖 Overview、Library（Cards 
 
 ## 背景
 
-`public/backgrounds/linear-atmosphere-light.webp`（12KB）与 `linear-atmosphere-dark.webp`（15KB）是 2560×1440 的本地生成图：确定性 value-noise 星云 + 左上冷靛蓝径向光 + 底部暖紫光 + 细颗粒去 banding。浅色平均亮度约 247、暗部约 9.8 标准差；深色平均 RGB 约 17/18/34。生成脚本在 `docs/qa/linear-2026-12-11/generate-backgrounds.py`，可重跑。
+`public/backgrounds/linear-atmosphere-light.webp`（13KB）与 `linear-atmosphere-dark.webp`（15KB）是 2560×1440 的本地生成图：确定性 value-noise 星云 + 左上冷靛蓝径向光 + 右下淡紫/天蓝 + 细颗粒去 banding。浅色使用“向颜料混色”而不是加光，平均 RGB 约 239/239/252，通道标准差 3.9/4.2/8.2；深色平均 RGB 约 17/18/34。生成脚本在 `docs/qa/linear-2026-12-11/generate-backgrounds.py`，可重跑。
 
 背景是固定单层 `.app-background`：`background-size: cover`，上覆 `--background-overlay`，`::after` 再加一层静态径向光。没有 Canvas、WebGL、视频、远程图片、指针跟随或视差。背景图只在同一主题内请求一次；切换主题会请求对应的另一张图（同源）。`/backgrounds/SOURCES.md` 记录来源与再生成方式。
 

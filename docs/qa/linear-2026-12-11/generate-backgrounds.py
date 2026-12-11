@@ -66,17 +66,32 @@ dark = render(
     0.55,
 )
 
-light = render(
-    '#f1f1f4',
+# Light needs tinting rather than additive light: on a near-white base an
+# additive glow is almost invisible. Each blob mixes the canvas toward a pale
+# pigment, modulated by the same cloud field, then a small vignette and grain.
+def render_light(base, blobs, grain, vignette_strength):
+    img = np.empty((H, W, 3), np.float32)
+    img[:] = hexrgb(base)
+    for cx, cy, rx, ry, color, strength, angle in blobs:
+        m = gauss(cx, cy, rx, ry, angle) * (0.70 + 0.55 * cloud)
+        a = np.clip(m[..., None] * strength, 0.0, 0.9)
+        img = img * (1.0 - a) + hexrgb(color) * a
+    r = np.sqrt(((x - 0.5) * 1.15) ** 2 + ((y - 0.5) * 1.0) ** 2)
+    v = 1.0 - vignette_strength * np.clip((r - 0.25) / 0.75, 0, 1) ** 1.6
+    img *= v[..., None]
+    img = img + rng.normal(0.0, grain, (H, W, 1)).astype(np.float32)
+    return np.clip(img, 0.0, 1.0)
+
+light = render_light(
+    '#f7f7f9',
     [
-        (0.10, 0.00, 0.62, 0.55, '#5e6ad2', 0.085, -0.2),
-        (0.55, 0.10, 0.42, 0.38, '#a78bfa', 0.055, -0.2),
-        (0.95, 0.85, 0.50, 0.50, '#7dd3fc', 0.05, 0.3),
-        (0.50, 1.05, 0.60, 0.35, '#e8e8ee', 0.20, 0.0),
+        (0.00, -0.06, 0.72, 0.64, '#d8ddf2', 0.48, -0.2),
+        (0.58, 0.02, 0.50, 0.46, '#ecdcf6', 0.30, -0.2),
+        (1.00, 0.95, 0.56, 0.56, '#d6ecf4', 0.22, 0.3),
+        (0.52, 1.10, 0.66, 0.42, '#f7e8cd', 0.10, 0.0),
     ],
-    ('#8b93e8', 0.10, 0.20, 0.55),
-    0.0016,
-    0.16,
+    0.0014,
+    0.05,
 )
 
 out = Path(__file__).resolve().parents[3] / 'public' / 'backgrounds'
