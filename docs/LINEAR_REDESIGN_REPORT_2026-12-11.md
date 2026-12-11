@@ -142,8 +142,8 @@ Inter / 系统栈；正文 15/24，UI 13/20，元数据 12/16；标题 600、字
 
 ## 部署与生产验证
 
-- 代码提交：`02e8b77`（`main`），推送后 GitHub Pages 工作流 `Deploy GitHub Pages` 运行 `48776888505` 成功。
-- 生产 CSS 已包含 `linear-atmosphere` 与 `navigation-panel`；`/backgrounds/linear-atmosphere-light.webp` 返回 `200 image/webp`。
+- 最终代码提交：`8f79cf4`（`main`），GitHub Pages 工作流 `Deploy GitHub Pages` 运行 `48777732178` 成功；此前 `02e8b77` / `2af7c04` 的部署同样成功。
+- 生产 CSS 已包含 `linear-atmosphere` 与 `navigation-panel`；`/backgrounds/linear-atmosphere-light.webp` 返回 `200 image/webp`，线上文件 SHA-256 与本地 `2a1fc13d…7bcf` 一致。
 - 在 `https://robopaper.github.io` 上直接运行 Premium Smoke（Chromium）：
   - “renders all workspace pages in both appearances” 通过；
   - “resizes the menu with bounds, keyboard, pointer capture and remembered collapse” 通过。
