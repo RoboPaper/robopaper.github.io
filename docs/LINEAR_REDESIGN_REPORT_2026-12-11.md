@@ -140,6 +140,15 @@ Inter / 系统栈；正文 15/24，UI 13/20，元数据 12/16；标题 600、字
 - 背景图请求 1 次、46ms；JS heap 约 10MB。
 - 无持续 rAF 循环；低性能/触屏降级为静态材质；`prefers-reduced-transparency` 关闭背景与 blur。
 
+## 部署与生产验证
+
+- 代码提交：`02e8b77`（`main`），推送后 GitHub Pages 工作流 `Deploy GitHub Pages` 运行 `48776888505` 成功。
+- 生产 CSS 已包含 `linear-atmosphere` 与 `navigation-panel`；`/backgrounds/linear-atmosphere-light.webp` 返回 `200 image/webp`。
+- 在 `https://robopaper.github.io` 上直接运行 Premium Smoke（Chromium）：
+  - “renders all workspace pages in both appearances” 通过；
+  - “resizes the menu with bounds, keyboard, pointer capture and remembered collapse” 通过。
+- 生产站页面、主题、导航互斥、背景与拖拽行为与本地 `dist` 一致。
+
 ## 限制
 
 - **Firefox**：本机 Playwright Firefox 159 在 `browser.newPage()` 即崩溃（`about:blank` 也一样），与页面代码无关；Chromium / WebKit 全绿。部署工作流不跑浏览器测试，不受影响。
