@@ -1,5 +1,5 @@
 import { Archive, BookOpen, ChevronDown, ChevronRight, FileText, Folder, FolderOpen, FolderPlus, History, Inbox, MoreHorizontal, Settings2 } from 'lucide-react';
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Button } from './ui/button';
@@ -7,6 +7,7 @@ import { Input } from './ui/input';
 import { Collapsible, CollapsibleContent } from './ui/collapsible';
 import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from './ui/sidebar';
 import { cn } from '@/lib/utils';
+import { sortCollections, compareNames } from '../services/libraryPresentation';
 import { now } from '../services/model';
 import { usePref } from '../app/preferences';
 import { useWorkspace } from '../app/workspace';
@@ -41,12 +42,12 @@ export function scopePapers(papers: Paper[], scope: ReturnType<typeof useWorkspa
   return papers;
 }
 
-type CategoryNode = { id: string; name: string; count: number; categoryId: string; children: CategoryNode[] };
+type CategoryNode = { id: string; name: string; count: number; categoryId: string; papers: Paper[]; children: CategoryNode[] };
 
 function buildCategories(papers: Paper[], categories: Category[]): CategoryNode[] {
   const children = new Map<string, Category[]>();
   const members = new Map<string, Paper[]>();
-  for (const category of [...categories].sort((a, b) => a.order - b.order)) {
+  for (const category of sortCollections(categories)) {
     const parent = category.parent_id ?? '';
     const list = children.get(parent) ?? [];
     list.push(category);
@@ -63,20 +64,21 @@ function buildCategories(papers: Paper[], categories: Category[]): CategoryNode[
     for (const child of nested) for (const id of child.ids) ids.add(id);
     return { ids, node: {
       id: 'category:' + category.id, name: category.name, count: ids.size, categoryId: category.id,
+      papers: [...(members.get(category.id) ?? [])].sort((a,b)=>compareNames(a.short_title||a.title,b.short_title||b.title)),
       children: nested.map(child => child.node),
     } };
   }
   return (children.get('') ?? []).map(category => build(category).node);
 }
 
-function CategoryItem({ node, depth, expanded, open, onToggle, onSelect }: {
-  node: CategoryNode; depth: number; expanded: boolean; open: Record<string, boolean>; onToggle: (id: string) => void; onSelect: (id: string) => void;
+function CategoryItem({ node, depth, expanded, open, onToggle, onSelect, onPaper, activePaper }: {
+  node: CategoryNode; depth: number; expanded: boolean; open: Record<string, boolean>; onToggle: (id: string) => void; onSelect: (id: string) => void; onPaper:(id:string)=>void; activePaper?:string;
 }) {
   const w = useWorkspace();
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(node.name);
-  const hasChildren = Boolean(node.children.length);
+  const hasChildren = Boolean(node.children.length || node.papers.length);
   const selected = w.scope === 'category:' + node.categoryId;
 
   function saveName(event: FormEvent) {
@@ -146,17 +148,23 @@ function CategoryItem({ node, depth, expanded, open, onToggle, onSelect }: {
     </div>
     {hasChildren && <CollapsibleContent className="collection-children"><ul role="group" className="space-y-0.5">
       {node.children.map(child => <CategoryItem key={child.id} node={child} depth={depth + 1} expanded={open[child.categoryId] ?? true}
-        open={open} onToggle={onToggle} onSelect={onSelect} />)}
+        open={open} onToggle={onToggle} onSelect={onSelect} onPaper={onPaper} activePaper={activePaper} />)}
+      {node.papers.map(paper=><li key={paper.id} role="none" className="collection-paper" style={{paddingInlineStart:18+(depth+1)*14}}>
+        <SidebarMenuButton isActive={activePaper===paper.id} tooltip={paper.short_title||paper.title}
+          onClick={()=>{onPaper(paper.id);}} data-paper-id={paper.id} className="h-auto min-h-8 py-1.5">
+          <FileText/><span className="truncate">{paper.short_title||paper.title}</span>
+        </SidebarMenuButton>
+      </li>)}
     </ul></CollapsibleContent>}
   </li></Collapsible>;
 }
 
-function CategoryList({ nodes, depth = 0, open, onToggle, onSelect }: {
-  nodes: CategoryNode[]; depth?: number; open: Record<string, boolean>; onToggle: (id: string) => void; onSelect: (id: string) => void;
+function CategoryList({ nodes, depth = 0, open, onToggle, onSelect, onPaper, activePaper }: {
+  nodes: CategoryNode[]; depth?: number; open: Record<string, boolean>; onToggle: (id: string) => void; onSelect: (id: string) => void; onPaper:(id:string)=>void; activePaper?:string;
 }) {
   return <ul role={depth === 0 ? 'tree' : 'group'} aria-label={depth === 0 ? 'Paper collections' : undefined} className="space-y-0.5">
     {nodes.map(node => <CategoryItem key={node.id} node={node} depth={depth} expanded={open[node.categoryId] ?? true}
-      open={open} onToggle={onToggle} onSelect={onSelect} />)}
+      open={open} onToggle={onToggle} onSelect={onSelect} onPaper={onPaper} activePaper={activePaper} />)}
   </ul>;
 }
 
@@ -169,42 +177,23 @@ export function Explorer({ selected, className, onActivate }: { selected?: strin
     for (const category of categories) if (next[category.id] === undefined) next[category.id] = true;
     return next;
   });
-  const data = useMemo(() => buildCategories(papers, categories), [papers, categories]);
-  const deferredScope = useDeferredValue(w.scope);
-  const deferredTag = useDeferredValue(w.tag);
-  const scoped = useMemo(() => scopePapers(papers, deferredScope, categories), [papers, deferredScope, categories]);
-  const visible = useMemo(() => deferredTag ? scoped.filter(paper => paper.tag_ids.includes(deferredTag)) : scoped,
-    [scoped, deferredTag]);
-  const ordered = useMemo(() => deferredScope === 'all' && !deferredTag
-    ? [...visible].sort((a, b) => b.created_at.localeCompare(a.created_at))
-    : visible, [visible, deferredScope, deferredTag]);
+  const data = useMemo(() => buildCategories(w.tag ? papers.filter(p=>p.tag_ids.includes(w.tag)) : papers, categories), [papers,categories,w.tag]);
   const tagCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const paper of papers) for (const id of paper.tag_ids) counts.set(id, (counts.get(id) ?? 0) + 1);
     return counts;
   }, [papers]);
-  const filterLabel = w.tag
-    ? tags.find(tag => tag.id === w.tag)?.name ?? 'Tag'
-    : w.scope === 'important'
-      ? 'Important papers'
-      : w.scope.startsWith('category:')
-        ? categories.find(category => category.id === w.scope.slice(9))?.name ?? 'Collection'
-        : virtual.find(([scope]) => scope === w.scope)?.[1] ?? 'All papers';
-
   const { setScope, setTag } = w;
   const choose = useCallback((scope: ReturnType<typeof useWorkspace>['scope'], tag = '') => {
     setScope(scope);
     setTag(tag);
+    location.hash = '/library';
     onActivate?.();
   }, [setScope, setTag, onActivate]);
-  const showOverview = useCallback(() => {
-    const section = location.hash.replace(/^#\/?/, '').split('/')[0];
-    if (section === 'reader' || section === 'settings') location.hash = '#/';
-  }, []);
   const selectCategory = useCallback((id: string) => {
     choose(('category:' + id) as ReturnType<typeof useWorkspace>['scope']);
-    showOverview();
-  }, [choose, showOverview]);
+  }, [choose]);
+  const openPaper = (id:string)=>{w.open(id);onActivate?.();};
   const toggle = useCallback((id: string) => {
     setOpen(previous => {
       const next = { ...previous, [id]: !(previous[id] ?? true) };
@@ -218,7 +207,7 @@ export function Explorer({ selected, className, onActivate }: { selected?: strin
       <SidebarGroupLabel>Library</SidebarGroupLabel>
       <SidebarMenu>
         {virtual.map(([scope, label, Icon]) => <SidebarMenuItem key={scope}>
-          <SidebarMenuButton isActive={!w.tag && w.scope === scope} tooltip={label}
+          <SidebarMenuButton isActive={location.hash.startsWith('#/library') && !w.tag && w.scope === scope} tooltip={label}
             onClick={() => choose(scope)}>
             <Icon /><span>{label}</span>
             <small className="ms-auto text-xs tabular-nums text-muted-foreground">
@@ -235,7 +224,7 @@ export function Explorer({ selected, className, onActivate }: { selected?: strin
         <Button variant="ghost" size="icon" className="ms-auto size-7" title="New collection" aria-label="New collection"
           disabled={!w.client || w.pending} onClick={() => w.setDialog({ type: 'category' })}><FolderPlus /></Button>
       </div>
-      {data.length ? <CategoryList nodes={data} open={open} onToggle={toggle} onSelect={selectCategory} />
+      {data.length ? <CategoryList nodes={data} open={open} onToggle={toggle} onSelect={selectCategory} onPaper={openPaper} activePaper={selected} />
         : <p className="px-2 py-1 text-xs text-muted-foreground">No collections yet.</p>}
     </SidebarGroup>
 
@@ -261,22 +250,5 @@ export function Explorer({ selected, className, onActivate }: { selected?: strin
       </div>
     </SidebarGroup>
 
-    <SidebarGroup className="min-h-0">
-      <div className="flex items-center gap-2">
-        <SidebarGroupLabel>Papers</SidebarGroupLabel>
-        <span className="truncate text-xs text-muted-foreground">{filterLabel} · {ordered.length}</span>
-      </div>
-      <div>
-        <SidebarMenu>
-          {ordered.map(paper => <SidebarMenuItem key={paper.id}>
-            <SidebarMenuButton isActive={selected === paper.id} tooltip={paper.short_title || paper.title}
-              onClick={() => { w.open(paper.id); onActivate?.(); }} data-paper-id={paper.id}>
-              <FileText /><span className="truncate">{paper.short_title || paper.title}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>)}
-          {!ordered.length && <p className="px-2 py-1 text-xs text-muted-foreground">No papers in this view.</p>}
-        </SidebarMenu>
-      </div>
-    </SidebarGroup>
   </aside>;
 }

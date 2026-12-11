@@ -1,6 +1,6 @@
 # RoboPaper Liquid Glass 设计系统
 
-RoboPaper 是个人学术文献管理系统，面向论文组织、检索与阅读。保留 Overview / Table / Folders、集合、标签、导入、搜索和现有 Reader；视觉工作不扩展为科研项目管理、关系网络或 AI 工作台。
+RoboPaper 是个人学术文献管理系统，面向论文组织、检索与阅读。采用 Overview 首页及 Library（Table / Folders）、集合、标签、导入、搜索和现有 Reader；视觉工作不扩展为科研项目管理、关系网络或 AI 工作台。
 
 首次访问默认深色，已保存的 Light / Dark / System 设置继续生效。`public/theme-init.js` 在首次绘制前应用偏好，`ThemeProvider` 负责运行期间同步。禁止视觉更新清除任何用户设置、文献记录或阅读位置。
 
@@ -149,4 +149,13 @@ CSS.supports 仅用于语法门槛，不是画面支持证明。Chrome 的增强
 
 ## arXiv 导入表单
 
-Import 默认采用 arXiv，Add paper 保留上传。多行导入使用现有 Dialog、Choice、Button 与内容表面，逐篇显示标题/版本和独立 Collection。单篇仍使用完整元数据表单。批量执行不新增页面或库视图；状态与错误就近显示，成功项不可重复提交。操作与验证规则见 [arXiv 批量导入](ARXIV_BATCH_IMPORT.md)。
+Import 与 Add paper 默认采用 arXiv，Upload PDF 保留为可切换标签。多行导入使用现有 Dialog、Choice、Button 与内容表面，逐篇显示标题/版本和独立 Collection。单篇仍使用完整元数据表单。批量执行不新增页面或库视图；状态与错误就近显示，成功项不可重复提交。操作与验证规则见 [arXiv 批量导入](ARXIV_BATCH_IMPORT.md)。
+
+
+## 2026-12-11 原站首页和侧栏规范
+
+Overview 是研究概览，Library 承载原有表格、文件夹、筛选和批量管理。首页分类卡片按自然名称排序，最多展示六个；继续阅读、计数和最近论文都来自已连接的真实个人库，不填充演示内容。阅读节律仅依据每篇论文最近一次访问日期，不推算阅读时长或完整访问次数。
+
+左侧 Collections 在每一级使用数字优先、大小写不敏感的自然名称顺序（2 在 10 之前），分类下直接显示论文。折叠状态保存到现有树偏好；保留重命名、子分类、右键管理和拖入归类。不得重新增加独立的底部 Papers 列表。All papers、Inbox、Recently added、Recently read 为 Library 的智能视图；Inbox 只包含未分类论文，分类后自动移出。标签筛选保留并同步限制文件夹内的可见论文。
+
+常用链接使用带文字的真实外链卡片，在新标签打开，不加载远程图标。背景使用项目所有者提供的 `/backgrounds/background.jpg` 原文件；通过 CSS 中央取景避开上下黑边，浅深色分别叠加可读性遮罩，增强对比度与减少透明度偏好继续覆盖图像/材质。新版 `/new-web/` 的主题与数据保持独立。

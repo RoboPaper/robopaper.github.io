@@ -4,7 +4,7 @@ const baseURL = process.env.ROBOPAPER_BASE_URL ?? 'http://127.0.0.1:4173';
 const edgeExecutable = process.env.ROBOPAPER_EDGE_EXECUTABLE;
 export default defineConfig({
   testDir: './tests',
-  testMatch: process.env.ROBOPAPER_LIVE ? '**/live.spec.ts' : process.env.ROBOPAPER_SPATIAL_BENCH ? '**/spatial-bench.spec.ts' : '**/ui.spec.ts',
+  testMatch: process.env.ROBOPAPER_LIVE ? '**/live.spec.ts' : process.env.ROBOPAPER_SPATIAL_BENCH ? '**/spatial-bench.spec.ts' : ['**/ui.spec.ts','**/home-navigation.spec.ts'],
   timeout: process.env.ROBOPAPER_LIVE ? 300_000 : 35_000,
   fullyParallel: false,
   workers: process.env.ROBOPAPER_LIVE ? 1 : 2,

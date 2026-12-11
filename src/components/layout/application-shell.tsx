@@ -12,7 +12,7 @@ import { Button } from '../ui/button';
 import { SidebarInset, SidebarProvider } from '../ui/sidebar';
 import { SidebarResizeHandle } from './sidebar-resize';
 
-export type WorkspacePage = 'overview' | 'reader' | 'settings';
+export type WorkspacePage = 'overview' | 'library' | 'reader' | 'settings';
 
 export function ApplicationShell({ page, id, children }: { page: WorkspacePage; id?: string; children: ReactNode }) {
   const w = useWorkspace();

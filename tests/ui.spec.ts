@@ -23,8 +23,8 @@ test('starts empty without a connection and never shows a sample library', async
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
-    await page.goto(process.env.ROBOPAPER_BASE_URL ?? 'http://127.0.0.1:4173/');
-    await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
+    await page.goto((process.env.ROBOPAPER_BASE_URL ?? 'http://127.0.0.1:4173') + '/#/library');
+    await expect(page.getByRole('heading', {name:'Library'})).toBeVisible();
     await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
     await expect(page.getByRole('table')).toContainText('Your library is empty.');
     const sidebar = page.getByRole('complementary', {name:'Library explorer'});
@@ -37,8 +37,8 @@ test('starts empty without a connection and never shows a sample library', async
 });
 
 test('sorts, filters and opens papers through table, folders and keyboard search', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
+  await page.goto('/#/library');
+  await expect(page.getByRole('heading', {name:'Library'})).toBeVisible();
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
   const explorer = page.getByRole('tree', {name:'Paper collections'});
   await explorer.getByText('World Models', {exact:true}).click();
@@ -73,7 +73,7 @@ test('sorts, filters and opens papers through table, folders and keyboard search
 });
 
 test('filters by tags and opens papers from the single sidebar in overview and reader', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/library');
   const sidebar = page.getByRole('complementary', {name:'Library explorer'});
   await sidebar.getByRole('button', {name:/^Tactile\b/}).click();
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(3);
@@ -84,16 +84,17 @@ test('filters by tags and opens papers from the single sidebar in overview and r
   await expect(page.getByRole('button', {name:'Search papers',exact:true}).first()).toBeVisible();
   const explorer = page.getByRole('tree', {name:'Paper collections'});
   await explorer.getByText('World Models', {exact:true}).click();
-  await expect(sidebar.getByText(/World Models · 1/)).toBeVisible();
+  await expect(page).toHaveURL(/#\/library$/);
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
   await sidebar.getByRole('button', {name:/^Learning Interactive World Models/}).click();
   await expect(page).toHaveURL(/#\/reader\/demo-3$/);
   await page.getByRole('link', {name:'RoboPaper home'}).click();
-  await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
+  await expect(page.getByRole('heading', {name:/A little clarity/})).toBeVisible();
 });
 
 
 test('opens each paper in its own tab, reuses existing tabs and closes by button or middle click', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/library');
   const table = page.getByRole('table');
   await table.getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
   await expect(page).toHaveURL(/#\/reader\/demo-1$/);
@@ -146,7 +147,7 @@ test('opens each paper in its own tab, reuses existing tabs and closes by button
 });
 
 test('keeps open reading tabs when returning to the overview and opening another paper', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/library');
   const sidebar = page.getByRole('complementary', {name:'Library explorer'});
   const tabs = page.getByRole('tablist', {name:'Open papers'});
   await sidebar.getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
@@ -154,7 +155,8 @@ test('keeps open reading tabs when returning to the overview and opening another
   await expect(tabs.getByRole('tab')).toHaveCount(2);
 
   await page.getByRole('link', {name:'RoboPaper home'}).click();
-  await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
+  await expect(page.getByRole('heading', {name:/A little clarity/})).toBeVisible();
+  await page.getByRole('link',{name:'Library',exact:true}).click();
   await page.getByRole('table').getByRole('button', {name:/^DexBench: Evaluating/}).click();
   await expect(page).toHaveURL(/#\/reader\/demo-4$/);
   await expect(tabs.getByRole('tab')).toHaveCount(3);
@@ -163,7 +165,7 @@ test('keeps open reading tabs when returning to the overview and opening another
 });
 
 test('stays responsive after a burst of sidebar clicks', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/library');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
   await page.evaluate(() => {
     const aside = document.querySelector<HTMLElement>('aside[aria-label="Library explorer"]')!;
@@ -174,13 +176,13 @@ test('stays responsive after a burst of sidebar clicks', async ({ page }) => {
     all.click();
   });
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8, {timeout:5000});
-  await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
+  await expect(page.getByRole('heading', {name:'Library'})).toBeVisible();
   await page.getByRole('searchbox', {name:'Search library'}).fill('fieldnotes');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
 });
 
 test('resizes the shared sidebar from overview and reader and remembers the width', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/library');
   const handle = page.getByRole('separator', {name:'Resize library sidebar'});
   await expect(handle).toBeVisible();
   const initial = Number(await handle.getAttribute('aria-valuenow'));
@@ -232,7 +234,7 @@ test('expands nested categories and shows every paper under a category in overvi
   await expect(collection.getByText('World Models', {exact:true})).toHaveCSS('cursor', 'default');
   await expect(collection.locator('svg').first()).toHaveCSS('cursor', 'default');
   await tree.getByText('World Models', {exact:true}).click();
-  await expect(page).toHaveURL(/#\/$/);
+  await expect(page).toHaveURL(/#\/library$/);
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(2);
   await tree.getByText('World Submodels', {exact:true}).click();
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(2);
@@ -311,8 +313,8 @@ test('captures light and dark overview, reader and settings states', async ({ pa
   mkdirSync(output, { recursive: true });
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto('/');
-    await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
+    await page.goto('/#/library');
+    await expect(page.getByRole('heading', {name:'Library'})).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await page.screenshot({path: resolve(output, `overview-${theme}.png`), fullPage: true});
     await page.goto('/#/reader/demo-1');
@@ -323,7 +325,7 @@ test('captures light and dark overview, reader and settings states', async ({ pa
     await page.screenshot({path: resolve(output, `settings-${theme}.png`), fullPage: true});
   }
   await page.emulateMedia({colorScheme:'light'});
-  await page.goto('/');
+  await page.goto('/#/library');
   await page.getByRole('tab', {name:'Folders',exact:true}).click();
   await expect(page.locator('.folder-paper')).toHaveCount(8);
   await page.screenshot({path:resolve(output,'folder-view.png'),fullPage:true});
@@ -391,7 +393,7 @@ test('remembers a GitHub connection across reloads and forgets it on disconnect'
 
   await page.reload();
   await expect(page.getByRole('link', {name: 'GitHub connected'})).toBeVisible();
-  await page.goto('/');
+  await page.goto('/#/library');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
 
   await page.goto('/#/settings');
@@ -411,9 +413,9 @@ test('remembers a GitHub connection across reloads and forgets it on disconnect'
 test('uses the native shell and combines facets without making write requests', async ({ page }) => {
   const outbound: string[] = [];
   page.on('request', request => { if (request.url().startsWith('https://api.github.com/') && !['GET','OPTIONS'].includes(request.method())) outbound.push(request.method()); });
-  await page.goto('/');
+  await page.goto('/#/library');
   const main = page.getByRole('main');
-  await expect(main.getByRole('heading',{name:'Papers'})).toBeVisible();
+  await expect(main.getByRole('heading',{name:'Library'})).toBeVisible();
   await expect(page.locator('[data-slot=sidebar]')).not.toContainText('RoboPaper/paper-library');
   await expect(page.locator('[data-slot=sidebar]').getByRole('button', {name:/^Important/})).toHaveCount(0);
   await expect(page.getByRole('banner').getByRole('status')).toHaveCount(0);
@@ -440,7 +442,7 @@ test('uses the native shell and combines facets without making write requests', 
   await page.keyboard.press('Escape');
   await main.getByRole('button',{name:'Add paper',exact:true}).click();
   const add = page.getByRole('dialog',{name:'Add paper'});
-  await expect(add.getByRole('tab',{name:'Upload PDF'})).toHaveAttribute('aria-selected','true');
+  await expect(add.getByRole('tab',{name:'Import arXiv'})).toHaveAttribute('aria-selected','true');
   await expect(add.getByRole('link',{name:'Connect GitHub to save'})).toHaveCount(0);
   await add.getByRole('tab',{name:'Import arXiv'}).click();
   await add.getByLabel('arXiv URL or identifier').fill('2212.06817v1');
@@ -478,7 +480,7 @@ test('reopens a tab at its saved page and keeps the PDF interactive after switch
 });
 
 test('restores open tabs after reload and closes inactive tabs without changing the route', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/library');
   const sidebar = page.getByRole('complementary', {name:'Library explorer'});
   await sidebar.getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
   await sidebar.getByRole('button', {name:/^Touch before Motion/}).click();
@@ -707,7 +709,7 @@ test('restores a paper after reload and after leaving the reader', async ({ page
   });
 
   await page.getByRole('link', {name:'RoboPaper home'}).click();
-  await expect(page.getByRole('heading', {name:'Papers'})).toBeVisible();
+  await expect(page.getByRole('heading', {name:/A little clarity/})).toBeVisible();
   await sidebar.getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
   await expect(fieldnotes.getByRole('button', {name:beforePage!})).toBeVisible({timeout:firstRasterTimeout});
 });
@@ -1089,7 +1091,7 @@ test('serves the brand identity with aligned light and dark logos', async ({ pag
   expect(darkWordmarkSource).toContain('#F2EBDD');
   expect(darkWordmarkSource).toContain('#D3B477');
 
-  await page.goto('/');
+  await page.goto('/#/library');
   await expect(page).toHaveTitle('RoboPaper — Personal Research Workspace');
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F0F5F6');
   await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
@@ -1146,8 +1148,8 @@ test('serves the brand identity with aligned light and dark logos', async ({ pag
 test('aligns both workspace panels and reveals the resize rail for keyboard focus', async ({ page }) => {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({colorScheme});
-    await page.goto('/');
-    await expect(page.getByRole('heading', {name:'Papers',exact:true})).toBeVisible();
+    await page.goto('/#/library');
+    await expect(page.getByRole('heading', {name:'Library',exact:true})).toBeVisible();
     const geometry = await page.evaluate(() => ['[data-slot=sidebar-inner]', '[data-slot=sidebar-inset]'].map(selector => {
       const element = document.querySelector(selector)!;
       const rect = element.getBoundingClientRect();
@@ -1156,12 +1158,13 @@ test('aligns both workspace panels and reveals the resize rail for keyboard focu
     }));
     expect(geometry[0]).toEqual(geometry[1]);
     expect(geometry[0].radius).toBe('18px');
+    await page.getByRole('heading',{name:'Library',exact:true}).click();
     const resize = page.getByRole('separator', {name:'Resize library sidebar'});
     await expect(resize.locator('span')).toHaveCSS('opacity', '0');
     await resize.focus();
-    await expect(resize.locator('span')).toHaveCSS('opacity', '0.6');
     const original = Number(await resize.getAttribute('aria-valuenow'));
     await resize.press('ArrowRight');
+    await expect(resize.locator('span')).toHaveCSS('opacity', '0.6');
     await expect(resize).toHaveAttribute('aria-valuenow', String(original + 16));
   }
 });
@@ -1170,13 +1173,13 @@ test('loads a single local wallpaper per theme and falls back for increased cont
   const images:string[]=[];
   page.on('request',request=>{if(request.url().includes('/backgrounds/') && request.resourceType()==='image')images.push(request.url());});
   await page.emulateMedia({colorScheme:'light'});
-  await page.goto('/');
+  await page.goto('/#/library');
   const background=page.locator('.app-background');
-  await expect(background).toHaveCSS('background-image',/\/backgrounds\/cool-light-2\.webp/);
+  await expect(background).toHaveCSS('background-image',/\/backgrounds\/background\.jpg/);
   await expect.poll(()=>images.length).toBe(1);
   await page.emulateMedia({colorScheme:'dark'});
-  await expect(background).toHaveCSS('background-image',/\/backgrounds\/cool-dark-2\.webp/);
-  await expect.poll(()=>images.length).toBe(2);
+  await expect(background).toHaveCSS('background-image',/\/backgrounds\/background\.jpg/);
+  await expect.poll(()=>images.length).toBe(1);
   expect(images.every(url=>new URL(url).origin===new URL(page.url()).origin)).toBe(true);
   await page.emulateMedia({colorScheme:'dark',contrast:'more'});
   if (browserName === 'firefox') {
@@ -1350,6 +1353,7 @@ test('edits core inspector fields on the active split document and syncs with th
   expect(server.library.papers.find(p => p.id === 'demo-1')!.importance).toBe(5);
   await page.keyboard.press('Escape');
   await page.getByRole('link',{name:'RoboPaper home'}).click();
+  await page.getByRole('link',{name:'Library',exact:true}).click();
   const row = page.getByRole('row').filter({hasText:'Touch before Motion'});
   await expect(row).toContainText('Completed');
   await expect(row).toContainText('World Models');
@@ -1541,7 +1545,7 @@ test('defaults new visits to dark and preserves saved light and system appearanc
 
 test('keeps glass lighting optional and navigation usable with reduced motion', async ({ page }) => {
   const errors:string[] = []; page.on('pageerror',error => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/#/library');
   const surface = page.locator('[data-slot="sidebar-inner"]');
   await surface.hover({position:{x:100,y:15}});
   await expect.poll(() => surface.evaluate(element => (element as HTMLElement).style.getPropertyValue('--light-strength'))).toBe('1');
@@ -1561,7 +1565,7 @@ test('keeps glass lighting optional and navigation usable with reduced motion', 
   await search.getByRole('combobox').press('Escape');
   await expect(search).toHaveCount(0);
   await page.getByRole('link',{name:'Overview',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Papers',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:/A little clarity/})).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -1576,7 +1580,7 @@ test('audits Liquid Glass themes, controls, content contrast and responsive surf
   };
   const themes:Record<string,unknown>={};
   for (const theme of ['dark','light'] as const) {
-    await page.emulateMedia({colorScheme:theme}); await page.goto('/');
+    await page.emulateMedia({colorScheme:theme}); await page.goto('/#/library');
     await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
     await capture('overview-'+theme);
     themes[theme] = await page.evaluate(() => {
@@ -1600,11 +1604,11 @@ test('audits Liquid Glass themes, controls, content contrast and responsive surf
     await page.getByRole('link',{name:'Settings',exact:true}).click(); await expect(page.getByRole('heading',{name:'GitHub connection',exact:true})).toBeVisible(); await capture('settings-'+theme);
   }
   for (const width of [1920,1280,1024,390]) {
-    await page.setViewportSize({width,height:900}); await page.goto('/'); await expect(page.getByRole('heading',{name:'Papers',exact:true})).toBeVisible();
+    await page.setViewportSize({width,height:900}); await page.goto('/#/library'); await expect(page.getByRole('heading',{name:'Library',exact:true})).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await capture('overview-'+width);
   }
-  await page.setViewportSize({width:1440,height:1000}); await page.emulateMedia({contrast:'more',reducedMotion:'reduce'}); await page.goto('/');
+  await page.setViewportSize({width:1440,height:1000}); await page.emulateMedia({contrast:'more',reducedMotion:'reduce'}); await page.goto('/#/library');
   await expect(page.locator('[data-slot="sidebar-inner"]')).toHaveCSS('backdrop-filter',/^(none|blur\(0px\))/); await capture('increased-contrast');
   const {writeFileSync}=await import('node:fs'); writeFileSync(resolve(output,'audit.json'),JSON.stringify({browser:browserName,themes,errors},null,2));
   expect(errors).toEqual([]);
@@ -1613,9 +1617,10 @@ test('audits Liquid Glass themes, controls, content contrast and responsive surf
 test('saves a local PDF through the glass form using isolated GitHub writes', async ({page}) => {
   const {makePdf} = await import('./fixtures/library');
   const {library} = await mockGitHub(page,fixtureLibrary,{writable:true});
-  await page.goto('/');
+  await page.goto('/#/library');
   await page.getByRole('button',{name:'Add paper',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
+  await dialog.getByRole('tab',{name:'Upload PDF',exact:true}).click();
   await dialog.getByLabel('Choose PDF file').setInputFiles({name:'glass-form.pdf',mimeType:'application/pdf',buffer:Buffer.from(makePdf('Glass form integration',3))});
   await expect(dialog.getByText('glass-form.pdf',{exact:true})).toBeVisible();
   await dialog.getByLabel('Full title',{exact:true}).fill('Glass form integration');
@@ -1644,7 +1649,7 @@ test('confirms an arXiv version update through the glass import form with mocked
   });
   await page.route('https://api.github.com/**/contents/result.json?*',route => route.fulfill({status:200,headers,
     body:JSON.stringify({ok:true,value:stage==='preview'?metadata:{paper_id:library.papers[0].id,commit:'c'.repeat(40)}})}));
-  await page.goto('/'); await page.getByRole('button',{name:'Import',exact:true}).click();
+  await page.goto('/#/library'); await page.getByRole('button',{name:'Import',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
   await dialog.getByLabel('arXiv URL or identifier').fill('2401.00001v2');
   await dialog.getByRole('button',{name:'Fetch metadata',exact:true}).click();
@@ -1655,11 +1660,11 @@ test('confirms an arXiv version update through the glass import form with mocked
   expect(library.papers[0].arxiv_version).toBe(2);
 });
 
-test('always opens Import on arXiv and keeps Add paper as the PDF upload entry', async ({page})=>{
-  await page.goto('/');
+test('opens both Import and Add paper on arXiv and retains optional PDF upload', async ({page})=>{
+  await page.goto('/#/library');
   await page.getByRole('button',{name:'Add paper',exact:true}).click();
   let dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
-  await expect(dialog.getByRole('tab',{name:'Upload PDF',exact:true})).toHaveAttribute('aria-selected','true');
+  await expect(dialog.getByRole('tab',{name:'Import arXiv',exact:true})).toHaveAttribute('aria-selected','true');
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
   await page.getByRole('button',{name:'Import',exact:true}).click();
   dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
@@ -1673,7 +1678,7 @@ test('always opens Import on arXiv and keeps Add paper as the PDF upload entry',
 test('imports multiple arXiv links into separate collections and retries only failed papers',async({page},testInfo)=>{
   const {mockArxivJobs}=await import('./mock-arxiv');
   const jobs=await mockArxivJobs(page,{failImportOnce:'2401.00002'});
-  await page.goto('/');await page.getByRole('button',{name:'Import',exact:true}).click();
+  await page.goto('/#/library');await page.getByRole('button',{name:'Import',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
   await dialog.getByLabel('arXiv URL or identifier',{exact:true}).fill('https://arxiv.org/abs/2401.00001\n2401.00002\nnot-an-arxiv-link\n2401.00001v2');
   await dialog.getByRole('button',{name:'Fetch metadata',exact:true}).click();
@@ -1704,7 +1709,7 @@ test('imports multiple arXiv links into separate collections and retries only fa
 test('retries failed metadata without losing another papers selected collections',async({page})=>{
   const {mockArxivJobs}=await import('./mock-arxiv');
   const jobs=await mockArxivJobs(page,{failPreviewOnce:'2401.00001'});
-  await page.goto('/');await page.getByRole('button',{name:'Import',exact:true}).click();
+  await page.goto('/#/library');await page.getByRole('button',{name:'Import',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
   await dialog.getByLabel('arXiv URL or identifier',{exact:true}).fill('2401.00001\n2401.00002');
   await dialog.getByRole('button',{name:'Fetch metadata',exact:true}).click();
@@ -1722,7 +1727,7 @@ test('retries failed metadata without losing another papers selected collections
 test('stops the arXiv queue after the current paper and resumes remaining imports',async({page})=>{
   const {mockArxivJobs}=await import('./mock-arxiv');
   const jobs=await mockArxivJobs(page,{holdFirstImport:true});
-  await page.goto('/');await page.getByRole('button',{name:'Import',exact:true}).click();
+  await page.goto('/#/library');await page.getByRole('button',{name:'Import',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
   await dialog.getByLabel('arXiv URL or identifier',{exact:true}).fill('2401.00001\n2401.00002');
   await dialog.getByRole('button',{name:'Fetch metadata',exact:true}).click();

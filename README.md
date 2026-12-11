@@ -4,6 +4,8 @@ Personal Research Workspace for organizing, reading and importing academic paper
 
 [Open RoboPaper](https://robopaper.github.io/)
 
+Original app: Overview at `#/`, paper management at `#/library`, and papers nested under naturally sorted collection folders. [Home and Library guide](docs/ORIGINAL_HOME_LIBRARY.md).
+
 [Try New Web](https://robopaper.github.io/new-web/) — independent local-first Aurora Glass workspace. [New Web guide](apps/new-web/README.md).
 
 ## Development

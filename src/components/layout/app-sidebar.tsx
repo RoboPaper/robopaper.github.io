@@ -1,4 +1,4 @@
-import { BookOpen, LibraryBig, Settings } from 'lucide-react';
+import { BookOpen, LibraryBig, LayoutDashboard, Settings } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useWorkspace } from '@/app/workspace';
 import { useLayout } from '@/context/layout-provider';
@@ -51,8 +51,13 @@ export function AppSidebar({ page, selected, embedded = false, className, resize
             <SidebarMenuItem>
               <SidebarMenuButton asChild isActive={page === 'overview'} tooltip="Overview">
                 <a href="#/" aria-current={page === 'overview' ? 'page' : undefined} onClick={openOverview}>
-                  <LibraryBig /><span>Overview</span>
+                  <LayoutDashboard /><span>Overview</span>
                 </a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={page === 'library'} tooltip="Library">
+                <a href="#/library" aria-current={page === 'library' ? 'page' : undefined} onClick={openOverview}><LibraryBig /><span>Library</span></a>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
@@ -63,7 +68,6 @@ export function AppSidebar({ page, selected, embedded = false, className, resize
           </SidebarNavigation>
         </SidebarGroup>
         <Explorer selected={selected} className="group-data-[collapsible=icon]:hidden" onActivate={() => {
-          if (page === 'settings') location.hash = '/';
           setOpenMobile(false);
         }} />
       </SidebarContent>

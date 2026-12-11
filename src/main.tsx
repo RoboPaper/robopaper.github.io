@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { WorkspaceProvider, useWorkspace } from './app/workspace';
 import Overview from './pages/Overview';
+import Library from './pages/Library';
 import { ThemeProvider } from './context/theme-provider';
 import { ApplicationShell } from './components/layout/application-shell';
 import type { WorkspacePage } from './components/layout/application-shell';
@@ -21,7 +22,7 @@ function route(): { page: WorkspacePage; id?: string } {
   const [section, part] = location.hash.replace(/^#\/?/, '').split('/');
   let id = part || undefined;
   try { if (id) id = decodeURIComponent(id); } catch { /* Keep the raw route for unavailable documents. */ }
-  return { page: section === 'settings' || section === 'reader' ? section : 'overview', id };
+  return { page: section === 'settings' || section === 'reader' || section === 'library' ? section : 'overview', id };
 }
 
 function App() {
@@ -48,7 +49,7 @@ function App() {
       <Suspense fallback={<main id="main" tabIndex={-1} className="page-content space-y-4" aria-busy="true" aria-label="Loading workspace">
         <span className="sr-only" role="status">Loading workspace…</span><Skeleton className="h-8 w-40" /><Skeleton className="h-24 w-full" />
       </main>}>
-        {current.page === 'settings' ? <Settings section={current.id} /> : current.page === 'reader' ? <Reader id={current.id} /> : <Overview />}
+        {current.page === 'settings' ? <Settings section={current.id} /> : current.page === 'reader' ? <Reader id={current.id} /> : current.page === 'library' ? <Library /> : <Overview />}
       </Suspense>
     </ApplicationShell>
     <Suspense fallback={null}>

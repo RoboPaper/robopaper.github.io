@@ -17,7 +17,7 @@ body { -webkit-font-smoothing: antialiased; }
   pointer-events: none;
   background-color: var(--workspace);
   background-image: var(--background-image);
-  background-size: cover;
+  background-size: max(100vw, 150vh) auto;
   background-position: center;
   background-repeat: no-repeat;
   filter: saturate(var(--background-saturation));

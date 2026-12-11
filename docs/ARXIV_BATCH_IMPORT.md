@@ -4,8 +4,8 @@
 
 ## 入口与操作
 
-- Overview 的 **Import** 和 Settings 的 **Import arXiv** 默认打开 arXiv 标签。关闭上传表单后再次点击 Import，也恢复 arXiv 模式。
-- **Add paper** 保留 PDF 上传入口；两个标签仍可切换。编辑现有论文的附件入口不变。
+- Library 的 **Import** 和 Settings 的 **Import arXiv** 默认打开 arXiv 标签。关闭上传表单后再次点击 Import，也恢复 arXiv 模式。
+- **Add paper** 默认打开 arXiv 导入；需要本地 PDF 时切换到 **Upload PDF**。编辑现有论文的附件入口不变。
 - arXiv 输入框支持 URL 或 ID，每行一篇，最多 20 篇。空行忽略；无效链接和同一 arXiv ID 的重复行分别提示，不阻断其余论文。
 - 单行保留原来的完整元数据编辑与确认流程。多行进入逐篇预览队列：点击 **Fetch metadata**，核对标题、作者和版本，再为每篇选择目标 **Collection**。选择 **Unassigned (Inbox)** 即不分配集合。
 - 批量表单每篇选择一个目标集合。已有论文原本关联多个集合时，在用户改选前完整保留这些关联；单篇导入/编辑仍支持原来的多集合操作。
@@ -29,7 +29,7 @@
 - `ArxivBatchImport.tsx`：预览、独立集合选择、逐篇状态、停止/继续和失败重试。
 - `arxivImport.ts`：输入解析、去重、预览版本校验、远端版本检查、导入结果验证和集合分配。
 - `PaperDialog.tsx`：多行输入及单篇/批量流程切换。
-- `workspace.tsx`、`Overview.tsx`、`LibraryDialogs.tsx`、`main.tsx`：明确入口默认模式，并让模式变化正确重新初始化弹窗。
+- `workspace.tsx`、`Overview.tsx`、`Library.tsx`、`LibraryDialogs.tsx`、`main.tsx`：明确入口默认模式，并让模式变化正确重新初始化弹窗。
 
 ## 验证
 

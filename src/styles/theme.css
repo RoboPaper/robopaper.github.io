@@ -36,8 +36,8 @@
   --layer-overlay: 50;
   --layer-menu: 60;
   --workspace: #e4edef;
-  --background-image: url('/backgrounds/cool-light-2.webp');
-  --background-overlay: rgb(237 244 245 / .72);
+  --background-image: url('/backgrounds/background.jpg');
+  --background-overlay: rgb(237 244 245 / .45);
   --background-saturation: 60%;
   --ambient-teal: rgb(88 162 157 / .14);
   --ambient-blue: rgb(134 151 190 / .12);
@@ -116,8 +116,8 @@
 
 .dark {
   --workspace: #0a121b;
-  --background-image: url('/backgrounds/cool-dark-2.webp');
-  --background-overlay: rgb(10 18 27 / .8);
+  --background-image: url('/backgrounds/background.jpg');
+  --background-overlay: rgb(10 18 27 / .68);
   --ambient-teal: rgb(76 157 149 / .13);
   --ambient-blue: rgb(117 122 176 / .12);
   --surface-navigation: rgb(19 32 43 / var(--navigation-opacity));

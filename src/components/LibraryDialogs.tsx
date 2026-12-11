@@ -50,7 +50,7 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
   const [tagId, setTagId] = useState('');
   const tag = tags.find(t => t.id === tagId);
   const [name, setName] = useState(category?.name ?? '');
-  const [order, setOrder] = useState(category?.order ?? categories.filter(c => c.parent_id === (parent || null)).length);
+  const order = category?.order ?? categories.filter(c => c.parent_id === (parent || null)).length;
   const [color, setColor] = useState('#6f9e91');
   const [merge, setMerge] = useState('');
   const [status, setStatus] = useState<Status | ''>('');
@@ -168,7 +168,7 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
         <Label className="grid gap-2">Name<Input autoFocus value={name} onChange={e => setName(e.target.value)} required /></Label>
         <Label className="grid gap-2">Parent collection<Choice label="Parent collection" value={parent} onChange={setParent}
           options={[{value:'',label:'Library root'},...categoryOptions.filter(c => !disabledParents.has(c.value))]} /></Label>
-        <Label className="grid gap-2">Sort position<Input type="number" min={0} value={order} onChange={e => setOrder(Number(e.target.value))} required /></Label>
+        <p className="text-xs text-muted-foreground">Collections are displayed by name (0–9, A–Z).</p>
         {category && confirm && <><p className="text-sm">Remove this collection? Assigned papers and their PDF files will be retained.</p>
           <Label><Checkbox checked={includeChildren} onCheckedChange={checked => setIncludeChildren(checked === true)} /> Also remove child collections</Label>
           {!includeChildren && <p className="text-sm text-muted-foreground">Child collections move to the parent folder.</p>}</>}

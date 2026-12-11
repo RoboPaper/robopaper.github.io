@@ -12,3 +12,7 @@ These six local WebP files are adapted from images whose individual source pages
 | `teal.webp` | Gradients.cool | [Oceanic Fold](https://unsplash.com/photos/abstract-navy-and-cyan-gradient-AY4b6FF1blE) | 30,874 bytes |
 
 Each derivative is 2560 × 1440 pixels. The images were downloaded from the source pages’ official image CDN, cropped to 16:9 where needed, adjusted toward a muted cool palette, and compressed to WebP. The app loads the resulting files from its own origin.
+
+## Project-provided workspace photograph
+
+`background.jpg` is supplied by the project owner and is served unchanged as the original app’s current wallpaper. CSS centers the photograph within its letterboxed source; no generated replacement or external image request is used. Previous WebP assets and their credits are retained.
