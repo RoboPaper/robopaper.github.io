@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Karl Pertsch",
+    "search": "OpenVLA An Open Source Vision Language Action Model",
+    "title": "OpenVLA",
+    "topic": "VLA",
+    "reason": "Contributions to open vision-language-action models and generalist robot policies, selected through OpenVLA authorship."
+  },
+  {
+    "name": "Tony Z. Zhao",
+    "search": "Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware",
+    "title": "Learning Fine-Grained Bimanual Manipulation",
+    "topic": "Dexterous Manipulation",
+    "reason": "Accessible bimanual robot learning and imitation learning."
+  },
+  {
+    "name": "Moo Jin Kim",
+    "search": "OpenVLA An Open Source Vision Language Action Model",
+    "title": "OpenVLA",
+    "topic": "VLA",
+    "reason": "Open vision-language-action models and reproducible robot learning."
+  },
+  {
+    "name": "Alexander Khazatsky",
+    "search": "Octo An Open Source Generalist Robot Policy",
+    "title": "Octo",
+    "topic": "VLA",
+    "reason": "Generalist policies and cross-embodiment robot datasets."
+  },
+  {
+    "name": "Kevin Black",
+    "search": "pi0 A Vision Language Action Flow Model for General Robot Control",
+    "title": "Vision-Language-Action Flow Model",
+    "topic": "VLA",
+    "reason": "Flow-based action generation for general-purpose robotics."
+  },
+  {
+    "name": "Yunzhu Li",
+    "search": "Learning Particle Dynamics for Manipulating Rigid Bodies Deformable Objects and Fluids",
+    "title": "Learning Particle Dynamics",
+    "topic": "Planning",
+    "reason": "Physical world models and manipulation planning across material types."
+  }
+]

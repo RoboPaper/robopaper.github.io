@@ -4,6 +4,8 @@ Personal Research Workspace for organizing, reading and importing academic paper
 
 [Open RoboPaper](https://robopaper.github.io/)
 
+[Try New Web](https://robopaper.github.io/new-web/) — independent local-first Aurora Glass workspace. [New Web guide](apps/new-web/README.md).
+
 ## Development
 
 Use Node.js 24 and pnpm 11.25.0.

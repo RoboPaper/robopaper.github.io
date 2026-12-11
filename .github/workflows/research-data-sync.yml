@@ -1,0 +1,34 @@
+name: Research Data Sync
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * 1'
+permissions:
+  contents: write
+concurrency:
+  group: research-data-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+      - name: Install schema validator
+        run: python3 -m pip install --disable-pip-version-check jsonschema==4.25.1
+      - name: Refresh verified public metadata
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+        run: python3 scripts/new-web/sync-research-data.py
+      - run: python3 scripts/new-web/validate_research_data.py
+      - name: Commit public snapshots only
+        run: |
+          git add research-data/papers.json research-data/researchers.json research-data/paper_graph.json research-data/author_graph.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'data(new-web): refresh verified research snapshot'
+          git push origin HEAD:main

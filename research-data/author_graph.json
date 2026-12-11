@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-11T00:47:30.309619Z",
+  "authorEdges": [
+    {
+      "source": "https://openalex.org/A5035555714",
+      "target": "https://openalex.org/A5061514595",
+      "works": [
+        "https://openalex.org/W4399695759"
+      ],
+      "provenance": "https://openalex.org/W4399695759"
+    },
+    {
+      "source": "https://openalex.org/A5035555714",
+      "target": "https://openalex.org/A5101664820",
+      "works": [
+        "https://openalex.org/W7214918087",
+        "https://openalex.org/W4414079054",
+        "https://openalex.org/W7204808299",
+        "https://openalex.org/W7155019052"
+      ],
+      "provenance": "https://openalex.org/W7214918087"
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-11T00:47:30.309619Z",
+  "paperEdges": [
+    {
+      "source": "https://openalex.org/W4399695759",
+      "target": "https://openalex.org/W4385430674",
+      "type": "citation",
+      "provenance": "https://openalex.org/W4399695759"
+    },
+    {
+      "source": "https://openalex.org/W7116303404",
+      "target": "https://openalex.org/W4399695759",
+      "type": "citation",
+      "provenance": "https://openalex.org/W7116303404"
+    },
+    {
+      "source": "https://openalex.org/W7117736774",
+      "target": "https://openalex.org/W4399695759",
+      "type": "citation",
+      "provenance": "https://openalex.org/W7117736774"
+    },
+    {
+      "source": "https://openalex.org/W7117736774",
+      "target": "https://openalex.org/W4414079054",
+      "type": "citation",
+      "provenance": "https://openalex.org/W7117736774"
+    },
+    {
+      "source": "https://openalex.org/W4413917131",
+      "target": "https://openalex.org/W4385430674",
+      "type": "citation",
+      "provenance": "https://openalex.org/W4413917131"
+    },
+    {
+      "source": "https://openalex.org/W4413917131",
+      "target": "https://openalex.org/W4399695759",
+      "type": "citation",
+      "provenance": "https://openalex.org/W4413917131"
+    },
+    {
+      "source": "https://openalex.org/W4413924994",
+      "target": "https://openalex.org/W4385430674",
+      "type": "citation",
+      "provenance": "https://openalex.org/W4413924994"
+    },
+    {
+      "source": "https://openalex.org/W7125496427",
+      "target": "https://openalex.org/W4385430674",
+      "type": "citation",
+      "provenance": "https://openalex.org/W7125496427"
+    },
+    {
+      "source": "https://openalex.org/W7125496427",
+      "target": "https://openalex.org/W4399695759",
+      "type": "citation",
+      "provenance": "https://openalex.org/W7125496427"
+    },
+    {
+      "source": "https://openalex.org/W7125496427",
+      "target": "https://openalex.org/W4414079054",
+      "type": "citation",
+      "provenance": "https://openalex.org/W7125496427"
+    },
+    {
+      "source": "https://openalex.org/W4417293723",
+      "target": "https://openalex.org/W4399695759",
+      "type": "citation",
+      "provenance": "https://openalex.org/W4417293723"
+    },
+    {
+      "source": "https://openalex.org/W4417293723",
+      "target": "https://openalex.org/W4414079054",
+      "type": "citation",
+      "provenance": "https://openalex.org/W4417293723"
+    },
+    {
+      "source": "https://openalex.org/W4414079054",
+      "target": "https://openalex.org/W4385430674",
+      "type": "citation",
+      "provenance": "https://openalex.org/W4414079054"
+    },
+    {
+      "source": "https://openalex.org/W4414079054",
+      "target": "https://openalex.org/W4399695759",
+      "type": "citation",
+      "provenance": "https://openalex.org/W4414079054"
+    },
+    {
+      "source": "https://openalex.org/W7204808299",
+      "target": "https://openalex.org/W4414079054",
+      "type": "citation",
+      "provenance": "https://openalex.org/W7204808299"
+    },
+    {
+      "source": "https://openalex.org/W7155019052",
+      "target": "https://openalex.org/W4414079054",
+      "type": "citation",
+      "provenance": "https://openalex.org/W7155019052"
+    },
+    {
+      "source": "https://openalex.org/W7155019052",
+      "target": "https://openalex.org/W7117736774",
+      "type": "citation",
+      "provenance": "https://openalex.org/W7155019052"
+    },
+    {
+      "source": "https://openalex.org/W7155019052",
+      "target": "https://openalex.org/W7125496427",
+      "type": "citation",
+      "provenance": "https://openalex.org/W7155019052"
+    },
+    {
+      "source": "https://openalex.org/W7155019052",
+      "target": "https://openalex.org/W7204808299",
+      "type": "citation",
+      "provenance": "https://openalex.org/W7155019052"
+    }
+  ]
+}

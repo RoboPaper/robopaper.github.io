@@ -1,0 +1,2344 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-11T00:47:30.309619Z",
+  "papers": [
+    {
+      "id": "https://openalex.org/W4399695759",
+      "title": "OpenVLA: An Open-Source Vision-Language-Action Model",
+      "year": 2025,
+      "venue": "Conference on Robot Learning",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5061514595",
+          "name": "Moo Jin Kim"
+        },
+        {
+          "id": "https://openalex.org/A5035555714",
+          "name": "Karl Pertsch"
+        },
+        {
+          "id": "https://openalex.org/A5066892638",
+          "name": "Siddharth Karamcheti"
+        },
+        {
+          "id": "https://openalex.org/A5025016495",
+          "name": "Ted G. Xiao"
+        },
+        {
+          "id": "https://openalex.org/A5103260170",
+          "name": "Ashwin Balakrishna"
+        },
+        {
+          "id": "https://openalex.org/A5101603882",
+          "name": "Suraj Nair"
+        },
+        {
+          "id": "https://openalex.org/A5028522433",
+          "name": "Rafael Rafailov"
+        },
+        {
+          "id": "https://openalex.org/A5044082862",
+          "name": "Ethan Foster"
+        },
+        {
+          "id": "https://openalex.org/A5064611781",
+          "name": "Pannag Sanketi"
+        },
+        {
+          "id": "https://openalex.org/A5101445461",
+          "name": "Quan Vuong"
+        },
+        {
+          "id": "https://openalex.org/A5073644080",
+          "name": "Thomas Kollar"
+        },
+        {
+          "id": "https://openalex.org/A5091048694",
+          "name": "Benjamin Burchfiel"
+        },
+        {
+          "id": "https://openalex.org/A5074291890",
+          "name": "Russ Tedrake"
+        },
+        {
+          "id": "https://openalex.org/A5080725225",
+          "name": "Dorsa Sadigh"
+        },
+        {
+          "id": "https://openalex.org/A5026322200",
+          "name": "Sergey Levine"
+        },
+        {
+          "id": "https://openalex.org/A5025255782",
+          "name": "Percy Liang"
+        },
+        {
+          "id": "https://openalex.org/A5005431772",
+          "name": "Chelsea Finn"
+        }
+      ],
+      "doi": "https://doi.org/10.48550/arxiv.2406.09246",
+      "topics": [
+        "VLA"
+      ],
+      "references": [
+        "https://openalex.org/W2090048052",
+        "https://openalex.org/W2201912979",
+        "https://openalex.org/W2251512949",
+        "https://openalex.org/W2489434015",
+        "https://openalex.org/W2526379199",
+        "https://openalex.org/W2560730294",
+        "https://openalex.org/W2810785043",
+        "https://openalex.org/W2886380958",
+        "https://openalex.org/W2886641317",
+        "https://openalex.org/W2898634286",
+        "https://openalex.org/W2936135081",
+        "https://openalex.org/W2950104027",
+        "https://openalex.org/W2970231061",
+        "https://openalex.org/W2978017171",
+        "https://openalex.org/W2980282514",
+        "https://openalex.org/W2981626359",
+        "https://openalex.org/W3013137071",
+        "https://openalex.org/W3040490156",
+        "https://openalex.org/W3091182126",
+        "https://openalex.org/W3135367836",
+        "https://openalex.org/W3154938165",
+        "https://openalex.org/W3168867926",
+        "https://openalex.org/W3203511201",
+        "https://openalex.org/W3204665606",
+        "https://openalex.org/W3205423339",
+        "https://openalex.org/W3209532394",
+        "https://openalex.org/W4221159977",
+        "https://openalex.org/W4225873172",
+        "https://openalex.org/W4226182655",
+        "https://openalex.org/W4287072889",
+        "https://openalex.org/W4296406182",
+        "https://openalex.org/W4296566564",
+        "https://openalex.org/W4307005327",
+        "https://openalex.org/W4307078757",
+        "https://openalex.org/W4307079329",
+        "https://openalex.org/W4310561894",
+        "https://openalex.org/W4318718936",
+        "https://openalex.org/W4322718191",
+        "https://openalex.org/W4323066621",
+        "https://openalex.org/W4323572061",
+        "https://openalex.org/W4324299512",
+        "https://openalex.org/W4364379364",
+        "https://openalex.org/W4366208220",
+        "https://openalex.org/W4366457178",
+        "https://openalex.org/W4376312115",
+        "https://openalex.org/W4379260839",
+        "https://openalex.org/W4381253614",
+        "https://openalex.org/W4381586832",
+        "https://openalex.org/W4382334278",
+        "https://openalex.org/W4383045369",
+        "https://openalex.org/W4383108302",
+        "https://openalex.org/W4383108880",
+        "https://openalex.org/W4383109478",
+        "https://openalex.org/W4384648639",
+        "https://openalex.org/W4384918448",
+        "https://openalex.org/W4385403811",
+        "https://openalex.org/W4385430451",
+        "https://openalex.org/W4385430633",
+        "https://openalex.org/W4385430674",
+        "https://openalex.org/W4385430679",
+        "https://openalex.org/W4385431139",
+        "https://openalex.org/W4385431288",
+        "https://openalex.org/W4385473486",
+        "https://openalex.org/W4386083015",
+        "https://openalex.org/W4386185624",
+        "https://openalex.org/W4386655575",
+        "https://openalex.org/W4386768656",
+        "https://openalex.org/W4387076512",
+        "https://openalex.org/W4387225871",
+        "https://openalex.org/W4387561528",
+        "https://openalex.org/W4387688013",
+        "https://openalex.org/W4388327601",
+        "https://openalex.org/W4388964408",
+        "https://openalex.org/W4389116645",
+        "https://openalex.org/W4390778533",
+        "https://openalex.org/W4390873312",
+        "https://openalex.org/W4391759936",
+        "https://openalex.org/W4391801217",
+        "https://openalex.org/W4392822465",
+        "https://openalex.org/W4392886475",
+        "https://openalex.org/W4398192846",
+        "https://openalex.org/W4401416041",
+        "https://openalex.org/W4401417065",
+        "https://openalex.org/W4402353989",
+        "https://openalex.org/W4402354047",
+        "https://openalex.org/W4402727764",
+        "https://openalex.org/W4402727885",
+        "https://openalex.org/W4402739608",
+        "https://openalex.org/W4402776554",
+        "https://openalex.org/W4404002404",
+        "https://openalex.org/W7133193597",
+        "https://openalex.org/W7133198810",
+        "https://openalex.org/W7133216992",
+        "https://openalex.org/W7133220882",
+        "https://openalex.org/W7133233472",
+        "https://openalex.org/W7133242608"
+      ],
+      "pdfUrl": "https://raw.githubusercontent.com/mlresearch/v270/main/assets/kim25c/kim25c.pdf",
+      "source": "https://openalex.org/W4399695759",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W7214918087",
+      "title": "asu-kim/openpi: Release of openpi fork for LAMPS 2026 paper",
+      "year": 2026,
+      "venue": "Zenodo (CERN European Organization for Nuclear Research)",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5101664820",
+          "name": "Kevin Black"
+        },
+        {
+          "id": "https://openalex.org/A5153632940",
+          "name": "uzhilinsky"
+        },
+        {
+          "id": "https://openalex.org/A5035555714",
+          "name": "Karl Pertsch"
+        },
+        {
+          "id": "https://openalex.org/A5134056848",
+          "name": "Jimmy Tanner"
+        },
+        {
+          "id": "https://openalex.org/A5101246954",
+          "name": "Arhan Jain"
+        },
+        {
+          "id": "https://openalex.org/A5153636339",
+          "name": "verityw"
+        },
+        {
+          "id": "https://openalex.org/A5153636785",
+          "name": "Abhay Deshpande"
+        },
+        {
+          "id": "https://openalex.org/A5153631719",
+          "name": "Simit Pradhan"
+        },
+        {
+          "id": "https://openalex.org/A5153575494",
+          "name": "Kingston Kuan"
+        },
+        {
+          "id": "https://openalex.org/A5153578375",
+          "name": "sukrucildirr"
+        },
+        {
+          "id": "https://openalex.org/A5025313946",
+          "name": "Adrian Li"
+        },
+        {
+          "id": "https://openalex.org/A5130593465",
+          "name": "Anil Zeybek"
+        },
+        {
+          "id": "https://openalex.org/A5128664597",
+          "name": "Rhythm Syed"
+        },
+        {
+          "id": "https://openalex.org/A5153678145",
+          "name": "Yao Lu"
+        },
+        {
+          "id": "https://openalex.org/A5153604137",
+          "name": "Varun Edachali"
+        },
+        {
+          "id": "https://openalex.org/A5114636782",
+          "name": "Niccolo Fusai"
+        },
+        {
+          "id": "https://openalex.org/A5153603633",
+          "name": "pi-robot-dev"
+        },
+        {
+          "id": "https://openalex.org/A5153572358",
+          "name": "Thet Htoo Naung"
+        },
+        {
+          "id": "https://openalex.org/A5092453717",
+          "name": "Michael Equi"
+        },
+        {
+          "id": "https://openalex.org/A5114998983",
+          "name": "Davide De Benedittis"
+        },
+        {
+          "id": "https://openalex.org/A5153634696",
+          "name": "Aryan"
+        },
+        {
+          "id": "https://openalex.org/A5153571380",
+          "name": "Haohuan Wang"
+        },
+        {
+          "id": "https://openalex.org/A5122998406",
+          "name": "Ikko Eltociear Ashimine"
+        },
+        {
+          "id": "https://openalex.org/A5153603793",
+          "name": "LMCallMe"
+        },
+        {
+          "id": "https://openalex.org/A5015043079",
+          "name": "Misha Lvovsky"
+        },
+        {
+          "id": "https://openalex.org/A5054505204",
+          "name": "Oier Mees"
+        },
+        {
+          "id": "https://openalex.org/A5153573071",
+          "name": "Praveen Selvaraj"
+        },
+        {
+          "id": "https://openalex.org/A5153683224",
+          "name": "Sajjad P. Savoji"
+        },
+        {
+          "id": "https://openalex.org/A5153604211",
+          "name": "Skyler"
+        },
+        {
+          "id": "https://openalex.org/A5136743939",
+          "name": "Cheng Yin"
+        }
+      ],
+      "doi": "https://doi.org/10.5281/zenodo.23069467",
+      "topics": [
+        "VLA"
+      ],
+      "references": [],
+      "pdfUrl": null,
+      "source": "https://openalex.org/W7214918087",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W7116303404",
+      "title": "PolaRiS: Scalable Real-to-Sim Evaluations for Generalist Robot Policies",
+      "year": 2026,
+      "venue": "Robotics: Science and Systems",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5101246954",
+          "name": "Arhan Jain"
+        },
+        {
+          "id": "https://openalex.org/A5120907117",
+          "name": "Mingtong Zhang"
+        },
+        {
+          "id": "https://openalex.org/A5029654160",
+          "name": "Kanav Arora"
+        },
+        {
+          "id": "https://openalex.org/A5055644612",
+          "name": "William Chen"
+        },
+        {
+          "id": "https://openalex.org/A5092513085",
+          "name": "Marcel Torne"
+        },
+        {
+          "id": "https://openalex.org/A5009075844",
+          "name": "Muhammad Zubair Irshad"
+        },
+        {
+          "id": "https://openalex.org/A5087178640",
+          "name": "S. Zakharov"
+        },
+        {
+          "id": "https://openalex.org/A5120891510",
+          "name": "Yue Wang"
+        },
+        {
+          "id": "https://openalex.org/A5026322200",
+          "name": "Sergey Levine"
+        },
+        {
+          "id": "https://openalex.org/A5005431772",
+          "name": "Chelsea Finn"
+        },
+        {
+          "id": "https://openalex.org/A5037547726",
+          "name": "Wei-Chiu Ma"
+        },
+        {
+          "id": "https://openalex.org/A5109881087",
+          "name": "D. Shah"
+        },
+        {
+          "id": "https://openalex.org/A5120937128",
+          "name": "Abhishek Gupta"
+        },
+        {
+          "id": "https://openalex.org/A5035555714",
+          "name": "Karl Pertsch"
+        }
+      ],
+      "doi": "https://doi.org/10.15607/rss.2026.xxii.062",
+      "topics": [
+        "VLA"
+      ],
+      "references": [
+        "https://openalex.org/W2009422376",
+        "https://openalex.org/W2229412420",
+        "https://openalex.org/W2471962767",
+        "https://openalex.org/W2929928372",
+        "https://openalex.org/W2953127211",
+        "https://openalex.org/W2976223390",
+        "https://openalex.org/W2981344907",
+        "https://openalex.org/W3007769740",
+        "https://openalex.org/W3099587965",
+        "https://openalex.org/W3109585842",
+        "https://openalex.org/W4226073959",
+        "https://openalex.org/W4385318467",
+        "https://openalex.org/W4386076483",
+        "https://openalex.org/W4386076704",
+        "https://openalex.org/W4387802985",
+        "https://openalex.org/W4392872989",
+        "https://openalex.org/W4393248012",
+        "https://openalex.org/W4396822572",
+        "https://openalex.org/W4398192846",
+        "https://openalex.org/W4399424845",
+        "https://openalex.org/W4399695759",
+        "https://openalex.org/W4401307635",
+        "https://openalex.org/W4401413701",
+        "https://openalex.org/W4401415287",
+        "https://openalex.org/W4402354047",
+        "https://openalex.org/W4405785623",
+        "https://openalex.org/W4408893434",
+        "https://openalex.org/W4409015946",
+        "https://openalex.org/W4413146851",
+        "https://openalex.org/W4413158071",
+        "https://openalex.org/W4413917236",
+        "https://openalex.org/W4413925899",
+        "https://openalex.org/W4414051084",
+        "https://openalex.org/W4414674749",
+        "https://openalex.org/W4414749109",
+        "https://openalex.org/W4414901575",
+        "https://openalex.org/W4414940256",
+        "https://openalex.org/W4414968801",
+        "https://openalex.org/W4415197657",
+        "https://openalex.org/W4415273528",
+        "https://openalex.org/W4415879015",
+        "https://openalex.org/W4416027205",
+        "https://openalex.org/W4416377479",
+        "https://openalex.org/W4417055114",
+        "https://openalex.org/W4417080391",
+        "https://openalex.org/W4417082397",
+        "https://openalex.org/W4417174691",
+        "https://openalex.org/W4417296640",
+        "https://openalex.org/W6910795718",
+        "https://openalex.org/W6948104436",
+        "https://openalex.org/W6966800739",
+        "https://openalex.org/W7101785451",
+        "https://openalex.org/W7133220882",
+        "https://openalex.org/W7154467967",
+        "https://openalex.org/W7220940396"
+      ],
+      "pdfUrl": "https://doi.org/10.15607/rss.2026.xxii.062",
+      "source": "https://openalex.org/W7116303404",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W7117736774",
+      "title": "Emergence of Human to Robot Transfer in Vision-Language-Action Models",
+      "year": 2026,
+      "venue": "Robotics: Science and Systems",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5073172673",
+          "name": "Simar Kareer"
+        },
+        {
+          "id": "https://openalex.org/A5035555714",
+          "name": "Karl Pertsch"
+        },
+        {
+          "id": "https://openalex.org/A5119785621",
+          "name": "James Darpinian"
+        },
+        {
+          "id": "https://openalex.org/A5038068459",
+          "name": "Judy Hoffman"
+        },
+        {
+          "id": "https://openalex.org/A5028834865",
+          "name": "Danfei Xu"
+        },
+        {
+          "id": "https://openalex.org/A5026322200",
+          "name": "Sergey Levine"
+        },
+        {
+          "id": "https://openalex.org/A5005431772",
+          "name": "Chelsea Finn"
+        },
+        {
+          "id": "https://openalex.org/A5101603882",
+          "name": "Suraj Nair"
+        }
+      ],
+      "doi": "https://doi.org/10.15607/rss.2026.xxii.072",
+      "topics": [
+        "VLA"
+      ],
+      "references": [
+        "https://openalex.org/W2187089797",
+        "https://openalex.org/W2981626359",
+        "https://openalex.org/W3037767967",
+        "https://openalex.org/W3048833305",
+        "https://openalex.org/W3151722529",
+        "https://openalex.org/W3156631545",
+        "https://openalex.org/W3198002980",
+        "https://openalex.org/W3204665606",
+        "https://openalex.org/W3205786327",
+        "https://openalex.org/W4221159977",
+        "https://openalex.org/W4283026156",
+        "https://openalex.org/W4286212069",
+        "https://openalex.org/W4302010007",
+        "https://openalex.org/W4322616306",
+        "https://openalex.org/W4323572061",
+        "https://openalex.org/W4382319504",
+        "https://openalex.org/W4386065350",
+        "https://openalex.org/W4386076611",
+        "https://openalex.org/W4386185624",
+        "https://openalex.org/W4389116645",
+        "https://openalex.org/W4392538920",
+        "https://openalex.org/W4392886475",
+        "https://openalex.org/W4398192846",
+        "https://openalex.org/W4399695759",
+        "https://openalex.org/W4401415042",
+        "https://openalex.org/W4401416041",
+        "https://openalex.org/W4402353989",
+        "https://openalex.org/W4402354047",
+        "https://openalex.org/W4402354127",
+        "https://openalex.org/W4403575186",
+        "https://openalex.org/W4403888324",
+        "https://openalex.org/W4404355154",
+        "https://openalex.org/W4405418993",
+        "https://openalex.org/W4407385957",
+        "https://openalex.org/W4407874080",
+        "https://openalex.org/W4409015946",
+        "https://openalex.org/W4413147186",
+        "https://openalex.org/W4414050936",
+        "https://openalex.org/W4414051084",
+        "https://openalex.org/W4414079054",
+        "https://openalex.org/W4414674749",
+        "https://openalex.org/W4414901575",
+        "https://openalex.org/W4415083219",
+        "https://openalex.org/W4415311614",
+        "https://openalex.org/W4416070655",
+        "https://openalex.org/W4416613198",
+        "https://openalex.org/W4416623172",
+        "https://openalex.org/W4416684441",
+        "https://openalex.org/W4417100212",
+        "https://openalex.org/W4417531133",
+        "https://openalex.org/W6910769791",
+        "https://openalex.org/W6947593395",
+        "https://openalex.org/W6948279226",
+        "https://openalex.org/W7083286783",
+        "https://openalex.org/W7108229993",
+        "https://openalex.org/W7119473084",
+        "https://openalex.org/W7124172512",
+        "https://openalex.org/W7125276686",
+        "https://openalex.org/W7133188016",
+        "https://openalex.org/W7133224126"
+      ],
+      "pdfUrl": "https://doi.org/10.15607/rss.2026.xxii.072",
+      "source": "https://openalex.org/W7117736774",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W4385430674",
+      "title": "Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware",
+      "year": 2023,
+      "venue": "Robotics: Science and Systems",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5041306134",
+          "name": "Tony Z. Zhao"
+        },
+        {
+          "id": "https://openalex.org/A5100383669",
+          "name": "Vikas Kumar"
+        },
+        {
+          "id": "https://openalex.org/A5026322200",
+          "name": "Sergey Levine"
+        },
+        {
+          "id": "https://openalex.org/A5005431772",
+          "name": "Chelsea Finn"
+        }
+      ],
+      "doi": "https://doi.org/10.15607/rss.2023.xix.016",
+      "topics": [
+        "Dexterous Manipulation"
+      ],
+      "references": [
+        "https://openalex.org/W208252816",
+        "https://openalex.org/W253535135",
+        "https://openalex.org/W1539716820",
+        "https://openalex.org/W1564857950",
+        "https://openalex.org/W1851340573",
+        "https://openalex.org/W1931877416",
+        "https://openalex.org/W1959608418",
+        "https://openalex.org/W2096516049",
+        "https://openalex.org/W2147168033",
+        "https://openalex.org/W2158782408",
+        "https://openalex.org/W2161395589",
+        "https://openalex.org/W2194775991",
+        "https://openalex.org/W2626778328",
+        "https://openalex.org/W2735668228",
+        "https://openalex.org/W2753738274",
+        "https://openalex.org/W2774527530",
+        "https://openalex.org/W2790766491",
+        "https://openalex.org/W2792984727",
+        "https://openalex.org/W2883896749",
+        "https://openalex.org/W2895144567",
+        "https://openalex.org/W2895558617",
+        "https://openalex.org/W2896457183",
+        "https://openalex.org/W2947630374",
+        "https://openalex.org/W2963094133",
+        "https://openalex.org/W2963669336",
+        "https://openalex.org/W2972997256",
+        "https://openalex.org/W2976965990",
+        "https://openalex.org/W2978369754",
+        "https://openalex.org/W3030520226",
+        "https://openalex.org/W3091133300",
+        "https://openalex.org/W3092578263",
+        "https://openalex.org/W3096099141",
+        "https://openalex.org/W3098108114",
+        "https://openalex.org/W3100485226",
+        "https://openalex.org/W3128000279",
+        "https://openalex.org/W3160566238",
+        "https://openalex.org/W3163183849",
+        "https://openalex.org/W3172859695",
+        "https://openalex.org/W3174282793",
+        "https://openalex.org/W3185401493",
+        "https://openalex.org/W3187722890",
+        "https://openalex.org/W3197820606",
+        "https://openalex.org/W3200105264",
+        "https://openalex.org/W3203511201",
+        "https://openalex.org/W3204665606",
+        "https://openalex.org/W3205423339",
+        "https://openalex.org/W3206267548",
+        "https://openalex.org/W3206464427",
+        "https://openalex.org/W3207427042",
+        "https://openalex.org/W3214952050",
+        "https://openalex.org/W4225003209",
+        "https://openalex.org/W4225894963",
+        "https://openalex.org/W4226109968",
+        "https://openalex.org/W4226208177",
+        "https://openalex.org/W4283786747",
+        "https://openalex.org/W4296182512",
+        "https://openalex.org/W4297812239",
+        "https://openalex.org/W4313121131",
+        "https://openalex.org/W4383066128",
+        "https://openalex.org/W4383066442",
+        "https://openalex.org/W4385430679",
+        "https://openalex.org/W4386076088",
+        "https://openalex.org/W4392405809",
+        "https://openalex.org/W6960125083",
+        "https://openalex.org/W7133185604",
+        "https://openalex.org/W7133205485",
+        "https://openalex.org/W7237379855",
+        "https://openalex.org/W7237387282"
+      ],
+      "pdfUrl": "https://doi.org/10.15607/rss.2023.xix.016",
+      "source": "https://openalex.org/W4385430674",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W4413917131",
+      "title": "RoboCrowd: Scaling Robot Data Collection Through Crowdsourcing",
+      "year": 2025,
+      "venue": "Proceedings - IEEE International Conference on Robotics and Automation/Proceedings",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5008545107",
+          "name": "Suvir Mirchandani"
+        },
+        {
+          "id": "https://openalex.org/A5101413641",
+          "name": "David D. Yuan"
+        },
+        {
+          "id": "https://openalex.org/A5074014720",
+          "name": "Kaylee Burns"
+        },
+        {
+          "id": "https://openalex.org/A5103959209",
+          "name": "Md Sazzad Islam"
+        },
+        {
+          "id": "https://openalex.org/A5041306134",
+          "name": "Tony Z. Zhao"
+        },
+        {
+          "id": "https://openalex.org/A5005431772",
+          "name": "Chelsea Finn"
+        },
+        {
+          "id": "https://openalex.org/A5080725225",
+          "name": "Dorsa Sadigh"
+        }
+      ],
+      "doi": "https://doi.org/10.1109/icra55743.2025.11127402",
+      "topics": [
+        "Dexterous Manipulation"
+      ],
+      "references": [
+        "https://openalex.org/W1931877416",
+        "https://openalex.org/W1970381522",
+        "https://openalex.org/W2022710553",
+        "https://openalex.org/W2023718959",
+        "https://openalex.org/W2032740574",
+        "https://openalex.org/W2077150935",
+        "https://openalex.org/W2120396827",
+        "https://openalex.org/W2120420019",
+        "https://openalex.org/W2141282920",
+        "https://openalex.org/W2149489787",
+        "https://openalex.org/W2158782408",
+        "https://openalex.org/W2166539110",
+        "https://openalex.org/W2169203263",
+        "https://openalex.org/W2277195237",
+        "https://openalex.org/W2293201672",
+        "https://openalex.org/W2779206865",
+        "https://openalex.org/W2895144567",
+        "https://openalex.org/W2898634286",
+        "https://openalex.org/W2904022634",
+        "https://openalex.org/W2904041175",
+        "https://openalex.org/W2916545656",
+        "https://openalex.org/W2949551779",
+        "https://openalex.org/W2981626359",
+        "https://openalex.org/W2999215210",
+        "https://openalex.org/W3003310656",
+        "https://openalex.org/W3011137575",
+        "https://openalex.org/W3029492690",
+        "https://openalex.org/W3037767967",
+        "https://openalex.org/W3170142258",
+        "https://openalex.org/W3171896931",
+        "https://openalex.org/W3189587784",
+        "https://openalex.org/W3196731672",
+        "https://openalex.org/W3212245107",
+        "https://openalex.org/W4211096099",
+        "https://openalex.org/W4221159977",
+        "https://openalex.org/W4288562507",
+        "https://openalex.org/W4302010007",
+        "https://openalex.org/W4303648978",
+        "https://openalex.org/W4306815217",
+        "https://openalex.org/W4385430674",
+        "https://openalex.org/W4385430679",
+        "https://openalex.org/W4385431288",
+        "https://openalex.org/W4385473486",
+        "https://openalex.org/W4387764390",
+        "https://openalex.org/W4388184966",
+        "https://openalex.org/W4390635563",
+        "https://openalex.org/W4398192846",
+        "https://openalex.org/W4399695759",
+        "https://openalex.org/W4402353985",
+        "https://openalex.org/W4402354047",
+        "https://openalex.org/W4402354112",
+        "https://openalex.org/W4402354127",
+        "https://openalex.org/W4403334453",
+        "https://openalex.org/W7133223420"
+      ],
+      "pdfUrl": "https://arxiv.org/pdf/2411.01915",
+      "source": "https://openalex.org/W4413917131",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W4413924994",
+      "title": "Speedtuning: Speeding Up Policy Execution with Lightweight Reinforcement Learning",
+      "year": 2025,
+      "venue": "Proceedings - IEEE International Conference on Robotics and Automation/Proceedings",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5101413641",
+          "name": "David D. Yuan"
+        },
+        {
+          "id": "https://openalex.org/A5041306134",
+          "name": "Tony Z. Zhao"
+        },
+        {
+          "id": "https://openalex.org/A5074014720",
+          "name": "Kaylee Burns"
+        },
+        {
+          "id": "https://openalex.org/A5005431772",
+          "name": "Chelsea Finn"
+        }
+      ],
+      "doi": "https://doi.org/10.1109/icra55743.2025.11128753",
+      "topics": [
+        "Dexterous Manipulation"
+      ],
+      "references": [
+        "https://openalex.org/W32403112",
+        "https://openalex.org/W1959608418",
+        "https://openalex.org/W2042249853",
+        "https://openalex.org/W2076406561",
+        "https://openalex.org/W2116796345",
+        "https://openalex.org/W2149355852",
+        "https://openalex.org/W2155027007",
+        "https://openalex.org/W2166302491",
+        "https://openalex.org/W2173248099",
+        "https://openalex.org/W2173564293",
+        "https://openalex.org/W2201581102",
+        "https://openalex.org/W2333115061",
+        "https://openalex.org/W2575705757",
+        "https://openalex.org/W2626778328",
+        "https://openalex.org/W2739473244",
+        "https://openalex.org/W2746553466",
+        "https://openalex.org/W2761873684",
+        "https://openalex.org/W2890412998",
+        "https://openalex.org/W2902244063",
+        "https://openalex.org/W2963092423",
+        "https://openalex.org/W2990747716",
+        "https://openalex.org/W2997371877",
+        "https://openalex.org/W3037785630",
+        "https://openalex.org/W3046419021",
+        "https://openalex.org/W3126321819",
+        "https://openalex.org/W3160566238",
+        "https://openalex.org/W3197820606",
+        "https://openalex.org/W3201823266",
+        "https://openalex.org/W3205423339",
+        "https://openalex.org/W4385403811",
+        "https://openalex.org/W4385430674",
+        "https://openalex.org/W4401415522",
+        "https://openalex.org/W4403337227",
+        "https://openalex.org/W4405784982",
+        "https://openalex.org/W7237379855",
+        "https://openalex.org/W7237387282"
+      ],
+      "pdfUrl": "https://arxiv.org/pdf/2608.09138",
+      "source": "https://openalex.org/W4413924994",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W7247682393",
+      "title": "Adapting foundation models for robotic manipulation",
+      "year": 2026,
+      "venue": "Stanford Digital Repository",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5061514595",
+          "name": "Moo Jin Kim"
+        },
+        {
+          "id": "https://openalex.org/A5005431772",
+          "name": "Chelsea Finn"
+        },
+        {
+          "id": "https://openalex.org/A5025255782",
+          "name": "Percy Liang"
+        },
+        {
+          "id": "https://openalex.org/A5100621608",
+          "name": "Jiajun Wu"
+        },
+        {
+          "id": "https://openalex.org/A5138665692",
+          "name": "Stanford University. School of Engineering."
+        },
+        {
+          "id": "https://openalex.org/A5141870606",
+          "name": "Stanford University. Computer Science Department."
+        }
+      ],
+      "doi": "https://doi.org/10.25740/xz811gf4412",
+      "topics": [
+        "VLA"
+      ],
+      "references": [],
+      "pdfUrl": null,
+      "source": "https://openalex.org/W7247682393",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W7125496427",
+      "title": "Cosmos Policy: Fine-Tuning Video Models for Visuomotor Control and Planning",
+      "year": 2026,
+      "venue": "International Conference on Learning Representations",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5061514595",
+          "name": "Moo Jin Kim"
+        },
+        {
+          "id": "https://openalex.org/A5123631623",
+          "name": "Yihuai Gao"
+        },
+        {
+          "id": "https://openalex.org/A5123642024",
+          "name": "Tsung-Yi Lin"
+        },
+        {
+          "id": "https://openalex.org/A5101361764",
+          "name": "Yen-Chen Lin"
+        },
+        {
+          "id": "https://openalex.org/A5009968484",
+          "name": "Yunhao Ge"
+        },
+        {
+          "id": "https://openalex.org/A5123685630",
+          "name": "Grace Lam"
+        },
+        {
+          "id": "https://openalex.org/A5025255782",
+          "name": "Percy Liang"
+        },
+        {
+          "id": "https://openalex.org/A5004644695",
+          "name": "Shuran Song"
+        },
+        {
+          "id": "https://openalex.org/A5130710580",
+          "name": "Ming-Yu Liu"
+        },
+        {
+          "id": "https://openalex.org/A5005431772",
+          "name": "Chelsea Finn"
+        },
+        {
+          "id": "https://openalex.org/A5122606626",
+          "name": "Jinwei Gu"
+        }
+      ],
+      "doi": "https://doi.org/10.48550/arxiv.2601.16163",
+      "topics": [
+        "VLA"
+      ],
+      "references": [
+        "https://openalex.org/W1980035368",
+        "https://openalex.org/W2760103357",
+        "https://openalex.org/W2950624398",
+        "https://openalex.org/W2981852735",
+        "https://openalex.org/W2992977009",
+        "https://openalex.org/W3091507139",
+        "https://openalex.org/W4221164079",
+        "https://openalex.org/W4385430674",
+        "https://openalex.org/W4385473486",
+        "https://openalex.org/W4387964172",
+        "https://openalex.org/W4387994700",
+        "https://openalex.org/W4390872297",
+        "https://openalex.org/W4396814631",
+        "https://openalex.org/W4399424845",
+        "https://openalex.org/W4399695759",
+        "https://openalex.org/W4402387301",
+        "https://openalex.org/W4403337227",
+        "https://openalex.org/W4404088766",
+        "https://openalex.org/W4405096483",
+        "https://openalex.org/W4405634593",
+        "https://openalex.org/W4405956131",
+        "https://openalex.org/W4409092337",
+        "https://openalex.org/W4409147637",
+        "https://openalex.org/W4414050443",
+        "https://openalex.org/W4414079054",
+        "https://openalex.org/W4414452218",
+        "https://openalex.org/W4414674749",
+        "https://openalex.org/W4414763559",
+        "https://openalex.org/W4414814351",
+        "https://openalex.org/W4414901575",
+        "https://openalex.org/W4414975320",
+        "https://openalex.org/W4415310623",
+        "https://openalex.org/W4415329187",
+        "https://openalex.org/W4415330367",
+        "https://openalex.org/W4415332750",
+        "https://openalex.org/W4415798132",
+        "https://openalex.org/W4415927688",
+        "https://openalex.org/W4416552080",
+        "https://openalex.org/W4416748744",
+        "https://openalex.org/W4417086207",
+        "https://openalex.org/W6891880646",
+        "https://openalex.org/W6910610241",
+        "https://openalex.org/W6948104436",
+        "https://openalex.org/W7133220882",
+        "https://openalex.org/W7133244780",
+        "https://openalex.org/W7196961360"
+      ],
+      "pdfUrl": "https://proceedings.iclr.cc/paper_files/paper/2026/file/748becc400a57c0e31cfe6a2e7951467-Paper-Conference.pdf",
+      "source": "https://openalex.org/W7125496427",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W4417293723",
+      "title": "Openpi Comet: Competition Solution For 2025 BEHAVIOR Challenge",
+      "year": 2025,
+      "venue": "arXiv",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5100977344",
+          "name": "Junjie Bai"
+        },
+        {
+          "id": "https://openalex.org/A5166039977",
+          "name": "Yu-Wei Chao"
+        },
+        {
+          "id": "https://openalex.org/A5019717957",
+          "name": "Qizhi Chen"
+        },
+        {
+          "id": "https://openalex.org/A5100370029",
+          "name": "Jinwei Gu"
+        },
+        {
+          "id": "https://openalex.org/A5061514595",
+          "name": "Moo Jin Kim"
+        },
+        {
+          "id": "https://openalex.org/A5017940941",
+          "name": "Zhaoshuo Li"
+        },
+        {
+          "id": "https://openalex.org/A5100362375",
+          "name": "Xuan Li"
+        },
+        {
+          "id": "https://openalex.org/A5165950293",
+          "name": "Tsung-Yi Lin"
+        },
+        {
+          "id": "https://openalex.org/A5100335542",
+          "name": "Mingyu Liu"
+        },
+        {
+          "id": "https://openalex.org/A5166039979",
+          "name": "Nic Ma"
+        },
+        {
+          "id": "https://openalex.org/A5051488351",
+          "name": "Kaichun Mo"
+        },
+        {
+          "id": "https://openalex.org/A5110651793",
+          "name": "Delin Qu"
+        },
+        {
+          "id": "https://openalex.org/A5166039978",
+          "name": "Shangkun Sun"
+        },
+        {
+          "id": "https://openalex.org/A5114231037",
+          "name": "Hongchi Xia"
+        },
+        {
+          "id": "https://openalex.org/A5015901937",
+          "name": "Fangyin Wei"
+        },
+        {
+          "id": "https://openalex.org/A5103250884",
+          "name": "Xiaohui Zeng"
+        }
+      ],
+      "doi": "https://doi.org/10.48550/arxiv.2512.10071",
+      "topics": [
+        "VLA"
+      ],
+      "references": [
+        "https://openalex.org/W2108535023",
+        "https://openalex.org/W4226396459",
+        "https://openalex.org/W4382322903",
+        "https://openalex.org/W4384918448",
+        "https://openalex.org/W4385430679",
+        "https://openalex.org/W4385473486",
+        "https://openalex.org/W4392872989",
+        "https://openalex.org/W4398192846",
+        "https://openalex.org/W4399695759",
+        "https://openalex.org/W4400612090",
+        "https://openalex.org/W4411638692",
+        "https://openalex.org/W4413156213",
+        "https://openalex.org/W4414050547",
+        "https://openalex.org/W4414051092",
+        "https://openalex.org/W4414079054",
+        "https://openalex.org/W4414742490",
+        "https://openalex.org/W4415795468",
+        "https://openalex.org/W6966680242",
+        "https://openalex.org/W7103139230"
+      ],
+      "pdfUrl": "https://arxiv.org/pdf/2512.10071",
+      "source": "https://openalex.org/W4417293723",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W4414079054",
+      "title": "π₀: A Vision-Language-Action Flow Model for General Robot Control",
+      "year": 2025,
+      "venue": "Robotics: Science and Systems",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5101664820",
+          "name": "Kevin Black"
+        },
+        {
+          "id": "https://openalex.org/A5103122635",
+          "name": "Noah Brown"
+        },
+        {
+          "id": "https://openalex.org/A5080239685",
+          "name": "Danny Driess"
+        },
+        {
+          "id": "https://openalex.org/A5092453717",
+          "name": "Michael Equi"
+        },
+        {
+          "id": "https://openalex.org/A5005431772",
+          "name": "Chelsea Finn"
+        },
+        {
+          "id": "https://openalex.org/A5114636782",
+          "name": "Niccolo Fusai"
+        },
+        {
+          "id": "https://openalex.org/A5088777896",
+          "name": "Karol Hausman"
+        },
+        {
+          "id": "https://openalex.org/A5018507768",
+          "name": "Brian Ichter"
+        },
+        {
+          "id": "https://openalex.org/A5039874727",
+          "name": "Szymon Jakubczak"
+        },
+        {
+          "id": "https://openalex.org/A5134014642",
+          "name": "Tim Jones"
+        },
+        {
+          "id": "https://openalex.org/A5026314250",
+          "name": "Liyiming Ke"
+        },
+        {
+          "id": "https://openalex.org/A5026322200",
+          "name": "Sergey Levine"
+        },
+        {
+          "id": "https://openalex.org/A5025313946",
+          "name": "Adrian Li"
+        },
+        {
+          "id": "https://openalex.org/A5114636780",
+          "name": "Mohith Mothukuri"
+        },
+        {
+          "id": "https://openalex.org/A5101603882",
+          "name": "Suraj Nair"
+        },
+        {
+          "id": "https://openalex.org/A5035555714",
+          "name": "Karl Pertsch"
+        },
+        {
+          "id": "https://openalex.org/A5113862737",
+          "name": "Lucy Shi"
+        },
+        {
+          "id": "https://openalex.org/A5057441223",
+          "name": "Laura Smith"
+        },
+        {
+          "id": "https://openalex.org/A5101445461",
+          "name": "Quan Vuong"
+        },
+        {
+          "id": "https://openalex.org/A5114636781",
+          "name": "Anna Walling"
+        },
+        {
+          "id": "https://openalex.org/A5044800754",
+          "name": "Ury Zhilinsky"
+        }
+      ],
+      "doi": "https://doi.org/10.15607/rss.2025.xxi.010",
+      "topics": [
+        "VLA"
+      ],
+      "references": [
+        "https://openalex.org/W2201912979",
+        "https://openalex.org/W2293467699",
+        "https://openalex.org/W2581624817",
+        "https://openalex.org/W2886380958",
+        "https://openalex.org/W2898634286",
+        "https://openalex.org/W2962736171",
+        "https://openalex.org/W2963030226",
+        "https://openalex.org/W2978017171",
+        "https://openalex.org/W2988394319",
+        "https://openalex.org/W3040490156",
+        "https://openalex.org/W3040573126",
+        "https://openalex.org/W3119866685",
+        "https://openalex.org/W3135367836",
+        "https://openalex.org/W3175937066",
+        "https://openalex.org/W3177828909",
+        "https://openalex.org/W3198002980",
+        "https://openalex.org/W3204665606",
+        "https://openalex.org/W4200634402",
+        "https://openalex.org/W4224912544",
+        "https://openalex.org/W4226287673",
+        "https://openalex.org/W4283026156",
+        "https://openalex.org/W4298183953",
+        "https://openalex.org/W4303647933",
+        "https://openalex.org/W4312933868",
+        "https://openalex.org/W4323572061",
+        "https://openalex.org/W4327810158",
+        "https://openalex.org/W4385430674",
+        "https://openalex.org/W4385473486",
+        "https://openalex.org/W4386185624",
+        "https://openalex.org/W4387764390",
+        "https://openalex.org/W4387994700",
+        "https://openalex.org/W4389116645",
+        "https://openalex.org/W4390041933",
+        "https://openalex.org/W4390635563",
+        "https://openalex.org/W4390872297",
+        "https://openalex.org/W4392538976",
+        "https://openalex.org/W4392822465",
+        "https://openalex.org/W4396786887",
+        "https://openalex.org/W4398192846",
+        "https://openalex.org/W4399695759",
+        "https://openalex.org/W4400601172",
+        "https://openalex.org/W4401416041",
+        "https://openalex.org/W4402354003",
+        "https://openalex.org/W4402354047",
+        "https://openalex.org/W4403012178",
+        "https://openalex.org/W4403337227",
+        "https://openalex.org/W4403579180",
+        "https://openalex.org/W4403580037",
+        "https://openalex.org/W4403705225",
+        "https://openalex.org/W4407874080",
+        "https://openalex.org/W4409364380",
+        "https://openalex.org/W4413926128",
+        "https://openalex.org/W4413945055",
+        "https://openalex.org/W7133185348",
+        "https://openalex.org/W7133196460",
+        "https://openalex.org/W7133211372",
+        "https://openalex.org/W7237370443"
+      ],
+      "pdfUrl": "https://doi.org/10.15607/rss.2025.xxi.010",
+      "source": "https://openalex.org/W4414079054",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W7204808299",
+      "title": "π*₀.₆: a VLA That Learns From Experience",
+      "year": 2026,
+      "venue": "Robotics: Science and Systems",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5134041664",
+          "name": "Ali Amin"
+        },
+        {
+          "id": "https://openalex.org/A5007934458",
+          "name": "Raichelle J. Aniceto"
+        },
+        {
+          "id": "https://openalex.org/A5103260170",
+          "name": "Ashwin Balakrishna"
+        },
+        {
+          "id": "https://openalex.org/A5101664820",
+          "name": "Kevin Black"
+        },
+        {
+          "id": "https://openalex.org/A5120746165",
+          "name": "Ken Conley"
+        },
+        {
+          "id": "https://openalex.org/A5120746166",
+          "name": "Grace Connors"
+        },
+        {
+          "id": "https://openalex.org/A5119785621",
+          "name": "James Darpinian"
+        },
+        {
+          "id": "https://openalex.org/A5119785622",
+          "name": "Karan Dhabalia"
+        },
+        {
+          "id": "https://openalex.org/A5148771657",
+          "name": "Jared Carlo"
+        },
+        {
+          "id": "https://openalex.org/A5080239685",
+          "name": "Danny Driess"
+        },
+        {
+          "id": "https://openalex.org/A5092453717",
+          "name": "Michael Equi"
+        },
+        {
+          "id": "https://openalex.org/A5112348822",
+          "name": "A. Esmail"
+        },
+        {
+          "id": "https://openalex.org/A5148762561",
+          "name": "Yunhao Fang"
+        },
+        {
+          "id": "https://openalex.org/A5005431772",
+          "name": "Chelsea Finn"
+        },
+        {
+          "id": "https://openalex.org/A5047300243",
+          "name": "Catherine Glossop"
+        },
+        {
+          "id": "https://openalex.org/A5120746156",
+          "name": "Thomas Godden"
+        },
+        {
+          "id": "https://openalex.org/A5120762707",
+          "name": "Ivan Goryachev"
+        },
+        {
+          "id": "https://openalex.org/A5148793706",
+          "name": "Lachy Groom"
+        },
+        {
+          "id": "https://openalex.org/A5120746157",
+          "name": "Hunter Hancock"
+        },
+        {
+          "id": "https://openalex.org/A5088777896",
+          "name": "Karol Hausman"
+        },
+        {
+          "id": "https://openalex.org/A5111325463",
+          "name": "Gashon Hussein"
+        },
+        {
+          "id": "https://openalex.org/A5018507768",
+          "name": "Brian Ichter"
+        },
+        {
+          "id": "https://openalex.org/A5039874727",
+          "name": "Szymon Jakubczak"
+        },
+        {
+          "id": "https://openalex.org/A5120746158",
+          "name": "Rowan Jen"
+        },
+        {
+          "id": "https://openalex.org/A5134014642",
+          "name": "Tim Jones"
+        },
+        {
+          "id": "https://openalex.org/A5087575963",
+          "name": "Benjamin Katz"
+        },
+        {
+          "id": "https://openalex.org/A5026314250",
+          "name": "Liyiming Ke"
+        },
+        {
+          "id": "https://openalex.org/A5120746159",
+          "name": "Chandra Kuchi"
+        },
+        {
+          "id": "https://openalex.org/A5134066553",
+          "name": "Marinda Lamb"
+        },
+        {
+          "id": "https://openalex.org/A5134063765",
+          "name": "Devin LeBlanc"
+        },
+        {
+          "id": "https://openalex.org/A5026322200",
+          "name": "Sergey Levine"
+        },
+        {
+          "id": "https://openalex.org/A5025313946",
+          "name": "Adrian Li"
+        },
+        {
+          "id": "https://openalex.org/A5148831018",
+          "name": "Yao Lu"
+        },
+        {
+          "id": "https://openalex.org/A5120746160",
+          "name": "Vishnu Mano"
+        },
+        {
+          "id": "https://openalex.org/A5114636780",
+          "name": "Mohith Mothukuri"
+        },
+        {
+          "id": "https://openalex.org/A5101603882",
+          "name": "Suraj Nair"
+        },
+        {
+          "id": "https://openalex.org/A5035555714",
+          "name": "Karl Pertsch"
+        },
+        {
+          "id": "https://openalex.org/A5000576583",
+          "name": "Allen Z. Ren"
+        },
+        {
+          "id": "https://openalex.org/A5120746161",
+          "name": "Charvi Sharma"
+        },
+        {
+          "id": "https://openalex.org/A5148814388",
+          "name": "Lucy Shi"
+        },
+        {
+          "id": "https://openalex.org/A5134062829",
+          "name": "Laura Smith"
+        },
+        {
+          "id": "https://openalex.org/A5017985443",
+          "name": "Jost Tobias Springenberg"
+        },
+        {
+          "id": "https://openalex.org/A5063799945",
+          "name": "Kyle Stachowicz"
+        },
+        {
+          "id": "https://openalex.org/A5120746162",
+          "name": "Will Stoeckle"
+        },
+        {
+          "id": "https://openalex.org/A5119947974",
+          "name": "Alexander Swerdlow"
+        },
+        {
+          "id": "https://openalex.org/A5148769817",
+          "name": "James Tanner"
+        },
+        {
+          "id": "https://openalex.org/A5092513085",
+          "name": "Marcel Torne"
+        },
+        {
+          "id": "https://openalex.org/A5148820908",
+          "name": "Quan Vuong"
+        },
+        {
+          "id": "https://openalex.org/A5114636781",
+          "name": "Anna Walling"
+        },
+        {
+          "id": "https://openalex.org/A5148796762",
+          "name": "Haohuan Wang"
+        },
+        {
+          "id": "https://openalex.org/A5134027085",
+          "name": "Blake Williams"
+        },
+        {
+          "id": "https://openalex.org/A5134021061",
+          "name": "Sukwon Yoo"
+        },
+        {
+          "id": "https://openalex.org/A5148766841",
+          "name": "Lili Yu"
+        },
+        {
+          "id": "https://openalex.org/A5044800754",
+          "name": "Ury Zhilinsky"
+        },
+        {
+          "id": "https://openalex.org/A5148759975",
+          "name": "Zhiyuan Zhou"
+        }
+      ],
+      "doi": "https://doi.org/10.15607/rss.2026.xxii.087",
+      "topics": [
+        "VLA"
+      ],
+      "references": [
+        "https://openalex.org/W1499669280",
+        "https://openalex.org/W1923344279",
+        "https://openalex.org/W1931877416",
+        "https://openalex.org/W2080039641",
+        "https://openalex.org/W2736601468",
+        "https://openalex.org/W2739473244",
+        "https://openalex.org/W2774527530",
+        "https://openalex.org/W2781726626",
+        "https://openalex.org/W2785738552",
+        "https://openalex.org/W2810785043",
+        "https://openalex.org/W2892110489",
+        "https://openalex.org/W2895144567",
+        "https://openalex.org/W2964161785",
+        "https://openalex.org/W2978455699",
+        "https://openalex.org/W2986616324",
+        "https://openalex.org/W2993446282",
+        "https://openalex.org/W2995058766",
+        "https://openalex.org/W2997876358",
+        "https://openalex.org/W3022566517",
+        "https://openalex.org/W3037440645",
+        "https://openalex.org/W3038245394",
+        "https://openalex.org/W3151722529",
+        "https://openalex.org/W3152791938",
+        "https://openalex.org/W3154938165",
+        "https://openalex.org/W3196769885",
+        "https://openalex.org/W3197318324",
+        "https://openalex.org/W3205423339",
+        "https://openalex.org/W3205794883",
+        "https://openalex.org/W3212637808",
+        "https://openalex.org/W3216752036",
+        "https://openalex.org/W4225937903",
+        "https://openalex.org/W4226395791",
+        "https://openalex.org/W4295356277",
+        "https://openalex.org/W4303647933",
+        "https://openalex.org/W4323076570",
+        "https://openalex.org/W4379260839",
+        "https://openalex.org/W4380993732",
+        "https://openalex.org/W4381586832",
+        "https://openalex.org/W4385430825",
+        "https://openalex.org/W4399252740",
+        "https://openalex.org/W4401414678",
+        "https://openalex.org/W4401415522",
+        "https://openalex.org/W4401416214",
+        "https://openalex.org/W4402953784",
+        "https://openalex.org/W4403580118",
+        "https://openalex.org/W4403816320",
+        "https://openalex.org/W4404404685",
+        "https://openalex.org/W4405030195",
+        "https://openalex.org/W4405254492",
+        "https://openalex.org/W4413925370",
+        "https://openalex.org/W4414051084",
+        "https://openalex.org/W4414079054",
+        "https://openalex.org/W4414079258",
+        "https://openalex.org/W4414079285",
+        "https://openalex.org/W4414581628",
+        "https://openalex.org/W4414742138",
+        "https://openalex.org/W4414757762",
+        "https://openalex.org/W4415164172",
+        "https://openalex.org/W4415251629",
+        "https://openalex.org/W4415935455",
+        "https://openalex.org/W4416045178",
+        "https://openalex.org/W4416453792",
+        "https://openalex.org/W4416611812",
+        "https://openalex.org/W4416613198",
+        "https://openalex.org/W4417077863",
+        "https://openalex.org/W4417093146",
+        "https://openalex.org/W4417102504",
+        "https://openalex.org/W6891864207",
+        "https://openalex.org/W6947991961",
+        "https://openalex.org/W7081569152",
+        "https://openalex.org/W7103139230",
+        "https://openalex.org/W7133196022",
+        "https://openalex.org/W7133236293",
+        "https://openalex.org/W7133242608",
+        "https://openalex.org/W7165686697",
+        "https://openalex.org/W7170084358",
+        "https://openalex.org/W7196929042"
+      ],
+      "pdfUrl": "https://doi.org/10.15607/rss.2026.xxii.087",
+      "source": "https://openalex.org/W7204808299",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W7155019052",
+      "title": "$π_{0.7}$: a Steerable Generalist Robotic Foundation Model with Emergent Capabilities",
+      "year": 2026,
+      "venue": "arXiv",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5119785620",
+          "name": "Physical Intelligence"
+        },
+        {
+          "id": "https://openalex.org/A5134058831",
+          "name": "Bo Ai"
+        },
+        {
+          "id": "https://openalex.org/A5134041664",
+          "name": "Ali Amin"
+        },
+        {
+          "id": "https://openalex.org/A5007934458",
+          "name": "Raichelle J. Aniceto"
+        },
+        {
+          "id": "https://openalex.org/A5103260170",
+          "name": "Ashwin Balakrishna"
+        },
+        {
+          "id": "https://openalex.org/A5051066539",
+          "name": "Greg Balke"
+        },
+        {
+          "id": "https://openalex.org/A5101664820",
+          "name": "Kevin Black"
+        },
+        {
+          "id": "https://openalex.org/A5134028465",
+          "name": "George Bokinsky"
+        },
+        {
+          "id": "https://openalex.org/A5134062280",
+          "name": "Shihao Cao"
+        },
+        {
+          "id": "https://openalex.org/A5134021247",
+          "name": "Thomas Charbonnier"
+        },
+        {
+          "id": "https://openalex.org/A5134045878",
+          "name": "Vedant Choudhary"
+        },
+        {
+          "id": "https://openalex.org/A5007022129",
+          "name": "Foster Collins"
+        },
+        {
+          "id": "https://openalex.org/A5120746165",
+          "name": "Ken Conley"
+        },
+        {
+          "id": "https://openalex.org/A5120746166",
+          "name": "Grace Connors"
+        },
+        {
+          "id": "https://openalex.org/A5119785621",
+          "name": "James Darpinian"
+        },
+        {
+          "id": "https://openalex.org/A5119785622",
+          "name": "Karan Dhabalia"
+        },
+        {
+          "id": "https://openalex.org/A5134030855",
+          "name": "Maitrayee Dhaka"
+        },
+        {
+          "id": "https://openalex.org/A5022427888",
+          "name": "Jared Di Carlo"
+        },
+        {
+          "id": "https://openalex.org/A5080239685",
+          "name": "Danny Driess"
+        },
+        {
+          "id": "https://openalex.org/A5092453717",
+          "name": "Michael Equi"
+        },
+        {
+          "id": "https://openalex.org/A5112348822",
+          "name": "A. Esmail"
+        },
+        {
+          "id": "https://openalex.org/A5134081738",
+          "name": "Yunhao Fang"
+        },
+        {
+          "id": "https://openalex.org/A5005431772",
+          "name": "Chelsea Finn"
+        },
+        {
+          "id": "https://openalex.org/A5047300243",
+          "name": "Catherine Glossop"
+        },
+        {
+          "id": "https://openalex.org/A5120746156",
+          "name": "Thomas Godden"
+        },
+        {
+          "id": "https://openalex.org/A5120762707",
+          "name": "Ivan Goryachev"
+        },
+        {
+          "id": "https://openalex.org/A5134027890",
+          "name": "Lachlan Groom"
+        },
+        {
+          "id": "https://openalex.org/A5068864790",
+          "name": "Haroun Habeeb"
+        },
+        {
+          "id": "https://openalex.org/A5120746157",
+          "name": "Hunter Hancock"
+        },
+        {
+          "id": "https://openalex.org/A5088777896",
+          "name": "Karol Hausman"
+        },
+        {
+          "id": "https://openalex.org/A5111325463",
+          "name": "Gashon Hussein"
+        },
+        {
+          "id": "https://openalex.org/A5082912682",
+          "name": "Victor Hwang"
+        },
+        {
+          "id": "https://openalex.org/A5018507768",
+          "name": "Brian Ichter"
+        },
+        {
+          "id": "https://openalex.org/A5064113630",
+          "name": "Connor Jacobsen"
+        },
+        {
+          "id": "https://openalex.org/A5039874727",
+          "name": "Szymon Jakubczak"
+        },
+        {
+          "id": "https://openalex.org/A5120746158",
+          "name": "Rowan Jen"
+        },
+        {
+          "id": "https://openalex.org/A5134014642",
+          "name": "Tim Jones"
+        },
+        {
+          "id": "https://openalex.org/A5026022456",
+          "name": "Gregg Kammerer"
+        },
+        {
+          "id": "https://openalex.org/A5159897698",
+          "name": "Ben Katz"
+        },
+        {
+          "id": "https://openalex.org/A5026314250",
+          "name": "Liyiming Ke"
+        },
+        {
+          "id": "https://openalex.org/A5134069832",
+          "name": "Mairbek Khadikov"
+        },
+        {
+          "id": "https://openalex.org/A5120746159",
+          "name": "Chandra Kuchi"
+        },
+        {
+          "id": "https://openalex.org/A5134066553",
+          "name": "Marinda Lamb"
+        },
+        {
+          "id": "https://openalex.org/A5134063765",
+          "name": "Devin LeBlanc"
+        },
+        {
+          "id": "https://openalex.org/A5134015498",
+          "name": "Brendon LeCount"
+        },
+        {
+          "id": "https://openalex.org/A5026322200",
+          "name": "Sergey Levine"
+        },
+        {
+          "id": "https://openalex.org/A5134073950",
+          "name": "Xinyu Li"
+        },
+        {
+          "id": "https://openalex.org/A5025313946",
+          "name": "Adrian Li"
+        },
+        {
+          "id": "https://openalex.org/A5026934685",
+          "name": "Vladislav Lialin"
+        },
+        {
+          "id": "https://openalex.org/A5134078171",
+          "name": "Zhonglin Liang"
+        },
+        {
+          "id": "https://openalex.org/A5134047701",
+          "name": "Wallace Lim"
+        },
+        {
+          "id": "https://openalex.org/A5134234652",
+          "name": "Yao Lu"
+        },
+        {
+          "id": "https://openalex.org/A5083815165",
+          "name": "Enyu Luo"
+        },
+        {
+          "id": "https://openalex.org/A5120746160",
+          "name": "Vishnu Mano"
+        },
+        {
+          "id": "https://openalex.org/A5046475915",
+          "name": "Nandan Marwaha"
+        },
+        {
+          "id": "https://openalex.org/A5134012074",
+          "name": "Aikys Mongush"
+        },
+        {
+          "id": "https://openalex.org/A5134075263",
+          "name": "Liam Murphy"
+        },
+        {
+          "id": "https://openalex.org/A5101603882",
+          "name": "Suraj Nair"
+        },
+        {
+          "id": "https://openalex.org/A5108368199",
+          "name": "Tyler Patterson"
+        },
+        {
+          "id": "https://openalex.org/A5035555714",
+          "name": "Karl Pertsch"
+        },
+        {
+          "id": "https://openalex.org/A5000576583",
+          "name": "Allen Z. Ren"
+        },
+        {
+          "id": "https://openalex.org/A5134026527",
+          "name": "Gavin Schelske"
+        },
+        {
+          "id": "https://openalex.org/A5120746161",
+          "name": "Charvi Sharma"
+        },
+        {
+          "id": "https://openalex.org/A5061008701",
+          "name": "Baifeng Shi"
+        },
+        {
+          "id": "https://openalex.org/A5016584897",
+          "name": "Lucy Xiaoyang Shi"
+        },
+        {
+          "id": "https://openalex.org/A5134062829",
+          "name": "Laura Smith"
+        },
+        {
+          "id": "https://openalex.org/A5017985443",
+          "name": "Jost Tobias Springenberg"
+        },
+        {
+          "id": "https://openalex.org/A5063799945",
+          "name": "Kyle Stachowicz"
+        },
+        {
+          "id": "https://openalex.org/A5120746162",
+          "name": "Will Stoeckle"
+        },
+        {
+          "id": "https://openalex.org/A5103244882",
+          "name": "Jiaming Tang"
+        },
+        {
+          "id": "https://openalex.org/A5134056848",
+          "name": "Jimmy Tanner"
+        },
+        {
+          "id": "https://openalex.org/A5134007852",
+          "name": "Shalom Tekeste"
+        },
+        {
+          "id": "https://openalex.org/A5092513085",
+          "name": "Marcel Torne"
+        },
+        {
+          "id": "https://openalex.org/A5040726532",
+          "name": "Kyle Vedder"
+        },
+        {
+          "id": "https://openalex.org/A5101445461",
+          "name": "Quan Vuong"
+        },
+        {
+          "id": "https://openalex.org/A5114636781",
+          "name": "Anna Walling"
+        },
+        {
+          "id": "https://openalex.org/A5115602056",
+          "name": "Haohuan Wang"
+        },
+        {
+          "id": "https://openalex.org/A5134076267",
+          "name": "Jason Wang"
+        },
+        {
+          "id": "https://openalex.org/A5134015078",
+          "name": "XuDong Wang"
+        },
+        {
+          "id": "https://openalex.org/A5134037081",
+          "name": "Chris Whalen"
+        },
+        {
+          "id": "https://openalex.org/A5049462374",
+          "name": "Samuel Whitmore"
+        },
+        {
+          "id": "https://openalex.org/A5134027085",
+          "name": "Blake Williams"
+        },
+        {
+          "id": "https://openalex.org/A5134084367",
+          "name": "Charles Xu"
+        },
+        {
+          "id": "https://openalex.org/A5134021061",
+          "name": "Sukwon Yoo"
+        },
+        {
+          "id": "https://openalex.org/A5134011976",
+          "name": "Lili Yu"
+        },
+        {
+          "id": "https://openalex.org/A5090385340",
+          "name": "Wuming Zhang"
+        },
+        {
+          "id": "https://openalex.org/A5009067861",
+          "name": "Zhuoyang Zhang"
+        },
+        {
+          "id": "https://openalex.org/A5044800754",
+          "name": "Ury Zhilinsky"
+        }
+      ],
+      "doi": "https://doi.org/10.48550/arxiv.2604.15483",
+      "topics": [
+        "VLA"
+      ],
+      "references": [
+        "https://openalex.org/W2786487443",
+        "https://openalex.org/W2823112946",
+        "https://openalex.org/W2973223114",
+        "https://openalex.org/W3048833305",
+        "https://openalex.org/W3156232699",
+        "https://openalex.org/W3177021459",
+        "https://openalex.org/W4221159977",
+        "https://openalex.org/W4224912544",
+        "https://openalex.org/W4226167593",
+        "https://openalex.org/W4286212069",
+        "https://openalex.org/W4288099666",
+        "https://openalex.org/W4302010007",
+        "https://openalex.org/W4303647933",
+        "https://openalex.org/W4303648971",
+        "https://openalex.org/W4311001827",
+        "https://openalex.org/W4311428907",
+        "https://openalex.org/W4319451949",
+        "https://openalex.org/W4323066621",
+        "https://openalex.org/W4323572061",
+        "https://openalex.org/W4367721889",
+        "https://openalex.org/W4381586832",
+        "https://openalex.org/W4383097638",
+        "https://openalex.org/W4383108856",
+        "https://openalex.org/W4383300946",
+        "https://openalex.org/W4385403849",
+        "https://openalex.org/W4385430538",
+        "https://openalex.org/W4385430679",
+        "https://openalex.org/W4386065350",
+        "https://openalex.org/W4387636048",
+        "https://openalex.org/W4387725599",
+        "https://openalex.org/W4387764390",
+        "https://openalex.org/W4388327601",
+        "https://openalex.org/W4388512477",
+        "https://openalex.org/W4390136276",
+        "https://openalex.org/W4392886475",
+        "https://openalex.org/W4398192846",
+        "https://openalex.org/W4400024954",
+        "https://openalex.org/W4400612090",
+        "https://openalex.org/W4401414432",
+        "https://openalex.org/W4401416102",
+        "https://openalex.org/W4402353989",
+        "https://openalex.org/W4402354026",
+        "https://openalex.org/W4402354127",
+        "https://openalex.org/W4403344670",
+        "https://openalex.org/W4403364995",
+        "https://openalex.org/W4403575186",
+        "https://openalex.org/W4403882887",
+        "https://openalex.org/W4403888324",
+        "https://openalex.org/W4405031329",
+        "https://openalex.org/W4405418993",
+        "https://openalex.org/W4405434146",
+        "https://openalex.org/W4407012599",
+        "https://openalex.org/W4407806842",
+        "https://openalex.org/W4407874080",
+        "https://openalex.org/W4409015946",
+        "https://openalex.org/W4413156213",
+        "https://openalex.org/W4413945195",
+        "https://openalex.org/W4414050476",
+        "https://openalex.org/W4414051084",
+        "https://openalex.org/W4414051092",
+        "https://openalex.org/W4414079054",
+        "https://openalex.org/W4414079258",
+        "https://openalex.org/W4414684770",
+        "https://openalex.org/W4414901575",
+        "https://openalex.org/W4414937524",
+        "https://openalex.org/W4414971209",
+        "https://openalex.org/W4415795485",
+        "https://openalex.org/W4415935455",
+        "https://openalex.org/W4416045178",
+        "https://openalex.org/W4416068640",
+        "https://openalex.org/W4416258814",
+        "https://openalex.org/W4416435477",
+        "https://openalex.org/W4416552080",
+        "https://openalex.org/W4416613198",
+        "https://openalex.org/W4416684441",
+        "https://openalex.org/W4416750257",
+        "https://openalex.org/W4416967268",
+        "https://openalex.org/W4417085245",
+        "https://openalex.org/W4417097926",
+        "https://openalex.org/W4417100212",
+        "https://openalex.org/W4417144613",
+        "https://openalex.org/W4417300156",
+        "https://openalex.org/W4417531133",
+        "https://openalex.org/W6947593395",
+        "https://openalex.org/W6948058629",
+        "https://openalex.org/W6948279226",
+        "https://openalex.org/W7077865453",
+        "https://openalex.org/W7094950651",
+        "https://openalex.org/W7108229993",
+        "https://openalex.org/W7117736774",
+        "https://openalex.org/W7119473084",
+        "https://openalex.org/W7125276686",
+        "https://openalex.org/W7125496427",
+        "https://openalex.org/W7128487011",
+        "https://openalex.org/W7128744708",
+        "https://openalex.org/W7129036514",
+        "https://openalex.org/W7130552073",
+        "https://openalex.org/W7133231380",
+        "https://openalex.org/W7133740112",
+        "https://openalex.org/W7134248468",
+        "https://openalex.org/W7138923929",
+        "https://openalex.org/W7204808299"
+      ],
+      "pdfUrl": "https://arxiv.org/pdf/2604.15483",
+      "source": "https://openalex.org/W7155019052",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W2895524695",
+      "title": "Learning Particle Dynamics for Manipulating Rigid Bodies, Deformable Objects, and Fluids",
+      "year": 2018,
+      "venue": "arXiv",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5100340050",
+          "name": "Yunzhu Li"
+        },
+        {
+          "id": "https://openalex.org/A5100621605",
+          "name": "Jiajun Wu"
+        },
+        {
+          "id": "https://openalex.org/A5074291890",
+          "name": "Russ Tedrake"
+        },
+        {
+          "id": "https://openalex.org/A5071093940",
+          "name": "Joshua B. Tenenbaum"
+        },
+        {
+          "id": "https://openalex.org/A5085020955",
+          "name": "Antonio B. Torralba"
+        }
+      ],
+      "doi": "https://doi.org/10.48550/arxiv.1810.01566",
+      "topics": [
+        "Planning"
+      ],
+      "references": [
+        "https://openalex.org/W2009422376",
+        "https://openalex.org/W2112961542",
+        "https://openalex.org/W2115513040",
+        "https://openalex.org/W2158782408",
+        "https://openalex.org/W2281096776",
+        "https://openalex.org/W2290354866",
+        "https://openalex.org/W2552391307",
+        "https://openalex.org/W2559857813",
+        "https://openalex.org/W2613603362",
+        "https://openalex.org/W2736601468",
+        "https://openalex.org/W2738669288",
+        "https://openalex.org/W2738675347",
+        "https://openalex.org/W2743381431",
+        "https://openalex.org/W2769257693",
+        "https://openalex.org/W2776550004",
+        "https://openalex.org/W2786615588",
+        "https://openalex.org/W2787337315",
+        "https://openalex.org/W2804010078",
+        "https://openalex.org/W2804072623",
+        "https://openalex.org/W2805883505",
+        "https://openalex.org/W2808041318",
+        "https://openalex.org/W2809146571",
+        "https://openalex.org/W2890177507",
+        "https://openalex.org/W2891122218",
+        "https://openalex.org/W2952436057",
+        "https://openalex.org/W2963143598",
+        "https://openalex.org/W2963604043",
+        "https://openalex.org/W2964121744",
+        "https://openalex.org/W2967246123",
+        "https://openalex.org/W7225209395"
+      ],
+      "pdfUrl": "https://arxiv.org/pdf/1810.01566",
+      "source": "https://openalex.org/W2895524695",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W7236492518",
+      "title": "Beyond Rigid Bodies × Newton for Robotics: Open GPU Physics, Differentiable Simulation, and Multi-Solver Ecosystems for Physical AI and Embodied Robotics",
+      "year": 2026,
+      "venue": "",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5103006974",
+          "name": "Shih-Yu Lai"
+        },
+        {
+          "id": "https://openalex.org/A5162790766",
+          "name": "Johnny Nunez Cano"
+        },
+        {
+          "id": "https://openalex.org/A5115595748",
+          "name": "Zhaoyang Zeng"
+        },
+        {
+          "id": "https://openalex.org/A5089736137",
+          "name": "Lu Huan Shi"
+        },
+        {
+          "id": "https://openalex.org/A5018780432",
+          "name": "Peter Yichen Chen"
+        },
+        {
+          "id": "https://openalex.org/A5021514631",
+          "name": "Tiantian Liu"
+        },
+        {
+          "id": "https://openalex.org/A5101674908",
+          "name": "Yu-Lun Liu"
+        },
+        {
+          "id": "https://openalex.org/A5043420881",
+          "name": "Fan Shi"
+        },
+        {
+          "id": "https://openalex.org/A5047845215",
+          "name": "Bing‐Yu Chen"
+        },
+        {
+          "id": "https://openalex.org/A5128683384",
+          "name": "Asier Arranz"
+        },
+        {
+          "id": "https://openalex.org/A5014324841",
+          "name": "Taku Komura"
+        },
+        {
+          "id": "https://openalex.org/A5102975242",
+          "name": "Tao Du"
+        },
+        {
+          "id": "https://openalex.org/A5100340050",
+          "name": "Yunzhu Li"
+        },
+        {
+          "id": "https://openalex.org/A5014973945",
+          "name": "Srinath Sridhar"
+        }
+      ],
+      "doi": "https://doi.org/10.1145/3829341.3850007",
+      "topics": [
+        "Planning"
+      ],
+      "references": [
+        "https://openalex.org/W3048889784",
+        "https://openalex.org/W4323972007",
+        "https://openalex.org/W4404526060",
+        "https://openalex.org/W4410166062",
+        "https://openalex.org/W4412587778",
+        "https://openalex.org/W4412673737",
+        "https://openalex.org/W4413944832",
+        "https://openalex.org/W4414079057",
+        "https://openalex.org/W4416027205",
+        "https://openalex.org/W4416582723",
+        "https://openalex.org/W4417000919",
+        "https://openalex.org/W7113895345",
+        "https://openalex.org/W7115002273",
+        "https://openalex.org/W7134269194",
+        "https://openalex.org/W7148881649",
+        "https://openalex.org/W7160132770"
+      ],
+      "pdfUrl": null,
+      "source": "https://openalex.org/W7236492518",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W7225147091",
+      "title": "PanoTac: A Dense Three-Axis Tactile Sensor for Robust Touch-Centric Manipulation",
+      "year": 2026,
+      "venue": "arXiv",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5160427708",
+          "name": "Binglin"
+        },
+        {
+          "id": "https://openalex.org/A5160470785",
+          "name": "Wang"
+        },
+        {
+          "id": "https://openalex.org/A5160400040",
+          "name": "Xiaole"
+        },
+        {
+          "id": "https://openalex.org/A5160481033",
+          "name": "Jiang"
+        },
+        {
+          "id": "https://openalex.org/A5125592961",
+          "name": "Zicheng Teng"
+        },
+        {
+          "id": "https://openalex.org/A5160393414",
+          "name": "Xinqi Liu"
+        },
+        {
+          "id": "https://openalex.org/A5100340050",
+          "name": "Yunzhu Li"
+        },
+        {
+          "id": "https://openalex.org/A5103895643",
+          "name": "Lerrel Pinto"
+        },
+        {
+          "id": "https://openalex.org/A5022584055",
+          "name": "Zichen Jeff Cui"
+        },
+        {
+          "id": "https://openalex.org/A5160475940",
+          "name": "Binghao Huang"
+        }
+      ],
+      "doi": "https://doi.org/10.48550/arxiv.2611.03520",
+      "topics": [
+        "Planning"
+      ],
+      "references": [
+        "https://openalex.org/W1970495039",
+        "https://openalex.org/W2133835651",
+        "https://openalex.org/W2760103357",
+        "https://openalex.org/W2775635818",
+        "https://openalex.org/W2781493652",
+        "https://openalex.org/W2790961751",
+        "https://openalex.org/W2793598667",
+        "https://openalex.org/W2947434510",
+        "https://openalex.org/W3008303301",
+        "https://openalex.org/W3012019310",
+        "https://openalex.org/W3210461608",
+        "https://openalex.org/W4399913003",
+        "https://openalex.org/W4400104429",
+        "https://openalex.org/W4400222297",
+        "https://openalex.org/W4402726993",
+        "https://openalex.org/W4403337227",
+        "https://openalex.org/W4403664118",
+        "https://openalex.org/W4403813939",
+        "https://openalex.org/W4404313120",
+        "https://openalex.org/W4404348674",
+        "https://openalex.org/W4404348677",
+        "https://openalex.org/W4404356127",
+        "https://openalex.org/W4407759177",
+        "https://openalex.org/W4409426912",
+        "https://openalex.org/W4413917725",
+        "https://openalex.org/W4413925665",
+        "https://openalex.org/W4413925959",
+        "https://openalex.org/W4414050525",
+        "https://openalex.org/W4415312740",
+        "https://openalex.org/W4416749056",
+        "https://openalex.org/W4416750186",
+        "https://openalex.org/W4417309017",
+        "https://openalex.org/W4417485419",
+        "https://openalex.org/W6910664373",
+        "https://openalex.org/W7083814039",
+        "https://openalex.org/W7092308505",
+        "https://openalex.org/W7124462858",
+        "https://openalex.org/W7155406596",
+        "https://openalex.org/W7159611928",
+        "https://openalex.org/W7160837583",
+        "https://openalex.org/W7166895326",
+        "https://openalex.org/W7170721849"
+      ],
+      "pdfUrl": "https://arxiv.org/pdf/2611.03520",
+      "source": "https://openalex.org/W7225147091",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    },
+    {
+      "id": "https://openalex.org/W7214753102",
+      "title": "DexAgent: An Agentic Human2Sim2Robot Framework for Dexterous Manipulation with Self-Evolving Tool Library",
+      "year": 2026,
+      "venue": "arXiv",
+      "authors": [
+        {
+          "id": "https://openalex.org/A5153450722",
+          "name": "Youhui Wang"
+        },
+        {
+          "id": "https://openalex.org/A5100340050",
+          "name": "Yunzhu Li"
+        },
+        {
+          "id": "https://openalex.org/A5100450462",
+          "name": "Li Fei-Fei"
+        },
+        {
+          "id": "https://openalex.org/A5100621605",
+          "name": "Jiajun Wu"
+        },
+        {
+          "id": "https://openalex.org/A5153515572",
+          "name": "Huang Huang"
+        }
+      ],
+      "doi": "https://doi.org/10.48550/arxiv.2609.35318",
+      "topics": [
+        "Planning"
+      ],
+      "references": [
+        "https://openalex.org/W2158782408",
+        "https://openalex.org/W2935836316",
+        "https://openalex.org/W2990747716",
+        "https://openalex.org/W3208887810",
+        "https://openalex.org/W4221156515",
+        "https://openalex.org/W4221159977",
+        "https://openalex.org/W4287025882",
+        "https://openalex.org/W4312331262",
+        "https://openalex.org/W4313031313",
+        "https://openalex.org/W4385430618",
+        "https://openalex.org/W4394775924",
+        "https://openalex.org/W4400373276",
+        "https://openalex.org/W4402727768",
+        "https://openalex.org/W4402754209",
+        "https://openalex.org/W4403706632",
+        "https://openalex.org/W4405035096",
+        "https://openalex.org/W4413145126",
+        "https://openalex.org/W4413147748",
+        "https://openalex.org/W4413945195",
+        "https://openalex.org/W4414674749",
+        "https://openalex.org/W4414858769",
+        "https://openalex.org/W4415064644",
+        "https://openalex.org/W4416307812",
+        "https://openalex.org/W4417299960",
+        "https://openalex.org/W6947593395",
+        "https://openalex.org/W7130590664",
+        "https://openalex.org/W7140328093",
+        "https://openalex.org/W7148768444",
+        "https://openalex.org/W7164935940",
+        "https://openalex.org/W7165049491",
+        "https://openalex.org/W7165191546",
+        "https://openalex.org/W7167629223",
+        "https://openalex.org/W7207863546"
+      ],
+      "pdfUrl": "https://arxiv.org/pdf/2609.35318",
+      "source": "https://openalex.org/W7214753102",
+      "updatedAt": "2026-12-11T00:47:30.309619Z"
+    }
+  ]
+}

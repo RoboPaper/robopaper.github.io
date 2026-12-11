@@ -6,3 +6,7 @@ test-results/
 .DS_Store
 
 public/licenses/
+
+apps/new-web/public/research-data/
+apps/new-web/public/licenses/
+test-results-new-web/

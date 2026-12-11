@@ -27,6 +27,8 @@
   "include": [
     "src",
     "tests",
-    "*.ts"
+    "*.ts",
+    "apps/new-web/src",
+    "apps/new-web/vite.config.ts"
   ]
 }

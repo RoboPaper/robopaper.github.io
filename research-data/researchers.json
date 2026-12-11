@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-11T00:47:30.309619Z",
+  "researchers": [
+    {
+      "id": "https://openalex.org/A5035555714",
+      "name": "Karl Pertsch",
+      "institutions": [
+        "University of California, Berkeley",
+        "Stanford University"
+      ],
+      "topics": [
+        "VLA"
+      ],
+      "orcid": null,
+      "avatar": null,
+      "works": [
+        "https://openalex.org/W4399695759",
+        "https://openalex.org/W7214918087",
+        "https://openalex.org/W7116303404",
+        "https://openalex.org/W7117736774"
+      ],
+      "citations": 35917,
+      "worksCount": 51,
+      "source": "https://openalex.org/A5035555714",
+      "updatedAt": "2026-12-11T00:47:30.309619Z",
+      "selectionReason": "Contributions to open vision-language-action models and generalist robot policies, selected through OpenVLA authorship."
+    },
+    {
+      "id": "https://openalex.org/A5041306134",
+      "name": "Tony Z. Zhao",
+      "institutions": [
+        "Stanford University"
+      ],
+      "topics": [
+        "Dexterous Manipulation"
+      ],
+      "orcid": null,
+      "avatar": null,
+      "works": [
+        "https://openalex.org/W4385430674",
+        "https://openalex.org/W4413917131",
+        "https://openalex.org/W4413924994"
+      ],
+      "citations": 17845,
+      "worksCount": 23,
+      "source": "https://openalex.org/A5041306134",
+      "updatedAt": "2026-12-11T00:47:30.309619Z",
+      "selectionReason": "Accessible bimanual robot learning and imitation learning."
+    },
+    {
+      "id": "https://openalex.org/A5061514595",
+      "name": "Moo Jin Kim",
+      "institutions": [
+        "Nvidia (United States)",
+        "Stanford University"
+      ],
+      "topics": [
+        "VLA"
+      ],
+      "orcid": null,
+      "avatar": null,
+      "works": [
+        "https://openalex.org/W4399695759",
+        "https://openalex.org/W7247682393",
+        "https://openalex.org/W7125496427",
+        "https://openalex.org/W4417293723"
+      ],
+      "citations": 13603,
+      "worksCount": 14,
+      "source": "https://openalex.org/A5061514595",
+      "updatedAt": "2026-12-11T00:47:30.309619Z",
+      "selectionReason": "Open vision-language-action models and reproducible robot learning."
+    },
+    {
+      "id": "https://openalex.org/A5101664820",
+      "name": "Kevin Black",
+      "institutions": [
+        "University of California, Berkeley"
+      ],
+      "topics": [
+        "VLA"
+      ],
+      "orcid": null,
+      "avatar": null,
+      "works": [
+        "https://openalex.org/W4414079054",
+        "https://openalex.org/W7214918087",
+        "https://openalex.org/W7204808299",
+        "https://openalex.org/W7155019052"
+      ],
+      "citations": 20280,
+      "worksCount": 21,
+      "source": "https://openalex.org/A5101664820",
+      "updatedAt": "2026-12-11T00:47:30.309619Z",
+      "selectionReason": "Flow-based action generation for general-purpose robotics."
+    },
+    {
+      "id": "https://openalex.org/A5100340050",
+      "name": "Yunzhu Li",
+      "institutions": [
+        "Carnegie Mellon University",
+        "Columbia University"
+      ],
+      "topics": [
+        "Planning"
+      ],
+      "orcid": "https://orcid.org/0000-0002-1111-2150",
+      "avatar": null,
+      "works": [
+        "https://openalex.org/W2895524695",
+        "https://openalex.org/W7236492518",
+        "https://openalex.org/W7225147091",
+        "https://openalex.org/W7214753102"
+      ],
+      "citations": 15284,
+      "worksCount": 104,
+      "source": "https://openalex.org/A5100340050",
+      "updatedAt": "2026-12-11T00:47:30.309619Z",
+      "selectionReason": "Physical world models and manipulation planning across material types."
+    }
+  ]
+}
