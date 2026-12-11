@@ -2,18 +2,21 @@ import './styles/index.css';
 import './styles/reader.css';
 import './styles/glass.css';
 import './styles/motion.css';
+import './styles/background.css';
+import './styles/materials.css';
 import { createRoot } from 'react-dom/client';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { WorkspaceProvider, useWorkspace } from './app/workspace';
 import Overview from './pages/Overview';
-import Library from './pages/Library';
 import { ThemeProvider } from './context/theme-provider';
 import { ApplicationShell } from './components/layout/application-shell';
 import type { WorkspacePage } from './components/layout/application-shell';
 import { Toaster } from './components/ui/sonner';
 import { Skeleton } from './components/ui/skeleton';
+import { useVisualReveal } from './hooks/use-visual-reveal';
 import { useGlassLighting } from './hooks/use-glass-lighting';
 
+const Library = lazy(() => import('./pages/Library'));
 const Reader = lazy(() => import('./pages/Reader'));
 const Settings = lazy(() => import('./pages/Settings'));
 const LibraryDialog = lazy(() => import('./components/LibraryDialogs').then(module => ({ default: module.LibraryDialog })));
@@ -27,6 +30,7 @@ function route(): { page: WorkspacePage; id?: string } {
 
 function App() {
   useGlassLighting();
+  useVisualReveal();
   const w = useWorkspace();
   const [current, setRoute] = useState(route);
   useEffect(() => {

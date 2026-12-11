@@ -1,0 +1,213 @@
+{
+  "before": {
+    "runs": [
+      {
+        "run": 1,
+        "lighthouseVersion": "13.8.0",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "scores": {
+          "performance": 100,
+          "accessibility": 96,
+          "best-practices": 96,
+          "seo": 91
+        },
+        "metrics": {
+          "largest-contentful-paint": 354.006,
+          "cumulative-layout-shift": 0,
+          "total-blocking-time": 0
+        },
+        "warnings": []
+      },
+      {
+        "run": 2,
+        "lighthouseVersion": "13.8.0",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "scores": {
+          "performance": 100,
+          "accessibility": 96,
+          "best-practices": 96,
+          "seo": 91
+        },
+        "metrics": {
+          "largest-contentful-paint": 250.673,
+          "cumulative-layout-shift": 0,
+          "total-blocking-time": 0
+        },
+        "warnings": []
+      },
+      {
+        "run": 3,
+        "lighthouseVersion": "13.8.0",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "scores": {
+          "performance": 100,
+          "accessibility": 96,
+          "best-practices": 96,
+          "seo": 91
+        },
+        "metrics": {
+          "largest-contentful-paint": 243.649,
+          "cumulative-layout-shift": 0,
+          "total-blocking-time": 0
+        },
+        "warnings": []
+      }
+    ],
+    "medians": {
+      "scores": {
+        "performance": 100,
+        "accessibility": 96,
+        "best-practices": 96,
+        "seo": 91
+      },
+      "metrics": {
+        "largest-contentful-paint": 250.673,
+        "cumulative-layout-shift": 0,
+        "total-blocking-time": 0
+      }
+    }
+  },
+  "intermediate": {
+    "runs": [
+      {
+        "run": 1,
+        "lighthouseVersion": "13.8.0",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "scores": {
+          "performance": 97,
+          "accessibility": 100,
+          "best-practices": 96,
+          "seo": 100
+        },
+        "metrics": {
+          "largest-contentful-paint": 1030.627,
+          "cumulative-layout-shift": 0.08355324074074075,
+          "total-blocking-time": 34.53
+        },
+        "warnings": []
+      },
+      {
+        "run": 2,
+        "lighthouseVersion": "13.8.0",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "scores": {
+          "performance": 98,
+          "accessibility": 100,
+          "best-practices": 96,
+          "seo": 100
+        },
+        "metrics": {
+          "largest-contentful-paint": 291.906,
+          "cumulative-layout-shift": 0.08355324074074075,
+          "total-blocking-time": 14.778000000000006
+        },
+        "warnings": []
+      },
+      {
+        "run": 3,
+        "lighthouseVersion": "13.8.0",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "scores": {
+          "performance": 98,
+          "accessibility": 100,
+          "best-practices": 96,
+          "seo": 100
+        },
+        "metrics": {
+          "largest-contentful-paint": 268.237,
+          "cumulative-layout-shift": 0.08355324074074075,
+          "total-blocking-time": 6.881
+        },
+        "warnings": []
+      }
+    ],
+    "medians": {
+      "scores": {
+        "performance": 98,
+        "accessibility": 100,
+        "best-practices": 96,
+        "seo": 100
+      },
+      "metrics": {
+        "largest-contentful-paint": 291.906,
+        "cumulative-layout-shift": 0.08355324074074075,
+        "total-blocking-time": 14.778000000000006
+      }
+    }
+  },
+  "after": {
+    "runs": [
+      {
+        "run": 1,
+        "lighthouseVersion": "13.8.0",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 96,
+          "seo": 100
+        },
+        "metrics": {
+          "largest-contentful-paint": 348.971,
+          "cumulative-layout-shift": 0,
+          "total-blocking-time": 25.227999511718764
+        },
+        "warnings": []
+      },
+      {
+        "run": 2,
+        "lighthouseVersion": "13.8.0",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 96,
+          "seo": 100
+        },
+        "metrics": {
+          "largest-contentful-paint": 255.845,
+          "cumulative-layout-shift": 0,
+          "total-blocking-time": 8.715999999999994
+        },
+        "warnings": []
+      },
+      {
+        "run": 3,
+        "lighthouseVersion": "13.8.0",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 96,
+          "seo": 100
+        },
+        "metrics": {
+          "largest-contentful-paint": 270.18,
+          "cumulative-layout-shift": 0,
+          "total-blocking-time": 6.327999999999989
+        },
+        "warnings": []
+      }
+    ],
+    "medians": {
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 96,
+        "seo": 100
+      },
+      "metrics": {
+        "largest-contentful-paint": 270.18,
+        "cumulative-layout-shift": 0,
+        "total-blocking-time": 8.715999999999994
+      }
+    }
+  },
+  "method": {
+    "baselineCommit": "5d5d2c9dc48ded87e19ba2c238b30e9e96dbd6ce",
+    "url": "http://127.0.0.1:4173/",
+    "command": "lighthouse@13.8.0 http://127.0.0.1:4173/ --preset=desktop --only-categories=performance,accessibility,best-practices,seo --throttling-method=provided --chrome-flags=\"--headless --no-sandbox\" --output=json",
+    "execution": "Each set of three runs is sequential, no other benchmark/build in parallel. Anonymous empty workspace; this is local laboratory data, not field CWV.",
+    "intermediate": "The first implementation showed CLS 0.08355 from collapsed boot-screen margins. Retained here; fixed before final set."
+  }
+}

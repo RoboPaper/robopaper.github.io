@@ -78,13 +78,13 @@
 }
 [data-slot="sheet-content"] { animation-duration: var(--motion-slow); }
 /* Short route entrances do not remount documents or animate their pixels. */
-.papers-overview, main[data-page="settings"] { animation: workspace-enter var(--motion-slow) var(--motion-ease); }
+.papers-overview, main[data-page="settings"] { animation: workspace-enter var(--motion-route) var(--motion-ease); }
 [data-slot="skeleton"] {
   background-image: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--foreground) 5%, transparent) 50%, transparent 75%);
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.8s ease-in-out infinite;
 }
-@keyframes ambient-drift { to { transform: translate3d(3%, -2%, 0) scale(1.03); } }
+
 @keyframes workspace-enter { from { opacity: .6; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes skeleton-shimmer { to { background-position: -200% 0; } }
 @media (hover: hover) and (pointer: fine) {
@@ -111,3 +111,13 @@
   .library-toolbar, .library-stat { background: var(--card); box-shadow: none; }
   .navigation-selection { background: var(--accent); border: 1px solid var(--ring); }
 }
+
+html[data-visual-motion=full] .home-heading h1{animation:visual-intro var(--motion-reveal) var(--motion-ease) both}
+html[data-visual-motion=full] .home-heading .home-description{animation:visual-intro var(--motion-reveal) var(--motion-ease) 90ms both}
+html[data-visual-motion=full] .global-search{animation:visual-intro var(--motion-smooth) var(--motion-ease) 160ms both}
+.visual-revealed{animation:visual-reveal var(--motion-reveal) var(--motion-ease)}
+@keyframes visual-intro{from{opacity:.8;translate:0 6px}to{opacity:1;translate:0 0}}
+@keyframes visual-reveal{from{opacity:.65;translate:0 8px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){.visual-revealed{animation:none!important}}
+
+html[data-visual-motion=hidden] :is(.visual-revealed,[data-slot=skeleton]){animation-play-state:paused!important}

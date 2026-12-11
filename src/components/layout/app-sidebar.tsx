@@ -28,16 +28,16 @@ export function AppSidebar({ page, selected, embedded = false, className, resize
             <SidebarMenuButton size="lg" asChild tooltip="RoboPaper" className="ps-0">
               <a href="#/" onClick={openOverview} aria-label="RoboPaper home">
                 <span className="flex min-w-0 items-center group-data-[collapsible=icon]:hidden">
-                  <img src="/robopaper-horizontal-editable.svg" alt="" aria-hidden="true" draggable={false}
+                  <img src="/robopaper-horizontal-editable.svg" alt="" aria-hidden="true" draggable={false} width={410} height={96}
                     className="h-8 w-auto max-w-full shrink-0 object-contain dark:hidden" />
-                  <img src="/robopaper-horizontal-dark.svg" alt="" aria-hidden="true" draggable={false}
+                  <img src="/robopaper-horizontal-dark.svg" alt="" aria-hidden="true" draggable={false} width={410} height={96}
                     className="hidden h-8 w-auto max-w-full shrink-0 object-contain dark:block" />
                 </span>
                 <span className="hidden items-center group-data-[collapsible=icon]:flex">
                   <img src="/robopaper-icon.svg" alt="" aria-hidden="true" draggable={false}
-                    className="size-8 shrink-0 object-contain dark:hidden" />
+                    width={32} height={32} className="size-8 shrink-0 object-contain dark:hidden" />
                   <img src="/robopaper-icon-dark.svg" alt="" aria-hidden="true" draggable={false}
-                    className="hidden size-8 shrink-0 object-contain dark:block" />
+                    width={32} height={32} className="hidden size-8 shrink-0 object-contain dark:block" />
                 </span>
               </a>
             </SidebarMenuButton>

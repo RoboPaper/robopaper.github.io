@@ -1,0 +1,260 @@
+{
+  "phase": "before",
+  "browser": "chromium",
+  "scenario": "Synthetic isolated GitHub fixture, 8 papers; local laboratory measurements, not field INP",
+  "interactionRoundTripsMs": [
+    77.35516699999971,
+    64.25733300000002,
+    62.817375000000084
+  ],
+  "frames": {
+    "medianMs": 16.700000000000273,
+    "p95Ms": 33.40000000000009,
+    "over32ms": 55
+  },
+  "layoutShift": 0.030264384645061725,
+  "resources": [
+    {
+      "name": "http://127.0.0.1:4173/theme-init.js",
+      "bytes": 838
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/index-CW0sI14N.js",
+      "bytes": 225774
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/index-Dxg-cV8C.css",
+      "bytes": 21304
+    },
+    {
+      "name": "http://127.0.0.1:4173/backgrounds/background.jpg",
+      "bytes": 112328
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/inter-latin-wght-normal-Dx4kXJAl.woff2",
+      "bytes": 48556
+    },
+    {
+      "name": "https://api.github.com/user",
+      "bytes": 0
+    },
+    {
+      "name": "http://127.0.0.1:4173/robopaper-horizontal-editable.svg",
+      "bytes": 1076
+    },
+    {
+      "name": "http://127.0.0.1:4173/robopaper-horizontal-dark.svg",
+      "bytes": 1076
+    },
+    {
+      "name": "http://127.0.0.1:4173/robopaper-icon.svg",
+      "bytes": 664
+    },
+    {
+      "name": "http://127.0.0.1:4173/robopaper-icon-dark.svg",
+      "bytes": 664
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/git/ref/heads/main",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/data/papers.json?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/data/categories.json?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/data/tags.json?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/Reader-BzVRpEAL.js",
+      "bytes": 28251
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/download-C8jpuZGP.js",
+      "bytes": 562
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/scroll-area-Bx9-Lnmr.js",
+      "bytes": 4344
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/textarea-V4qR1dEB.js",
+      "bytes": 944
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/label-C6jYscsz.js",
+      "bytes": 1534
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/PdfWorkspace-DSxjDJ7w.js",
+      "bytes": 3460
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/dist-9KlpCvfr.js",
+      "bytes": 6995
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/embedpdf-Is3gNyuD.js",
+      "bytes": 62938
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/pdfViewerConfig-DJlg_jGA.js",
+      "bytes": 357374
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/loader-circle-Df7KrQ0t.js",
+      "bytes": 495
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/library-DeKni5eo.js",
+      "bytes": 809
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/pdfs/demo/demo-1.pdf?ref=main",
+      "bytes": 0
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/noto-sans-hebrew-CQ5lH9BW.js",
+      "bytes": 17239
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/noto-sans-hebrew-bold-WKepmXYX.js",
+      "bytes": 17501
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/noto-naskh-arabic-BIZQuXb4.js",
+      "bytes": 90509
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/noto-naskh-arabic-bold-NhS9LFnz.js",
+      "bytes": 90179
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/embedpdf-worker-aSz1njQN.js",
+      "bytes": 246696
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/link-editor-BQl5WwML-CZ50e7Kq-DPw8tdLs.js",
+      "bytes": 1289
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/encoder-worker-B_8I6lpR.js",
+      "bytes": 1264
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/encoder-worker-B_8I6lpR.js",
+      "bytes": 1264
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/search-panel-BsY-2v13-BZ5TCb5g-wtxxuhnA.js",
+      "bytes": 2677
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/comments-panel-Cqg6CXG8-vQiQr3bY-nb5AvIKu.js",
+      "bytes": 4028
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/measurement-6M_KEsFK-exwr2t_E-XZka7sGB.js",
+      "bytes": 2505
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/annotation-style-BZv7nj7j-Xq8WHpkO-M3SuR5_X.js",
+      "bytes": 5550
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/labels-C6_i87Oj-BSQZHOZI-BCge2kIC.js",
+      "bytes": 426
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/stamps-panel-BfRJ9uBl-BaMdwvMx-L76PGY3C.js",
+      "bytes": 2235
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/signatures-panel-smWbAS42-Bwu8KL4R-l4SMNvwO.js",
+      "bytes": 2814
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/signature-result-CiEN5nQw-3Y00fjuW-Bi3Oiw6T.js",
+      "bytes": 528
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/redaction-panel-Djm12Ydh-Cc0z-Xcq-CaO71Sn_.js",
+      "bytes": 1273
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/redaction-39KBZrwI-D2oZYnG0.js",
+      "bytes": 564
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/Settings-BpoJ0YNx.js",
+      "bytes": 4034
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/outline-panel-DFkhWxcq-C__rhi_H-Cl3bqt2g.js",
+      "bytes": 5058
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/attachments-panel-DqCwEEdp-CtjfEqdG-ChQftWPd.js",
+      "bytes": 2130
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/form-design-panel-D-8W8-4n-DCyY9I-Z-vYPo_zdp.js",
+      "bytes": 3224
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/redact-confirm-C0AI8Tbt-CwyWKvNr-BB8Ju6DW.js",
+      "bytes": 1054
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/sign-dialog-BZ-u3DaO-D6lFJ7ZS-ZHNs6ezk.js",
+      "bytes": 1705
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/signature-maker-Lp7uuutB-CDcHMCnK-D6GizF9-.js",
+      "bytes": 2708
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/signature-inspector-CtHSIq0F-ewubphNv-S6NrXY1a.js",
+      "bytes": 2477
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/print-dialog-DI0ZB6FB-B3weyqzc-ZLvyqm8m.js",
+      "bytes": 2449
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/outline-properties-Dwf7Lfb--BxF_rW8a-oWqZ9-vA.js",
+      "bytes": 2423
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/git/ref/heads/main",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/data/papers.json?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/data/categories.json?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/data/tags.json?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/git/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    }
+  ],
+  "html": true,
+  "errors": []
+}

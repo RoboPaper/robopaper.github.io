@@ -86,7 +86,7 @@ export default function Overview() {
         </Button>
       </header>
       <div className="home-reading-grid">
-        <Card className="home-continue">
+        <Card className="home-continue" data-reveal data-glass-tilt>
           <p className="home-eyebrow">
             <BookOpen />
             Continue reading
@@ -125,7 +125,7 @@ export default function Overview() {
             </>
           )}
         </Card>
-        <Card className="home-rhythm">
+        <Card className="home-rhythm" data-reveal>
           <p className="home-eyebrow">Reading rhythm</p>
           <div className="home-total">
             <strong>{papers.length}</strong>
@@ -191,7 +191,7 @@ export default function Overview() {
               ).length;
             return (
               <button
-                className="home-collection"
+                className="home-collection" data-reveal data-glass-tilt
                 key={c.id}
                 onClick={() => library(`category:${c.id}`)}
               >
@@ -273,7 +273,7 @@ export default function Overview() {
             <h2>Make room for new ideas</h2>
             <Inbox className="size-4 text-muted-foreground" />
           </div>
-          <Card className="home-inbox">
+          <Card className="home-inbox" data-reveal>
             <span className="home-eyebrow">Inbox</span>
             <strong>{unfiled.length}</strong>
             <h3>
@@ -307,7 +307,7 @@ export default function Overview() {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="home-link"
+              className="home-link" data-reveal data-glass-tilt
             >
               <Icon />
               <h3>{name}</h3>

@@ -1093,7 +1093,7 @@ test('serves the brand identity with aligned light and dark logos', async ({ pag
 
   await page.goto('/#/library');
   await expect(page).toHaveTitle('RoboPaper — Personal Research Workspace');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F0F5F6');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#EEF5F1');
   await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
   await expect(page.locator('link[rel="icon"][href="/robopaper-icon.svg"]')).toHaveCount(1);
 
@@ -1122,7 +1122,7 @@ test('serves the brand identity with aligned light and dark logos', async ({ pag
   await page.getByRole('button', {name:'Toggle theme'}).click();
   await page.getByRole('menuitem', {name:'Dark'}).click();
   await expect(page.locator('html')).toHaveClass(/(^|\s)dark(\s|$)/);
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0A121B');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#071A20');
   await expect(lightWordmark).toBeHidden();
   await expect(darkWordmark).toBeVisible();
   const darkBox = await darkWordmark.boundingBox();

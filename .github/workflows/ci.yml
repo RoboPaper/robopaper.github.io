@@ -23,4 +23,5 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e --project=chromium
+      - run: pnpm exec playwright test --config playwright.visual.config.ts --project chromium
       - run: pnpm exec playwright test --config playwright.new-web.config.ts --project chromium

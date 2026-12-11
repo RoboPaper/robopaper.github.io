@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { LiquidBackground } from '../background/LiquidBackground';
 import { GitFork } from 'lucide-react';
 import { usePref } from '@/app/preferences';
 import { useWorkspace } from '@/app/workspace';
@@ -20,7 +21,7 @@ export function ApplicationShell({ page, id, children }: { page: WorkspacePage; 
   const [sidebarWidth] = usePref('library-width', 256);
   const width = Math.min(420, Math.max(200, Number.isFinite(sidebarWidth) ? sidebarWidth : 256));
   return <LayoutProvider>
-    <div className="app-background" aria-hidden="true" />
+    <LiquidBackground />
     <SidebarProvider className="research-shell" open={open} onOpenChange={setOpen} style={{'--sidebar-width': `${width}px`} as CSSProperties}>
       <a className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:rounded-md focus:bg-background focus:p-2" href="#main"
         onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to main content</a>
@@ -28,8 +29,8 @@ export function ApplicationShell({ page, id, children }: { page: WorkspacePage; 
       <SidebarInset className="@container/content min-w-0 has-data-[layout=fixed]:h-svh peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]">
         {page !== 'reader' && <Header fixed={page !== 'settings'}>
           <a href="#/" aria-label="RoboPaper home" className="flex shrink-0 items-center gap-2 md:hidden">
-            <img src="/robopaper-icon.svg" alt="" aria-hidden="true" draggable={false} className="size-6 dark:hidden" />
-            <img src="/robopaper-icon-dark.svg" alt="" aria-hidden="true" draggable={false} className="hidden size-6 dark:block" />
+            <img src="/robopaper-icon.svg" alt="" aria-hidden="true" draggable={false} width={24} height={24} className="size-6 dark:hidden" />
+            <img src="/robopaper-icon-dark.svg" alt="" aria-hidden="true" draggable={false} width={24} height={24} className="hidden size-6 dark:block" />
             <span className="text-sm font-semibold tracking-tight">RoboPaper</span>
           </a>
           <SearchButton className="me-auto" />

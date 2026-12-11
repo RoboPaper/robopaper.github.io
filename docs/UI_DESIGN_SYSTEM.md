@@ -11,12 +11,15 @@ React 19 + Tailwind 4 + 现有 Radix/Shadcn 基础组件；PDF 使用 EmbedPDF 3
 | 文件 | 职责 |
 | --- | --- |
 | `src/styles/theme.css` | 唯一的语义色、几何、字体、玻璃、阴影、层级和动效 Token 源 |
-| `refinement.css` | 外壳对齐、页面留白、内容表面、弹出层材质 |
+| `refinement.css` | 外壳对齐、页面留白、现有组件基础布局 |
+| `background.css` / `LiquidBackground.tsx` | 全站单实例 Aurora、细网格、光点和指针光晕；不参与命中或内容布局 |
+| `materials.css` | Primary / Secondary / Subtle 材质映射及兼容性、低性能降级 |
 | `glass.css` | 功能层玻璃、边缘光学层、局部光照与无滤镜降级 |
 | `motion.css` | 按压、选择、展开、页面、骨架屏及减少动态效果规则 |
 | `reader.css` | 保留紧凑 Reader 的布局、双栏、页签、Inspector 与沉浸模式 |
 | `LiquidGlassSurface.tsx` | 已有玻璃组件：Subtle / Balanced / Clear / Solid；仅小控件可选边缘折射 |
-| `use-glass-lighting.ts` | 单个委托监听，桌面鼠标局部光照；不经 React 逐帧更新 |
+| `use-glass-lighting.ts` | 委托 Pointer Events、事件驱动 rAF、可见性/性能分级、局部光照和克制 Tilt；无逐帧 React state |
+| `use-visual-reveal.ts` | 单个有界 IntersectionObserver，首次进入视口显现；移除节点及时释放 |
 | `SidebarNavigation` | 复用导航链接，单一选中材质通过 transform 平滑移动 |
 | `Button` / `Input` / `Dialog` 等 | 保持原有语义、焦点和行为，共享视觉规则；不另造一套 GlassButton 等重复组件 |
 
@@ -24,25 +27,26 @@ React 19 + Tailwind 4 + 现有 Radix/Shadcn 基础组件；PDF 使用 EmbedPDF 3
 
 | 语义 | Dark | Light |
 | --- | --- | --- |
-| 环境 `--workspace` | #0A121B | #E4EDEF |
-| 内容 `--background` / `--card` | #101B25 / #111E29 | #F0F5F6 / #F6F9FA |
-| 浮层 `--popover` | #192935 | #F2F7F8 |
-| 正文 `--foreground` | #EDF4F5 | #1C2D35 |
-| 次要文字 `--muted-foreground` | #A7B6BF | #526671 |
-| 主操作 `--primary` | #83CFC0 | #2F6F68 |
-| 主操作文字 `--primary-foreground` | #102B2A | #FFFFFF |
+| 环境 `--workspace` / `--space-base` | #071A20 | #E7F1ED |
+| 内容 `--background` / `--card` | #071A20 / #0B252C | #EEF5F1 / #F5FBF7 |
+| 浮层 `--popover` | #0D2B32 | #F1F8F4 |
+| 正文 `--foreground` | #EAF3F1 | #193832 |
+| 次要文字 `--muted-foreground` | #9BB2B1 | #4F6C65 |
+| 主操作 `--primary` | #72CBBE | #2F6F68 |
+| 主操作文字 `--primary-foreground` | #082923 | #FFFFFF |
 | 蓝 / 紫 / 金 | #9CB8E8 / #B9A6DF / #D9BB91 | #587BAC / #8670AD / #91713E |
 
-主强调色用于 Add paper、当前选择图标和状态。其余控件以中性色为主。标签沿用用户设定颜色，禁止替换已有标签配色。正文、次要文字与主按钮文字的 Token 对比度通过浏览器检查达到 4.5:1；精确结果见本轮 `audit.json`。这属于 Token 对比检查，不将其宣称为所有透明背景像素的全自动无障碍认证。
+主强调色用于 Add paper、当前选择图标和状态。其余控件以中性色为主。标签沿用用户设定颜色，禁止替换已有标签配色。正文、次要文字与主按钮文字的 Token 对比度通过浏览器检查达到 4.5:1；精确结果见 `qa/unified-liquid-glass/liquid-audit/audit.json`。这属于 Token 对比检查，不将其宣称为所有透明背景像素的全自动无障碍认证。
 
 ## 材质分层
 
 | 级别 | 范围 | 材质 |
 | --- | --- | --- |
-| Floating Glass | Sidebar / Header / Dialog / Menu / Popover | 导航底色 78%，浮层 94%；24px blur；1px 边缘、高光、内阴影与柔和双层外阴影 |
-| Subtle Glass | 筛选工具栏 / 统计 / 分组控件 | 高不透明度表面与微弱方向高光，不叠加 backdrop blur |
-| Content Surface | 文献表格 / 元数据 / PDF 正文 | 内容底色 98% 或实色；没有鼠标光效、折射或背景模糊 |
-| Reader Controls | 页签栏 / 浮动控件 / Info | Balanced Glass：浅 80% / 深 82%；16px blur；Clear 为 64% / 66%，仅用于小面积阅读控件；Solid 为 94% |
+| Primary Glass | Sidebar / Header / Dialog / Menu / Popover | 浅 rgba(239,248,243,.80)，深 rgba(10,35,42,.72)；20px blur / 125% saturation；浮层使用更厚实底色，1px 边缘及柔和高光 |
+| Secondary Glass | 首页继续阅读、统计、Collection、论文列表容器 | 浅 rgba(248,252,250,.94)，深 rgba(11,37,44,.95)；不叠加 backdrop blur，稳定承载长标题与正文 |
+| Subtle Glass | 筛选 Pills / Badge / Input / 小控件 | 深 rgba(114,203,190,.065)，浅 rgba(47,111,104,.055)；无 blur，Selected 另用边缘和状态图标表达 |
+| Content Surface | 文献表格 / 元数据 / PDF 正文 | 主面板底色 96% 或实色；表格行和 PDF 没有鼠标光效、折射或背景模糊 |
+| Reader Controls | 页签栏 / 浮动控件 / Info | 浅 80% / 深 86%；Clear 浅 64% / 深 74%，只用于小面积阅读控件；实色降级保留文字、边缘和命中位置 |
 
 文字不能与光学层一起模糊或位移，组件整体不能使用 opacity 伪装半透明材质。页面过渡的短暂淡入除外。不要逐行添加玻璃，也不要在大面积 PDF 上施加 SVG 滤镜。
 
@@ -72,19 +76,31 @@ Collection 行、文件夹图标、名称和展开按钮均使用普通箭头 `c
 
 | 场景 | Token / 规则 |
 | --- | --- |
-| Hover / Focus | `--motion-fast` 140ms / `--motion-normal` 180ms，轻微填充与边缘变化 |
-| Press | scale .98；只在按下时，正常布局尺寸不变 |
-| 选择移动 / Sheet / 页面进入 | `--motion-slow` 240ms；导航使用 transform 与 `--motion-spring` cubic-bezier(.22,1,.36,1) |
+| Hover / Focus | `--motion-fast` 150ms / `--motion-normal` 250ms，填充与边缘变化 |
+| Press | `--press-scale` .99；不改变布局尺寸 |
+| 选择移动 / Sheet | `--motion-slow` 450ms；导航使用 transform 与 cubic-bezier(.22,1,.36,1) |
 | 常规缓动 | `--motion-ease` cubic-bezier(.2,0,0,1) |
-| Popup | 180ms opacity + .98 scale，保留 Radix 的触发点、焦点与关闭动画 |
-| Collection 展开 | Radix measured height，180ms；可立即逆转或继续操作，不等待动画 |
-| 页面进入 | 240ms 淡入与 4px 位移；仅 Overview / Settings，PDF 实例不参与 |
-| 环境光 | CSS 渐变层 28s 缓慢 transform；手机关闭，Reader 内暂停 |
-| Loading | 共享 Skeleton 1.8s 低对比 shimmer；PDF 预览骨架与文字状态；导入保留原有状态文本 |
+| Popup / Collection 展开 | 250ms，复用 Radix 焦点、关闭、measured height，可立即逆转 |
+| 页面进入 | `--motion-route` 280ms，4px 位移；保留已有页面规则，不动画或重建 PDF 实例 |
+| 首屏 | 标题 600ms、副标题延后 90ms、搜索 450ms 延后 160ms；从可读的 .8 opacity / 6px 开始 |
+| 显现 | `--motion-reveal` 600ms，最多同时观察 24 个目标，一次后停止；未触发的内容仍可见 |
+| Tilt | 桌面鼠标最大 ±1.5°，上浮 2px，250ms 平滑恢复；仅首页现有可点击卡片，不用于表格/PDF |
+| 环境光 | 两个静态模糊的径向光斑，38s / 51s 交替 transform；六个弱光点共用一个 63s CSS 层 |
+| Loading | 共享 Skeleton 1.8s shimmer，保留原导入/PDF 状态文本 |
 
-只有两个低饱和光斑，不新增粒子或网格。背景继续使用现有同源 WebP 与更厚的中性遮罩，避免背景图纹理抢占内容注意力。不会请求第三方图片，也不改变图片许可证。
+背景层级为 Base → Aurora → Grid / Particles → Pointer Light → Content。原 JPG 文件及 URL 保留，在 94%（浅）/95%（深）遮罩下作为微弱纹理，避免抢占学术内容。两团 Aurora 仅动画 transform，filter 固定；六个点共用一个元素，无 Canvas 粒子循环、WebGL、视频、远程图片或额外字体请求。440px 指针光晕只移动局部平面，避免每次指针移动重绘全屏渐变。背景视差最大横向 6px、纵向 4px，滚动额外不超过 8px。
 
-`prefers-reduced-motion: reduce` 完全移除自定义动画、平滑滚动和按压缩放；不影响选择与反馈结果。高对比、减少透明度与强制配色使用实色背景、关闭光学层与环境光。系统媒体查询是否受支持取决于浏览器；未支持 backdrop-filter 的环境走实色 fallback。
+`useGlassLighting` 通过 `data-visual-motion` 和独立的 `data-visual-quality` 管理分级，切换路由不创建新场景：
+
+- 桌面宽度 ≥1024、精细指针、硬件条件允许：完整 CSS 环境动画、Pointer 和 Tilt。
+- 手机、触控、窄窗口、saveData、CPU ≤4 或可用 deviceMemory ≤4GB：静态渐变、关闭粒子/Pointer/复杂折射，导航 blur 降至 10px，Reader 工具实色。
+- Reader：暂停背景动画和视差；保留阅读工具自身局部反馈。
+- 页面隐藏：取消待处理视觉 rAF、移除 Pointer 监听、暂停装饰和骨架动画；返回后按实际偏好恢复。
+- `prefers-reduced-motion`：移除自定义动画、平滑滚动和按压缩放，保留静态材质。
+- 减少透明度、高对比、强制配色：实色内容和浮层、关闭背景图、光学层与环境光。
+- 不支持 backdrop-filter：使用实色浮层，不依赖滤镜才能辨识内容。
+
+没有持续运行的 JavaScript 动画循环；Pointer 和滚动事件只合并到一个待执行帧，Observer、媒体查询和监听在卸载时释放。IO 对移除的节点及时 unobserve。禁止对论文长列表逐卡增加监听/Shader 或在隐藏标签页持续绘制。
 
 ## Spatial Reader 与 Floating Paper
 
@@ -131,7 +147,7 @@ Details 保留作者、会议、摘要、链接、完整编辑、下载、删除
 
 ## Liquid Glass 实现和限制
 
-大型导航使用稳定 CSS 玻璃。顶部页签容器采用 `LiquidGlassSurface` 的 CSS 材质；Info 与沉浸按钮所在的小型控制组启用 `refract`，仅在 Chromium 且语法支持时启用 SVG `feImage` + `feDisplacementMap`。位移场由圆角矩形边缘法线生成，只在尺寸变化时重算，并限制在不超过 320×100px 的控件；没有逐帧光学动画。Clear 控件模糊 8px，模糊先于位移，保留边缘折射；前景文字、图标和命中坐标不参与位移。
+大型导航使用稳定 CSS 玻璃。顶部页签容器采用 `LiquidGlassSurface` 的 CSS 材质；Info 与沉浸按钮所在的小型控制组启用 `refract`，仅在桌面精细指针、非低性能模式的 Chromium 且语法支持时启用 SVG `feImage` + `feDisplacementMap`。位移场由圆角矩形边缘法线生成，只在尺寸变化时重算，并限制在不超过 320×100px 的控件；没有逐帧光学动画。Clear 控件模糊 8px，模糊先于位移，保留边缘折射；前景文字、图标和命中坐标不参与位移。
 
 CSS.supports 仅用于语法门槛，不是画面支持证明。Chrome 的增强与关闭增强截图使用相同栅格背景做像素对照，结果记录于性能证据目录。WebKit、Firefox 不传 SVG backdrop URL。Firefox 在 Reader 使用更厚实的材质替代导航和阅读工具栏的 backdrop blur，保留边缘与阴影；Overview、Settings 与弹层仍使用 CSS Glass。生产 CSS 必须把带前缀的 filter 声明放在标准声明之前，避免前缀优化删除 Firefox 的重置规则。Edge 与 Chrome 共用 Chromium 路径，本轮没有单独安装 Edge 验证。Firefox 动态 contrast 模拟会使既有样式表保留旧计算值，因此该测试在设定偏好后重新加载，并另测原生 forced-colors 首选项。
 
@@ -141,7 +157,7 @@ CSS.supports 仅用于语法门槛，不是画面支持证明。Chrome 的增强
 
 ## 验证与维护约束
 
-本轮记录与截图见 [Liquid Glass 升级记录](LIQUID_GLASS_UPGRADE.md)。上一轮 Reader 缩略图/目录常驻、底部单行工具与 PDF 主题跟随规则继续有效，参见 [紧凑阅读修正](READER_COMPACT_UPDATE.md)。
+当前深海蓝绿色空间升级、基线/完成截图、性能数据与回归结果见 [统一视觉系统实施报告](UNIFIED_LIQUID_GLASS_REPORT.md)。历史实现见 [Liquid Glass 升级记录](LIQUID_GLASS_UPGRADE.md)。上一轮 Reader 缩略图/目录常驻、底部单行工具与 PDF 主题跟随规则继续有效，参见 [紧凑阅读修正](READER_COMPACT_UPDATE.md)。
 
 测试在隔离的 GitHub API 模拟接口上操作合成 PDF，不连接或修改用户真实论文库。生产环境不内置演示论文。完整构建、Lint、类型检查、单元测试、浏览器交互、响应式和性能结果需实际运行后记录，不能用“编译通过”替代视觉验收。
 
@@ -159,3 +175,12 @@ Overview 是研究概览，Library 承载原有表格、文件夹、筛选和批
 左侧 Collections 在每一级使用数字优先、大小写不敏感的自然名称顺序（2 在 10 之前），分类下直接显示论文。折叠状态保存到现有树偏好；保留重命名、子分类、右键管理和拖入归类。不得重新增加独立的底部 Papers 列表。All papers、Inbox、Recently added、Recently read 为 Library 的智能视图；Inbox 只包含未分类论文，分类后自动移出。标签筛选保留并同步限制文件夹内的可见论文。
 
 常用链接使用带文字的真实外链卡片，在新标签打开，不加载远程图标。背景使用项目所有者提供的 `/backgrounds/background.jpg` 原文件；通过 CSS 中央取景避开上下黑边，浅深色分别叠加可读性遮罩，增强对比度与减少透明度偏好继续覆盖图像/材质。新版 `/new-web/` 的主题与数据保持独立。
+
+
+## 首屏和资源预算
+
+Overview 不预载 Library 表格模块、Reader/PDFium 或所有 Dialog；Library、Reader、Settings、LibraryDialog 保持按需 import。更改路由加载策略时，必须保留同一个 WorkspaceProvider、阅读缓存、哈希历史与原有设置。不能为了首屏指标移除真实内容或读取私有仓库生成静态首页。
+
+`index.html` 保留真实应用名称、产品说明及源码文档链接作为脚本失败/禁用时的可读兜底；这不是私有库 SSR。兜底使用绝对定位及无外边距 body，避免挂载时发生 margin collapse 造成布局位移。品牌图片明确尺寸，保留原文件与纵横比。现有同源 Inter WOFF2 使用 swap，系统字体优先，不引入第三方字体。PDF 的大 WASM 仅在使用阅读器时加载。
+
+资源和功能验证必须使用隔离合成测试库。更换颜色、材质、动效后运行 `playwright.visual.config.ts`，复核四页面、浅深色、响应式、减少动态效果、低性能分级、无脚本、键盘和真实 PDF。性能报告区分匿名首页 Lighthouse、连接测试库的实验室交互、双栏 PDF 压测和真实用户数据；没有实测就不能声称满足真实 INP 或跨设备帧率。

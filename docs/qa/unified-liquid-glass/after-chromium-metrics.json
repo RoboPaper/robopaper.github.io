@@ -1,0 +1,276 @@
+{
+  "phase": "after",
+  "browser": "chromium",
+  "scenario": "Synthetic isolated GitHub fixture, 8 papers; local laboratory measurements, not field INP",
+  "interactionRoundTripsMs": [
+    87.14074999999957,
+    61.459749999999985,
+    61.445458000000144
+  ],
+  "frames": {
+    "medianMs": 33.30000000000018,
+    "p95Ms": 33.400000000000546,
+    "over32ms": 79
+  },
+  "layoutShift": 0.030137648533950616,
+  "resources": [
+    {
+      "name": "http://127.0.0.1:4173/theme-init.js",
+      "bytes": 838
+    },
+    {
+      "name": "http://127.0.0.1:4173/boot.css",
+      "bytes": 1200
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/index-DvWjswcH.js",
+      "bytes": 200972
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/index-XajUgEV-.css",
+      "bytes": 22836
+    },
+    {
+      "name": "http://127.0.0.1:4173/robopaper-icon.svg",
+      "bytes": 664
+    },
+    {
+      "name": "http://127.0.0.1:4173/backgrounds/background.jpg",
+      "bytes": 112328
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/inter-latin-wght-normal-Dx4kXJAl.woff2",
+      "bytes": 48556
+    },
+    {
+      "name": "https://api.github.com/user",
+      "bytes": 0
+    },
+    {
+      "name": "http://127.0.0.1:4173/robopaper-horizontal-editable.svg",
+      "bytes": 1076
+    },
+    {
+      "name": "http://127.0.0.1:4173/robopaper-horizontal-dark.svg",
+      "bytes": 1076
+    },
+    {
+      "name": "http://127.0.0.1:4173/robopaper-icon-dark.svg",
+      "bytes": 664
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/git/ref/heads/main",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/data/papers.json?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/data/categories.json?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/data/tags.json?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/Library-9D38wE5-.js",
+      "bytes": 23396
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/tabs-CgyiQyZ1.js",
+      "bytes": 3137
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/checkbox-QQrjOFg0.js",
+      "bytes": 2038
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/Reader-Bja7RvYS.js",
+      "bytes": 28353
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/download-CVEEb_C4.js",
+      "bytes": 562
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/scroll-area-CS3D5aNq.js",
+      "bytes": 4320
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/label-DTKu-0XZ.js",
+      "bytes": 1532
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/textarea-w3Z-8fa9.js",
+      "bytes": 944
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/PdfWorkspace-K1PIxLhS.js",
+      "bytes": 3464
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/pdfViewerConfig-vMvcUBuz.js",
+      "bytes": 357390
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/dist-HlGUcE34.js",
+      "bytes": 6996
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/embedpdf-ptfjF0XY.js",
+      "bytes": 62942
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/loader-circle-EUCryLa5.js",
+      "bytes": 495
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/library-dwVIoHgi.js",
+      "bytes": 808
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/pdfs/demo/demo-1.pdf?ref=main",
+      "bytes": 0
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/noto-sans-hebrew-CQ5lH9BW.js",
+      "bytes": 17239
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/noto-sans-hebrew-bold-WKepmXYX.js",
+      "bytes": 17501
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/noto-naskh-arabic-BIZQuXb4.js",
+      "bytes": 90509
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/noto-naskh-arabic-bold-NhS9LFnz.js",
+      "bytes": 90179
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/embedpdf-worker-aSz1njQN.js",
+      "bytes": 246696
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/encoder-worker-B_8I6lpR.js",
+      "bytes": 1264
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/encoder-worker-B_8I6lpR.js",
+      "bytes": 1264
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/link-editor-BQl5WwML-CZ50e7Kq-D8Evwj_V.js",
+      "bytes": 1288
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/search-panel-BsY-2v13-BZ5TCb5g-B2Hh4-R_.js",
+      "bytes": 2677
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/comments-panel-Cqg6CXG8-vQiQr3bY-z1d4ai39.js",
+      "bytes": 4029
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/measurement-6M_KEsFK-exwr2t_E-wS363tsH.js",
+      "bytes": 2505
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/annotation-style-BZv7nj7j-Xq8WHpkO-D7zC6xX8.js",
+      "bytes": 5552
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/labels-C6_i87Oj-BSQZHOZI-DHSkGxLW.js",
+      "bytes": 426
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/stamps-panel-BfRJ9uBl-BaMdwvMx-CCUhQGNa.js",
+      "bytes": 2234
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/signatures-panel-smWbAS42-Bwu8KL4R-8QApTyZs.js",
+      "bytes": 2813
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/signature-result-CiEN5nQw-3Y00fjuW-Bi3Oiw6T.js",
+      "bytes": 528
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/redaction-panel-Djm12Ydh-Cc0z-Xcq-BDx24P4R.js",
+      "bytes": 1274
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/redaction-39KBZrwI-B4y97IyX.js",
+      "bytes": 564
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/outline-panel-DFkhWxcq-C__rhi_H-4ggHIfvf.js",
+      "bytes": 5058
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/attachments-panel-DqCwEEdp-CtjfEqdG-rriZhtI-.js",
+      "bytes": 2130
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/form-design-panel-D-8W8-4n-DCyY9I-Z-C_Gx8r81.js",
+      "bytes": 3225
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/redact-confirm-C0AI8Tbt-CwyWKvNr-CpX9T74w.js",
+      "bytes": 1053
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/sign-dialog-BZ-u3DaO-D6lFJ7ZS-BlGi48v-.js",
+      "bytes": 1705
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/signature-maker-Lp7uuutB-CDcHMCnK-Bobb_oIU.js",
+      "bytes": 2708
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/signature-inspector-CtHSIq0F-ewubphNv-DABHrslk.js",
+      "bytes": 2475
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/print-dialog-DI0ZB6FB-B3weyqzc-DxBH1-xl.js",
+      "bytes": 2449
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/Settings-BlxieDzb.js",
+      "bytes": 4056
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/outline-properties-Dwf7Lfb--BxF_rW8a-CeyXBHU7.js",
+      "bytes": 2422
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/git/ref/heads/main",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/data/papers.json?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/data/categories.json?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/contents/data/tags.json?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    },
+    {
+      "name": "https://api.github.com/repos/RoboPaper/paper-library/git/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 0
+    }
+  ],
+  "html": true,
+  "errors": []
+}

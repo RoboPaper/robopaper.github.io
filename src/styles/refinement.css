@@ -10,34 +10,6 @@ body { -webkit-font-smoothing: antialiased; }
     transition-timing-function: var(--motion-ease);
   }
 }
-.app-background {
-  position: fixed;
-  inset: 0;
-  z-index: var(--layer-background);
-  pointer-events: none;
-  background-color: var(--workspace);
-  background-image: var(--background-image);
-  background-size: max(100vw, 150vh) auto;
-  background-position: center;
-  background-repeat: no-repeat;
-  filter: saturate(var(--background-saturation));
-}
-.app-background::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--background-overlay);
-}
-.app-background::after {
-  content: "";
-  position: absolute;
-  inset: -12%;
-  background: radial-gradient(ellipse at 12% 20%, var(--ambient-teal), transparent 48%), radial-gradient(ellipse at 85% 85%, var(--ambient-blue), transparent 50%);
-  animation: ambient-drift var(--motion-ambient) ease-in-out infinite alternate;
-  pointer-events: none;
-}
-/* Still ambient light lets document scrolling take priority during long reading sessions. */
-.app-background:has(+ .research-shell .reader-layout)::after { animation-play-state: paused; }
 .research-shell { position: relative; z-index: var(--layer-workspace); background: transparent; }
 .page-content { padding: var(--space-6) var(--page-padding); }
 .page-title {

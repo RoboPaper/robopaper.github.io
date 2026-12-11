@@ -1,0 +1,23 @@
+import { defineConfig } from "@playwright/test";
+import base from "./playwright.config";
+export default defineConfig({
+  ...base,
+  testMatch: "**/visual-system.spec.ts",
+  outputDir: "test-results-visual",
+  workers: 1,
+  projects: base.projects?.map((p) => ({
+    ...p,
+    use: {
+      ...p.use,
+      deviceScaleFactor: 1,
+      viewport: { width: 1440, height: 1000 },
+    },
+  })),
+  webServer: process.env.ROBOPAPER_BASE_URL
+    ? undefined
+    : {
+        command: `${process.execPath} node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4173 --strictPort`,
+        url: "http://127.0.0.1:4173",
+        reuseExistingServer: !process.env.CI,
+      },
+});

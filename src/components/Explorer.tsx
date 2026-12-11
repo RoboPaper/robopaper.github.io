@@ -245,7 +245,7 @@ export function Explorer({ selected, className, onActivate }: { selected?: strin
               </small>
             </SidebarMenuButton>
           </SidebarMenuItem>)}
-          {!tags.length && <p className="px-2 py-1 text-xs text-muted-foreground">No tags yet.</p>}
+          {!tags.length && <SidebarMenuItem><p className="px-2 py-1 text-xs text-muted-foreground">No tags yet.</p></SidebarMenuItem>}
         </SidebarMenu>
       </div>
     </SidebarGroup>
