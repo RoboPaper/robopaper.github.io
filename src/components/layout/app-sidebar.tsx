@@ -1,48 +1,51 @@
-import { BookOpen, LibraryBig, LayoutDashboard, Settings } from 'lucide-react';
+import { BookOpen, LibraryBig, LayoutDashboard, PanelLeftClose, Settings } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useWorkspace } from '@/app/workspace';
-import { useLayout } from '@/context/layout-provider';
 import { cn } from '@/lib/utils';
 import { Explorer } from '../Explorer';
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader,
-  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar,
+  SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar,
 } from '../ui/sidebar';
 import type { WorkspacePage } from './application-shell';
 import { SidebarNavigation } from './sidebar-navigation';
+import { IconRail } from './icon-rail';
 
 export function AppSidebar({ page, selected, embedded = false, className, resizeHandle }: {
   page: WorkspacePage; selected?: string; embedded?: boolean; className?: string; resizeHandle?: ReactNode;
 }) {
   const w = useWorkspace();
-  const { variant, collapsible } = useLayout();
-  const { setOpenMobile } = useSidebar();
+  const { setOpenMobile, isMobile, state, toggleSidebar } = useSidebar();
   const readerLink = w.library.papers.some(p => p.id === w.lastPaper) ? '#/reader/' + encodeURIComponent(w.lastPaper) : '#/reader';
   function openOverview() { w.setScope('all'); w.setTag(''); setOpenMobile(false); }
+  // Expanded and collapsed are exclusive: a rail is never rendered beside the menu.
+  const collapsed = !embedded && !isMobile && state === 'collapsed';
   return (
-    <Sidebar variant={variant} collapsible={embedded ? 'none' : collapsible}
+    <Sidebar variant="inset" collapsible={embedded ? 'none' : 'icon'}
       className={embedded ? 'relative w-full min-w-0' : undefined} wrapperClassName={className} resizeHandle={resizeHandle}>
+      {collapsed ? (
+        <IconRail page={page} readerLink={readerLink} onLibrary={openOverview} />
+      ) : (
+      <div className="navigation-panel" id="navigation-panel">
       <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild tooltip="RoboPaper" className="ps-0">
-              <a href="#/" onClick={openOverview} aria-label="RoboPaper home">
-                <span className="flex min-w-0 items-center group-data-[collapsible=icon]:hidden">
-                  <img src="/robopaper-horizontal-editable.svg" alt="" aria-hidden="true" draggable={false} width={410} height={96}
-                    className="h-8 w-auto max-w-full shrink-0 object-contain dark:hidden" />
-                  <img src="/robopaper-horizontal-dark.svg" alt="" aria-hidden="true" draggable={false} width={410} height={96}
-                    className="hidden h-8 w-auto max-w-full shrink-0 object-contain dark:block" />
-                </span>
-                <span className="hidden items-center group-data-[collapsible=icon]:flex">
-                  <img src="/robopaper-icon.svg" alt="" aria-hidden="true" draggable={false}
-                    width={32} height={32} className="size-8 shrink-0 object-contain dark:hidden" />
-                  <img src="/robopaper-icon-dark.svg" alt="" aria-hidden="true" draggable={false}
-                    width={32} height={32} className="hidden size-8 shrink-0 object-contain dark:block" />
-                </span>
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <div className="nav-brand-row">
+          <a href="#/" onClick={openOverview} aria-label="RoboPaper home" className="nav-brand">
+            <img src="/robopaper-horizontal-editable.svg" alt="" aria-hidden="true" draggable={false} width={410} height={96}
+              className="navigation-brand-full h-6 w-auto max-w-full object-contain object-left dark:hidden" />
+            <img src="/robopaper-horizontal-dark.svg" alt="" aria-hidden="true" draggable={false} width={410} height={96}
+              className="navigation-brand-full hidden h-6 w-auto max-w-full object-contain object-left dark:block" />
+            <img src="/robopaper-icon.svg" alt="" aria-hidden="true" draggable={false} width={32} height={32}
+              className="navigation-brand-icon hidden size-6 object-contain dark:hidden" />
+            <img src="/robopaper-icon-dark.svg" alt="" aria-hidden="true" draggable={false} width={32} height={32}
+              className="navigation-brand-icon hidden size-6 object-contain dark:block" />
+          </a>
+          {!embedded && (
+            <button type="button" className="nav-collapse" onClick={toggleSidebar}
+              aria-label="Collapse navigation" aria-controls="navigation-panel" aria-expanded="true">
+              <PanelLeftClose />
+            </button>
+          )}
+        </div>
       </SidebarHeader>
       <SidebarContent className="min-h-0">
         <SidebarGroup>
@@ -79,11 +82,12 @@ export function AppSidebar({ page, selected, embedded = false, className, resize
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-        <p className={cn('truncate px-2 py-1 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden', embedded && 'border-t pt-3')}>
+        <p className={cn('truncate px-2 py-1 text-xs text-muted-foreground', embedded && 'border-t pt-3')}>
           {w.client ? 'Private library connected' : 'GitHub disconnected'}
         </p>
       </SidebarFooter>
-      {!embedded && <SidebarRail />}
+      </div>
+      )}
     </Sidebar>
   );
 }

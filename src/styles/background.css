@@ -1,4 +1,3 @@
-/* Decorative layers never enter document flow, pointer hit testing or the content tree. */
 .app-background {
   position: fixed;
   inset: 0;
@@ -6,163 +5,78 @@
   pointer-events: none;
   overflow: hidden;
   isolation: isolate;
-  background-color: var(--space-base);
-  background-image:
-    linear-gradient(var(--space-veil), var(--space-veil)),
-    var(--background-image);
-  background-size: max(100vw, 150vh) auto;
+  background-color: var(--workspace);
+  background-image: var(--background-image);
+  background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  filter: none;
 }
-.app-background::before,
+.app-background::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--background-overlay);
+}
 .app-background::after {
-  display: none;
-  animation: none;
-  background: none;
-}
-.space-auroras,
-.space-grid,
-.space-particles {
+  content: "";
   position: absolute;
   inset: 0;
+  background:
+    radial-gradient(80% 55% at 12% 0%, rgb(94 106 210 / .12), transparent 62%),
+    radial-gradient(60% 50% at 96% 100%, rgb(139 92 246 / .08), transparent 64%);
+  mix-blend-mode: screen;
+}
+.dark .app-background::after {
+  background:
+    radial-gradient(70% 50% at 8% 0%, rgb(94 106 210 / .18), transparent 60%),
+    radial-gradient(55% 45% at 98% 92%, rgb(139 92 246 / .13), transparent 62%);
+}
+.environment-wash {
+  position: absolute;
+  width: min(65vw, 900px);
+  height: min(60vw, 700px);
   pointer-events: none;
+  opacity: 0.5;
+  animation: environment-breathe 40s ease-in-out infinite alternate;
 }
-.space-auroras {
-  transform: translate3d(var(--space-dx, 0px), var(--space-dy, 0px), 0);
-  transition: transform var(--motion-smooth) var(--motion-ease);
-}
-.space-orb {
-  position: absolute;
-  display: block;
-  width: min(70vw, 840px);
-  height: min(55vw, 620px);
-  border-radius: 50%;
-  filter: blur(36px);
-  opacity: var(--space-orb-opacity);
-  animation: space-tide 38s ease-in-out infinite alternate;
-}
-.space-orb-ocean {
-  left: -12%;
-  top: -12%;
-  background: radial-gradient(ellipse, var(--space-ocean), transparent 70%);
-}
-.space-orb-mint {
-  right: -18%;
-  bottom: -16%;
-  background: radial-gradient(ellipse, var(--space-mint), transparent 70%);
-  animation-name: space-current;
-  animation-duration: 51s;
-  animation-delay: -19s;
-}
-.space-grid {
-  inset: 0;
-  background-image:
-    linear-gradient(var(--space-grid-color) 1px, transparent 1px),
-    linear-gradient(90deg, var(--space-grid-color) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: radial-gradient(ellipse at 75% 65%, #000, transparent 70%);
-  opacity: 0.55;
-  transform: translateY(calc(var(--space-dy, 0px) * 0.3));
-}
-.space-particles {
-  background-image:
-    radial-gradient(circle at 14% 22%, var(--space-dot) 0 1px, transparent 2px),
-    radial-gradient(circle at 38% 76%, var(--space-dot) 0 1px, transparent 2px),
-    radial-gradient(circle at 63% 17%, var(--space-dot) 0 1px, transparent 2px),
-    radial-gradient(circle at 83% 53%, var(--space-dot) 0 1px, transparent 2px),
-    radial-gradient(circle at 92% 87%, var(--space-dot) 0 1px, transparent 2px),
-    radial-gradient(circle at 51% 41%, var(--space-dot) 0 1px, transparent 2px);
-  opacity: 0.28;
-  animation: space-dust 63s ease-in-out infinite alternate;
-}
-.space-pointer {
-  position: absolute;
-  left: -220px;
-  top: -220px;
-  width: 440px;
-  height: 440px;
-  border-radius: 50%;
+.environment-cool {
+  inset: -15% auto auto -15%;
   background: radial-gradient(
-    circle,
-    var(--space-pointer-color),
-    transparent 68%
+    ellipse,
+    var(--environment-cool),
+    transparent 70%
   );
-  opacity: var(--pointer-opacity, 0);
-  transform: translate3d(var(--pointer-px, 0px), var(--pointer-py, 0px), 0);
-  transition:
-    opacity var(--motion-smooth),
-    transform var(--motion-normal) linear;
 }
-.app-background[data-motion="reading"] :is(.space-orb, .space-particles),
-.app-background[data-motion="hidden"] :is(.space-orb, .space-particles) {
-  animation-play-state: paused;
+.environment-warm {
+  inset: auto -20% -30% auto;
+  background: radial-gradient(
+    ellipse,
+    var(--environment-warm),
+    transparent 70%
+  );
+  animation-delay: -18s;
+  animation-duration: 53s;
+}
+@keyframes environment-breathe {
+  to {
+    opacity: 0.32;
+  }
+}
+.app-background:not([data-motion="full"]) .environment-wash {
+  animation: none;
 }
 .app-background:is([data-motion="reading"], [data-motion="hidden"])
-  .space-pointer {
-  opacity: 0;
+  .environment-wash {
+  animation-play-state: paused;
 }
-.app-background:is([data-motion="lite"], [data-motion="reduced"])
-  :is(.space-orb, .space-particles) {
-  animation: none;
-}
-.app-background:is([data-motion="lite"], [data-motion="reduced"])
-  .space-orb-mint {
-  opacity: calc(var(--space-orb-opacity) * 0.65);
-}
-.app-background:is([data-motion="lite"], [data-motion="reduced"])
-  :is(.space-particles, .space-pointer) {
-  display: none;
-}
-@keyframes space-tide {
-  from {
-    transform: translate3d(0, 0, 0) scale(0.94) rotate(-7deg);
-  }
-  to {
-    transform: translate3d(12%, 9%, 0) scale(1.06) rotate(8deg);
-  }
-}
-@keyframes space-current {
-  from {
-    transform: translate3d(0, 0, 0) scale(1.02);
-  }
-  to {
-    transform: translate3d(-14%, -8%, 0) scale(0.92) rotate(-9deg);
-  }
-}
-@keyframes space-dust {
-  to {
-    transform: translate3d(8px, -12px, 0);
-    opacity: 0.16;
-  }
-}
-@media (max-width: 1023px), (pointer: coarse) {
-  .space-orb {
-    filter: blur(16px);
+@media (max-width: 1023px),
+  (pointer: coarse),
+  (prefers-reduced-motion: reduce) {
+  .environment-wash {
     animation: none;
   }
-  .space-orb-mint {
+  .environment-warm {
     display: none;
-  }
-  .space-grid {
-    opacity: 0.25;
-  }
-  .space-particles,
-  .space-pointer {
-    display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .space-orb,
-  .space-particles {
-    animation: none !important;
-  }
-  .space-pointer {
-    display: none;
-  }
-  .space-auroras {
-    transform: none;
-    transition: none;
   }
 }
 @media (prefers-reduced-transparency: reduce),
@@ -172,7 +86,8 @@
     background-image: none;
     background-color: var(--background);
   }
-  .app-background > * {
+  .app-background::after,
+  .environment-wash {
     display: none;
   }
 }

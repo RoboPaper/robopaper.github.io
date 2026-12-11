@@ -14,3 +14,8 @@ test-results-new-web/
 test-results-home/
 
 test-results-visual/
+
+test-results-premium/
+
+# Browser-run premium screenshots (curated Linear set is committed below).
+docs/qa/premium-glass/

@@ -2,7 +2,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
-  FileText,
   Folder,
   LibraryBig,
   Plus,
@@ -16,7 +15,8 @@ import { useWorkspace } from "@/app/workspace";
 import { Main } from "@/components/layout/main";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { StatusPill } from "@/components/Controls";
+import { SearchButton } from "@/components/Controls";
+import { PaperCard, PaperResources } from "@/components/PaperCard";
 import { withinCategory } from "@/components/Explorer";
 import { recentPapers, sortCollections } from "@/services/libraryPresentation";
 const links = [
@@ -85,8 +85,9 @@ export default function Overview() {
           Add paper
         </Button>
       </header>
+      <div className="home-search"><SearchButton label="Search your research" className="home-search-trigger" /></div>
       <div className="home-reading-grid">
-        <Card className="home-continue" data-reveal data-glass-tilt>
+        <Card className="home-continue" data-reveal>
           <p className="home-eyebrow">
             <BookOpen />
             Continue reading
@@ -95,8 +96,11 @@ export default function Overview() {
             <>
               <h2>{last.title}</h2>
               <p className="home-authors">
-                {last.authors.slice(0, 3).join(", ")}
+                {last.authors.join(", ")}
               </p>
+              <p className="paper-publication">{[last.venue,last.year].filter(Boolean).join(" · ")}</p>
+              {last.abstract && <p className="paper-abstract">{last.abstract}</p>}
+              <PaperResources paper={last} read={false}/>
               <div className="home-reading-line" />
               <div className="home-resume">
                 <span>
@@ -191,7 +195,7 @@ export default function Overview() {
               ).length;
             return (
               <button
-                className="home-collection" data-reveal data-glass-tilt
+                className="home-collection" data-reveal
                 key={c.id}
                 onClick={() => library(`category:${c.id}`)}
               >
@@ -230,32 +234,8 @@ export default function Overview() {
               <ArrowRight />
             </Button>
           </div>
-          <Card className="home-recent">
-            {[...papers]
-              .sort((a, b) =>
-                (b.last_read_at ?? b.created_at).localeCompare(
-                  a.last_read_at ?? a.created_at,
-                ),
-              )
-              .slice(0, 5)
-              .map((p) => (
-                <button
-                  key={p.id}
-                  className="home-recent-paper"
-                  onClick={() => w.open(p.id)}
-                >
-                  <FileText />
-                  <span>
-                    <strong>{p.title}</strong>
-                    <small>
-                      {p.authors.slice(0, 2).join(", ") || "Authors not set"} ·{" "}
-                      {p.year ?? "Year not set"}
-                    </small>
-                  </span>
-                  <StatusPill status={p.status} />
-                  <ArrowUpRight />
-                </button>
-              ))}
+          <div className="home-recent paper-grid">
+            {[...papers].sort((a,b)=>(b.last_read_at??b.created_at).localeCompare(a.last_read_at??a.created_at)).slice(0,4).map(p=><PaperCard key={p.id} paper={p} onTag={id=>{w.setScope('all');w.setTag(id);location.hash='/library';}}/>)}
             {!papers.length && (
               <div className="home-empty">
                 <LibraryBig />
@@ -266,7 +246,7 @@ export default function Overview() {
                 </Button>
               </div>
             )}
-          </Card>
+          </div>
         </section>
         <section>
           <div className="home-section-heading">
@@ -307,7 +287,7 @@ export default function Overview() {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="home-link" data-reveal data-glass-tilt
+              className="home-link" data-reveal
             >
               <Icon />
               <h3>{name}</h3>

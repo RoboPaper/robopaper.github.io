@@ -15,6 +15,7 @@ test.beforeEach(async ({ page }) => {
   await connectedPage(page);
   // Existing appearance tests deliberately follow OS changes; new-user default is tested separately.
   await page.addInitScript(() => {
+    if (!localStorage.getItem('rp:overview-view')) localStorage.setItem('rp:overview-view', JSON.stringify('table'));
     if (!localStorage.getItem('rp:theme')) localStorage.setItem('rp:theme', JSON.stringify('system'));
   });
 });
@@ -24,7 +25,8 @@ test('starts empty without a connection and never shows a sample library', async
   const page = await context.newPage();
   try {
     await page.goto((process.env.ROBOPAPER_BASE_URL ?? 'http://127.0.0.1:4173') + '/#/library');
-    await expect(page.getByRole('heading', {name:'Library'})).toBeVisible();
+    await expect(page.getByRole('heading', {name:'Library',exact:true})).toBeVisible();
+    await page.getByRole('tab',{name:'Table',exact:true}).click();
     await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
     await expect(page.getByRole('table')).toContainText('Your library is empty.');
     const sidebar = page.getByRole('complementary', {name:'Library explorer'});
@@ -1093,7 +1095,7 @@ test('serves the brand identity with aligned light and dark logos', async ({ pag
 
   await page.goto('/#/library');
   await expect(page).toHaveTitle('RoboPaper — Personal Research Workspace');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#EEF5F1');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F5F5F7');
   await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
   await expect(page.locator('link[rel="icon"][href="/robopaper-icon.svg"]')).toHaveCount(1);
 
@@ -1104,17 +1106,18 @@ test('serves the brand identity with aligned light and dark logos', async ({ pag
   await expect(darkWordmark).toBeHidden();
   const lightBox = await lightWordmark.boundingBox();
   const linkBox = await home.boundingBox();
-  const overviewIconBox = await page.getByRole('link', {name:'Overview'}).locator('svg').boundingBox();
-  expect(lightBox && linkBox && overviewIconBox).toBeTruthy();
+  const sidebarBox = await page.locator('[data-slot=sidebar-inner]').boundingBox();
+  expect(lightBox && linkBox && sidebarBox).toBeTruthy();
   expect(lightBox!.x).toBeCloseTo(linkBox!.x, 0);
-  expect(lightBox!.height).toBe(32);
-  expect(lightBox!.width).toBeGreaterThan(100);
-  const logoIconCenter = lightBox!.x + lightBox!.width * (47.5 / 410);
-  expect(Math.abs(logoIconCenter - (overviewIconBox!.x + overviewIconBox!.width / 2))).toBeLessThan(1);
+  expect(lightBox!.height).toBe(24);
+  expect(lightBox!.width).toBeGreaterThan(90);
+  // The wordmark sits inside the navigation with its own start inset, never outside the rail.
+  expect(lightBox!.x).toBeGreaterThanOrEqual(sidebarBox!.x + 8);
+  expect(lightBox!.x + lightBox!.width).toBeLessThanOrEqual(sidebarBox!.x + sidebarBox!.width);
 
   const toggle = page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'});
   await toggle.click();
-  await expect(home.locator('img[src="/robopaper-icon.svg"]')).toBeVisible();
+  await expect(page.locator('.rail-brand img:visible')).toHaveCount(1);
   await expect(lightWordmark).toBeHidden();
   await toggle.click();
   await expect(lightWordmark).toBeVisible();
@@ -1122,7 +1125,7 @@ test('serves the brand identity with aligned light and dark logos', async ({ pag
   await page.getByRole('button', {name:'Toggle theme'}).click();
   await page.getByRole('menuitem', {name:'Dark'}).click();
   await expect(page.locator('html')).toHaveClass(/(^|\s)dark(\s|$)/);
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#071A20');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#08090A');
   await expect(lightWordmark).toBeHidden();
   await expect(darkWordmark).toBeVisible();
   const darkBox = await darkWordmark.boundingBox();
@@ -1134,7 +1137,7 @@ test('serves the brand identity with aligned light and dark logos', async ({ pag
   expect(await darkWordmark.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBe(410);
 
   await toggle.click();
-  await expect(home.locator('img[src="/robopaper-icon-dark.svg"]')).toBeVisible();
+  await expect(page.locator('.rail-brand img:visible')).toHaveCount(1);
   await expect(darkWordmark).toBeHidden();
   await toggle.click();
   await expect(darkWordmark).toBeVisible();
@@ -1150,37 +1153,48 @@ test('aligns both workspace panels and reveals the resize rail for keyboard focu
     await page.emulateMedia({colorScheme});
     await page.goto('/#/library');
     await expect(page.getByRole('heading', {name:'Library',exact:true})).toBeVisible();
-    const geometry = await page.evaluate(() => ['[data-slot=sidebar-inner]', '[data-slot=sidebar-inset]'].map(selector => {
-      const element = document.querySelector(selector)!;
-      const rect = element.getBoundingClientRect();
-      const style = getComputedStyle(element);
-      return {top:rect.top,bottom:rect.bottom,radius:style.borderRadius,border:style.borderWidth};
-    }));
-    expect(geometry[0]).toEqual(geometry[1]);
-    expect(geometry[0].radius).toBe('18px');
+    const geometry = await page.evaluate(() => {
+      const viewportHeight = document.documentElement.clientHeight;
+      const panels = ['[data-slot=sidebar-inner]', '[data-slot=sidebar-inset]'].map(selector => {
+        const element = document.querySelector(selector)!;
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return {top:rect.top,bottom:rect.bottom,left:rect.left,right:rect.right,radius:style.borderRadius,border:style.borderWidth};
+      });
+      return {panels, viewportHeight};
+    });
+    // Linear shell: both surfaces are flush, full-height and separated by one hairline.
+    expect(geometry.panels[0].top).toBe(0);
+    expect(geometry.panels[0].bottom).toBeCloseTo(geometry.viewportHeight, 0);
+    expect(geometry.panels[1].top).toBe(0);
+    expect(geometry.panels[1].bottom).toBeCloseTo(geometry.viewportHeight, 0);
+    expect(geometry.panels[0].right).toBeCloseTo(geometry.panels[1].left, 0);
+    expect(geometry.panels[0].radius).toBe('0px');
+    expect(geometry.panels[1].radius).toBe('0px');
     await page.getByRole('heading',{name:'Library',exact:true}).click();
     const resize = page.getByRole('separator', {name:'Resize library sidebar'});
     await expect(resize.locator('span')).toHaveCSS('opacity', '0');
     await resize.focus();
     const original = Number(await resize.getAttribute('aria-valuenow'));
     await resize.press('ArrowRight');
-    await expect(resize.locator('span')).toHaveCSS('opacity', '0.6');
+    await expect(resize.locator('span')).toHaveCSS('opacity', '0.55');
     await expect(resize).toHaveAttribute('aria-valuenow', String(original + 16));
   }
 });
 
-test('loads a single local wallpaper per theme and falls back for increased contrast', async ({page,browserName},testInfo) => {
+test('loads one same-origin atmosphere image per appearance and drops it for increased contrast', async ({page,browserName},testInfo) => {
   const images:string[]=[];
   page.on('request',request=>{if(request.url().includes('/backgrounds/') && request.resourceType()==='image')images.push(request.url());});
-  await page.emulateMedia({colorScheme:'light'});
   await page.goto('/#/library');
   const background=page.locator('.app-background');
-  await expect(background).toHaveCSS('background-image',/\/backgrounds\/background\.jpg/);
-  await expect.poll(()=>images.length).toBe(1);
-  await page.emulateMedia({colorScheme:'dark'});
-  await expect(background).toHaveCSS('background-image',/\/backgrounds\/background\.jpg/);
+  await expect(background).toHaveCSS('background-image',/linear-atmosphere-light/);
   await expect.poll(()=>images.length).toBe(1);
   expect(images.every(url=>new URL(url).origin===new URL(page.url()).origin)).toBe(true);
+  await page.addInitScript(()=>localStorage.setItem('rp:theme',JSON.stringify('dark')));
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await expect(background).toHaveCSS('background-image',/linear-atmosphere-dark/);
+  await expect.poll(()=>images.length).toBe(2);
   await page.emulateMedia({colorScheme:'dark',contrast:'more'});
   if (browserName === 'firefox') {
     // Gecko's Playwright contrast override updates matchMedia but leaves already-parsed sheets stale.
@@ -1526,15 +1540,15 @@ test('folds split PDF tools into a single row with persistent outline access', a
   await expect(outline).not.toBeVisible();
 });
 
-test('defaults new visits to dark and preserves saved light and system appearances', async ({ browser }) => {
+test('defaults new visits to light and preserves saved dark and system appearances', async ({ browser }) => {
   const context = await browser.newContext({colorScheme:'light'});
   const fresh = await context.newPage();
   try {
     await fresh.goto(process.env.ROBOPAPER_BASE_URL ?? 'http://127.0.0.1:4173/');
-    await expect(fresh.locator('html')).toHaveAttribute('data-theme','dark');
-    await fresh.evaluate(() => localStorage.setItem('rp:theme', JSON.stringify('light')));
-    await fresh.reload();
     await expect(fresh.locator('html')).toHaveAttribute('data-theme','light');
+    await fresh.evaluate(() => localStorage.setItem('rp:theme', JSON.stringify('dark')));
+    await fresh.reload();
+    await expect(fresh.locator('html')).toHaveAttribute('data-theme','dark');
     await fresh.evaluate(() => localStorage.setItem('rp:theme', JSON.stringify('system')));
     await fresh.reload();
     await expect(fresh.locator('html')).toHaveAttribute('data-theme','light');
@@ -1543,12 +1557,12 @@ test('defaults new visits to dark and preserves saved light and system appearanc
   } finally { await context.close(); }
 });
 
-test('keeps glass lighting optional and navigation usable with reduced motion', async ({ page }) => {
+test('keeps the 2D environment calm and navigation usable with reduced motion', async ({ page }) => {
   const errors:string[] = []; page.on('pageerror',error => errors.push(error.message));
   await page.goto('/#/library');
   const surface = page.locator('[data-slot="sidebar-inner"]');
   await surface.hover({position:{x:100,y:15}});
-  await expect.poll(() => surface.evaluate(element => (element as HTMLElement).style.getPropertyValue('--light-strength'))).toBe('1');
+  await expect.poll(() => surface.evaluate(element => (element as HTMLElement).style.getPropertyValue('--light-strength'))).toBe('');
   const indicator = page.locator('.navigation-selection');
   const original = await indicator.boundingBox();
   await page.getByRole('link',{name:'Reader',exact:true}).click();
@@ -1594,12 +1608,16 @@ test('audits Liquid Glass themes, controls, content contrast and responsive surf
     for (const value of [stats.primary,stats.secondary,stats.button]) expect(value).toBeGreaterThanOrEqual(4.5);
     await page.getByRole('button',{name:'Status filter',exact:true}).click();
     await expect(page.getByRole('option',{name:/Unread/})).toBeVisible(); await capture('filter-'+theme); await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
     await page.getByRole('button',{name:'Add paper',exact:true}).click();
     await expect(page.getByRole('dialog')).toBeVisible(); await capture('add-paper-'+theme); await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('button',{name:'Import',exact:true}).click();
     await expect(page.getByRole('dialog')).toBeVisible(); await capture('import-'+theme); await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.keyboard.press('Control+k'); await expect(page.getByRole('dialog',{name:'Search papers'})).toBeVisible();
     await capture('search-'+theme); await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.goto('/#/reader/demo-1'); await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout}); await capture('reader-'+theme);
     await page.getByRole('link',{name:'Settings',exact:true}).click(); await expect(page.getByRole('heading',{name:'GitHub connection',exact:true})).toBeVisible(); await capture('settings-'+theme);
   }

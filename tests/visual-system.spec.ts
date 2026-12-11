@@ -3,7 +3,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { connectedPage } from "./mock-github";
 import { fixtureLibrary } from "./fixtures/library";
 import { bibtex } from "../src/services/model";
-const root = "docs/qa/unified-liquid-glass";
+const root = "docs/qa/premium-glass/compat";
+test.beforeEach(async({page})=>{await page.addInitScript(()=>localStorage.setItem("rp:overview-view",JSON.stringify("table")));});
 const phase = process.env.ROBOPAPER_VISUAL_PHASE ?? "after";
 test("captures real workspace pages and measures a deterministic interaction trace", async ({
   page,
@@ -170,30 +171,16 @@ test("keeps a single decorative scene and pauses it for reading and hidden docum
     (window as unknown as { scene: Element | null }).scene =
       document.querySelector(".app-background");
   });
-  const card = page.locator(".home-continue");
-  if ((await scene.getAttribute("data-motion")) === "full") {
-    await card.hover({ position: { x: 50, y: 40 } });
-    await expect
-      .poll(() =>
-        card.evaluate((el) =>
-          (el as HTMLElement).style.getPropertyValue("--tilt-y"),
-        ),
-      )
-      .not.toBe("");
-    const tilt = await card.evaluate((el) =>
-      parseFloat((el as HTMLElement).style.getPropertyValue("--tilt-y")),
-    );
-    expect(Math.abs(tilt)).toBeLessThanOrEqual(1.5);
-  }
+  await expect(page.locator("[data-glass-tilt],.space-pointer,.space-particles")).toHaveCount(0);
   expect(writes).toEqual([]);
   await page.getByRole("link", { name: "Library", exact: true }).click();
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(8);
   expect(assets.some((x) => /\/Library-.*\.js/.test(x))).toBe(true);
   await page.goto("/#/reader/demo-1");
   await expect(scene).toHaveAttribute("data-motion", "reading");
-  await expect(scene.locator(".space-orb").first()).toHaveCSS(
-    "animation-play-state",
-    "paused",
+  await expect(scene.locator(".environment-wash").first()).toHaveCSS(
+    "animation-name",
+    "none",
   );
   expect(
     await page.evaluate(
