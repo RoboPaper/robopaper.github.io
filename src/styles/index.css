@@ -3,8 +3,6 @@
 @import './theme.css';
 @import './refinement.css';
 @import './home.css';
-@import './navigation.css';
-@import './papers.css';
 
 @custom-variant dark (&:is(.dark *));
 

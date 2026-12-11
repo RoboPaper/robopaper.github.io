@@ -16,7 +16,7 @@ export function ThemeSwitch() {
   /* Update theme-color meta tag
    * when theme is updated */
   useEffect(() => {
-    const themeColor = resolvedTheme === 'dark' ? '#08090A' : '#F5F5F7'
+    const themeColor = resolvedTheme === 'dark' ? '#071A20' : '#EEF5F1'
     const metaThemeColor = document.querySelector("meta[name='theme-color']")
     if (metaThemeColor) metaThemeColor.setAttribute('content', themeColor)
   }, [resolvedTheme])

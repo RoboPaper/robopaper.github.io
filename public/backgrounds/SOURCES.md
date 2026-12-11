@@ -13,10 +13,6 @@ These six local WebP files are adapted from images whose individual source pages
 
 Each derivative is 2560 × 1440 pixels. The images were downloaded from the source pages’ official image CDN, cropped to 16:9 where needed, adjusted toward a muted cool palette, and compressed to WebP. The app loads the resulting files from its own origin.
 
-## Linear atmosphere set (2026-12-11)
-
-`linear-atmosphere-light.webp` and `linear-atmosphere-dark.webp` were generated locally for this project from deterministic value-noise fields and radial colour glows (no third-party image, no network request). They are 2560 × 1440 WebP files (about 12 KB and 15 KB) with baked film grain to avoid gradient banding. The generator script lives at `docs/qa/linear-2026-12-11/generate-backgrounds.py`; rerun it to reproduce or retune the files. These two images are the default workspace atmosphere; the earlier six Unsplash derivatives and the owner-provided photograph remain in the repository and can be selected through `--background-image`.
-
 ## Project-provided workspace photograph
 
 `background.jpg` is supplied by the project owner and is served unchanged as the original app’s current wallpaper. CSS centers the photograph within its letterboxed source; no generated replacement or external image request is used. Previous WebP assets and their credits are retained.

@@ -32,7 +32,7 @@
   top: 0;
   height: var(--nav-height, 32px);
   border-radius: var(--radius-control);
-  background: var(--navigation-active);
+  background: var(--edge-gradient), var(--surface-selected);
   box-shadow: var(--surface-shadow), inset 0 0 0 var(--border-width) var(--edge-border);
   transform: translateY(var(--nav-y, 0px));
   opacity: var(--nav-opacity, 0);
@@ -112,9 +112,12 @@
   .navigation-selection { background: var(--accent); border: 1px solid var(--ring); }
 }
 
-/* Restrained 2D entrances. Nothing waits for motion to become readable. */
-.research-overview,.papers-overview,main[data-page=settings]{animation:workspace-enter var(--motion-route) var(--motion-ease)}
+html[data-visual-motion=full] .home-heading h1{animation:visual-intro var(--motion-reveal) var(--motion-ease) both}
+html[data-visual-motion=full] .home-heading .home-description{animation:visual-intro var(--motion-reveal) var(--motion-ease) 90ms both}
+html[data-visual-motion=full] .global-search{animation:visual-intro var(--motion-smooth) var(--motion-ease) 160ms both}
 .visual-revealed{animation:visual-reveal var(--motion-reveal) var(--motion-ease)}
-@keyframes visual-reveal{from{opacity:.8;translate:0 4px}to{opacity:1;translate:0 0}}
-html[data-visual-motion=hidden] :is(.visual-revealed,[data-slot=skeleton]){animation-play-state:paused!important}
+@keyframes visual-intro{from{opacity:.8;translate:0 6px}to{opacity:1;translate:0 0}}
+@keyframes visual-reveal{from{opacity:.65;translate:0 8px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce){.visual-revealed{animation:none!important}}
+
+html[data-visual-motion=hidden] :is(.visual-revealed,[data-slot=skeleton]){animation-play-state:paused!important}

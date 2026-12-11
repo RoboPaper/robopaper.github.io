@@ -1,6 +1,6 @@
 // Apply the saved appearance before styles paint, without an inline CSP exception.
 (() => {
-  let theme = 'light';
+  let theme = 'dark';
   try {
     const saved = JSON.parse(localStorage.getItem('rp:theme') || 'null');
     if (['light', 'dark', 'system'].includes(saved)) theme = saved;

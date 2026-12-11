@@ -1,8 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { connectedPage, mockGitHub } from "./mock-github";
 import { fixtureLibrary } from "./fixtures/library";
-const shots = "docs/qa/premium-glass/navigation";
-test.beforeEach(async({page})=>{await page.addInitScript(()=>localStorage.setItem("rp:overview-view",JSON.stringify("table")));});
+const shots = "docs/qa/original-home-2026-12-11";
 test("captures previous original home baseline", async ({ page }) => {
   test.skip(!process.env.ROBOPAPER_HOME_BASELINE);
   await connectedPage(page);
@@ -40,11 +39,7 @@ test("opens a real overview with six collections, useful links and arXiv add", a
     ).toHaveAttribute("href", url);
   await expect(page.locator(".app-background")).toHaveCSS(
     "background-image",
-    /linear-atmosphere-light/,
-  );
-  await expect(page.locator(".app-background")).toHaveCSS(
-    "background-size",
-    "cover",
+    /background\.jpg/,
   );
   await page.screenshot({
     path: `${shots}/${info.project.name}-overview-dark.png`,

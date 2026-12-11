@@ -1,4 +1,4 @@
-import { ChevronRight, CloudDownload, Folder, FolderTree, LayoutGrid, LayoutList, Plus } from 'lucide-react';
+import { ChevronRight, CloudDownload, Folder, FolderTree, LayoutList, Plus } from 'lucide-react';
 import { startTransition, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   flexRender, functionalUpdate, getCoreRowModel, getFacetedRowModel, getFacetedUniqueValues,
@@ -9,8 +9,6 @@ import { usePref } from '@/app/preferences';
 import { useWorkspace } from '@/app/workspace';
 import { PaperRating, StatusPill, TagPill, statusLabel } from '@/components/Controls';
 import { scopePapers, withinCategory } from '@/components/Explorer';
-import { PaperCard } from '@/components/PaperCard';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PaperRowActions } from '@/components/PaperRowActions';
 import { DataTableColumnHeader } from '@/components/data-table/column-header';
 import { DataTablePagination } from '@/components/data-table/pagination';
@@ -34,8 +32,7 @@ const initialSort = [{ id: 'Added', desc: true }];
 export default function Library() {
   const w = useWorkspace();
   const { papers, categories, tags } = w.library;
-  const [savedView, setView] = usePref<'cards' | 'table' | 'folders'>('overview-view', 'cards');
-  const view = ['cards','table','folders'].includes(savedView) ? savedView : 'cards';
+  const [view, setView] = usePref<'table' | 'folders'>('overview-view', 'table');
   const [hidden, setHidden] = usePref<string[]>('columns-hidden', []);
   const [sizing, setSizing] = usePref<Record<string, number>>('columns-widths', {});
   const [compact, setCompact] = usePref('compact', false);
@@ -172,9 +169,9 @@ export default function Library() {
           <span className="block text-xs font-medium text-muted-foreground">{label}</span><span className="text-2xl font-semibold tracking-tight tabular-nums">{count}</span>
         </button>
       </Card>)}</div>
-    <Tabs value={view} onValueChange={value => setView(value as 'cards' | 'table' | 'folders')} className="min-w-0 gap-4">
+    <Tabs value={view} onValueChange={value => setView(value as typeof view)} className="min-w-0 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <TabsList aria-label="View mode"><TabsTrigger value="cards"><LayoutGrid />Cards</TabsTrigger><TabsTrigger value="table"><LayoutList />Table</TabsTrigger><TabsTrigger value="folders"><FolderTree />Folders</TabsTrigger></TabsList>
+        <TabsList aria-label="View mode"><TabsTrigger value="table"><LayoutList />Table</TabsTrigger><TabsTrigger value="folders"><FolderTree />Folders</TabsTrigger></TabsList>
         <div className="flex items-center gap-2">
           {w.scope !== 'all' && <Button variant="ghost" size="sm" onClick={() => w.setScope('all')}>Clear scope {w.scope.startsWith('category:') ? '· ' + catMap.get(w.scope.slice(9))?.name : ''}</Button>}
           <Button variant={compact ? 'secondary' : 'ghost'} size="sm" aria-pressed={compact} onClick={() => setCompact(!compact)}>Compact</Button>
@@ -185,15 +182,6 @@ export default function Library() {
         <span>{selected.length} selected</span><Button variant="outline" size="sm" onClick={() => w.setDialog({type:'batch',ids:selected})}>Batch edit</Button>
         <Button variant="ghost" size="sm" onClick={() => setSelection({})}>Clear selection</Button>
       </div>}
-      <TabsContent value="cards" className="library-cards-view">
-        <div className="cards-controls">
-          <label className="cards-select"><Checkbox aria-label="Select page" disabled={!w.client || !table.getRowModel().rows.length} checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')} onCheckedChange={value=>table.toggleAllPageRowsSelected(value===true)}/>Select page<span>{table.getFilteredRowModel().rows.length} papers</span></label>
-          <Select value={`${sorting[0]?.id??'Added'}:${sorting[0]?.desc?'desc':'asc'}`} onValueChange={value=>{const [id,direction]=value.split(':');setSorting([{id,desc:direction==='desc'}]);}}><SelectTrigger className="cards-sort" aria-label="Sort papers"><SelectValue/></SelectTrigger><SelectContent>{[['Added:desc','Newest added'],['Added:asc','Oldest added'],['Title:asc','Title A–Z'],['Title:desc','Title Z–A'],['Year / venue:desc','Newest publication'],['Importance:desc','Most important']].map(([value,label])=><SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select>
-        </div>
-        <div className="paper-grid">{table.getRowModel().rows.map(row=><PaperCard compact={compact} key={row.id} paper={row.original} onTag={id=>w.setTag(w.tag===id?'':id)} selection={<Checkbox aria-label={`Select ${row.original.title}`} disabled={!row.getCanSelect()} checked={row.getIsSelected()} onCheckedChange={value=>row.toggleSelected(value===true)}/>}/>)}</div>
-        {!table.getRowModel().rows.length&&<div className="library-empty"><Folder/><h2>{papers.length?'No matching papers.':'Your library is empty.'}</h2><p>{papers.length?'Try another search or reset the filters.':'Bring your first paper into a calmer research workspace.'}</p>{papers.length?<Button variant="outline" onClick={reset}>Reset filters</Button>:<Button onClick={()=>w.add()}>Add paper</Button>}</div>}
-        <DataTablePagination table={table}/>
-      </TabsContent>
       <TabsContent value="table" className="flex flex-col gap-4">
         <div className="overflow-hidden rounded-lg border bg-card">
           <Table className="table-fixed" style={{minWidth:table.getVisibleLeafColumns().reduce((sum,col) => sum + (col.id === 'Title' && !sizing.Title ? 255 : col.getSize()),0)}}>

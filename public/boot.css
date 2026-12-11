@@ -1,2 +1,52 @@
-/* Readable identity when the app module is unavailable. No collapsing margins at mount. */
-body{margin:0;background:#f5f5f7}.boot-screen{position:absolute;top:12vh;inset-inline:16px;box-sizing:border-box;font:14px/1.7 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:32px;border:1px solid rgba(9,9,11,.09);border-radius:12px;background:#fff;color:#18181b;box-shadow:0 16px 40px rgba(9,9,11,.08)}.boot-screen h1{font-size:26px;line-height:1.2;margin:16px 0;letter-spacing:-.02em;font-weight:600}.boot-screen p{margin:12px 0}.boot-screen .boot-hint{color:#6b6f76}.boot-screen a{color:#5e6ad2}.dark body{background:#08090a}.dark .boot-screen{background:#0f1012;border-color:rgba(255,255,255,.09);color:#f7f8f8}.dark .boot-screen .boot-hint{color:#8a8f98}.dark .boot-screen a{color:#8b93e8}@media(max-width:600px){.boot-screen{top:8vh;padding:24px}}
+/* Readable application identity if the module cannot load; React replaces this fallback. */
+body {
+  margin: 0;
+}
+.boot-screen {
+  position: absolute;
+  top: 12vh;
+  inset-inline: 16px;
+  box-sizing: border-box;
+  font:
+    14px/1.7 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 32px;
+  border: 1px solid #72cbbe33;
+  border-radius: 18px;
+  background: #0b252c;
+  color: #eaf3f1;
+}
+.boot-screen h1 {
+  font-size: 30px;
+  line-height: 1.2;
+  margin: 16px 0;
+}
+.boot-screen p {
+  margin: 12px 0;
+}
+.boot-screen .boot-hint {
+  color: #9bb2b1;
+}
+.boot-screen a {
+  color: #b3e6d9;
+}
+.light .boot-screen {
+  background: #f5fbf7;
+  color: #193832;
+}
+.light .boot-screen .boot-hint {
+  color: #4f6c65;
+}
+.light .boot-screen a {
+  color: #2f6f68;
+}
+@media (max-width: 600px) {
+  .boot-screen {
+    top: 8vh;
+    padding: 24px;
+  }
+}
