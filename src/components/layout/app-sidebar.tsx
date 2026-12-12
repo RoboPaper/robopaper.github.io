@@ -1,89 +1,107 @@
-import { BookOpen, LibraryBig, LayoutDashboard, Settings } from 'lucide-react';
+import { BookOpen, ChevronRight, LayoutDashboard, LibraryBig, Menu, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
+import { useEffect } from 'react';
 import type { ReactNode } from 'react';
+import { usePref } from '@/app/preferences';
 import { useWorkspace } from '@/app/workspace';
-import { useLayout } from '@/context/layout-provider';
-import { cn } from '@/lib/utils';
 import { Explorer } from '../Explorer';
-import {
-  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader,
-  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar,
-} from '../ui/sidebar';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../ui/sheet';
+import { SidebarProvider, useSidebar } from '../ui/sidebar';
+import { ThemeSwitch } from '../theme-switch';
+import { NowReadingCard } from '../v1/NowReading';
 import type { WorkspacePage } from './application-shell';
-import { SidebarNavigation } from './sidebar-navigation';
 
-export function AppSidebar({ page, selected, embedded = false, className, resizeHandle }: {
-  page: WorkspacePage; selected?: string; embedded?: boolean; className?: string; resizeHandle?: ReactNode;
-}) {
+function Brand({ compact = false }: { compact?: boolean }) {
+  return <a href="#/" className="v1-brand-link" aria-label="RoboPaper home">
+    <span className="v1-brand-mark" aria-hidden="true">R</span>
+    {!compact && <span className="v1-brand-copy">
+      <span className="v1-brand-name">RoboPaper</span>
+      <span className="v1-brand-workspace">Research workspace</span>
+    </span>}
+  </a>;
+}
+
+function NavItem({ href, label, active, icon, onClick, badge }: { href: string; label: string; active: boolean; icon: ReactNode; onClick?: () => void; badge?: string }) {
+  return <a className="v1-nav-item" href={href} aria-label={label} aria-current={active ? 'page' : undefined} data-active={active ? 'true' : undefined} onClick={onClick} title={label}>
+    {icon}<span className="v1-nav-label">{label}</span>{badge && <span className="v1-nav-badge">{badge}</span>}
+  </a>;
+}
+
+function SidebarContents({ page, selected, collapsed, onNavigate, onToggle }: { page: WorkspacePage; selected?: string; collapsed: boolean; onNavigate?: () => void; onToggle?: () => void }) {
   const w = useWorkspace();
-  const { variant, collapsible } = useLayout();
+  const readerId = selected ?? w.openTabs[0] ?? w.lastPaper;
+  const readerLink = w.library.papers.some(p => p.id === readerId) ? '#/reader/' + encodeURIComponent(readerId) : '#/reader';
+  const openOverview = () => { w.setScope('all'); w.setTag(''); onNavigate?.(); };
+  return <div className="v1-sidebar-inner">
+    <div className="v1-brand">
+      <Brand compact={collapsed} />
+      {!collapsed && <button type="button" className="v1-sidebar-collapse" aria-label="Collapse sidebar" title="Collapse sidebar · ⌘B" onClick={onToggle}><PanelLeftClose /></button>}
+    </div>
+    <div className="v1-sidebar-scroll">
+      <p className="v1-side-label">Workspace</p>
+      <nav className="v1-nav" aria-label="Main workspace">
+        <NavItem href="#/" label="Overview" icon={<LayoutDashboard />} active={page === 'overview'} onClick={openOverview} />
+        <NavItem href="#/library" label="Library" icon={<LibraryBig />} active={page === 'library'} onClick={() => { w.setScope('all'); w.setTag(''); onNavigate?.(); }} badge={String(w.library.papers.length)} />
+        <NavItem href={readerLink} label="Reader" icon={<BookOpen />} active={page === 'reader'} onClick={() => { if (readerId) w.open(readerId); onNavigate?.(); }} />
+      </nav>
+      {page === 'reader' && <NowReadingCard paperId={readerId} />}
+      <p className="v1-side-label">Collections</p>
+      <div className="v1-collections">
+        <Explorer selected={page === 'reader' ? selected : undefined} onActivate={() => onNavigate?.()} />
+      </div>
+    </div>
+    <div className="v1-sidebar-footer">
+      <div className="v1-sidebar-footer-row">
+        <div className="v1-theme"><ThemeSwitch /></div>
+        <a className="v1-nav-item" href="#/settings" aria-current={page === 'settings' ? 'page' : undefined} data-active={page === 'settings' ? 'true' : undefined} title="Settings" onClick={() => onNavigate?.()}><Settings /><span className="v1-nav-label">Settings</span></a>
+      </div>
+      <a className="v1-profile" href="#/settings" aria-label={w.account ? `Workspace profile: ${w.account}` : 'Workspace profile'} onClick={() => onNavigate?.()}>
+        <span className="v1-avatar" aria-hidden="true">{(w.account ?? 'RP').replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'RP'}</span>
+        <span className="v1-profile-copy"><span className="v1-profile-name">{w.account ?? 'Workspace profile'}</span><span className="v1-profile-status">{w.client ? 'Private library connected' : 'GitHub disconnected'}</span></span>
+        <ChevronRight className="v1-profile-chevron" aria-hidden="true" />
+      </a>
+    </div>
+  </div>;
+}
+
+function MobileBar() {
   const { setOpenMobile } = useSidebar();
-  const readerLink = w.library.papers.some(p => p.id === w.lastPaper) ? '#/reader/' + encodeURIComponent(w.lastPaper) : '#/reader';
-  function openOverview() { w.setScope('all'); w.setTag(''); setOpenMobile(false); }
-  return (
-    <Sidebar variant={variant} collapsible={embedded ? 'none' : collapsible}
-      className={embedded ? 'relative w-full min-w-0' : undefined} wrapperClassName={className} resizeHandle={resizeHandle}>
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild tooltip="RoboPaper" className="ps-0">
-              <a href="#/" onClick={openOverview} aria-label="RoboPaper home">
-                <span className="flex min-w-0 items-center group-data-[collapsible=icon]:hidden">
-                  <img src="/robopaper-horizontal-editable.svg" alt="" aria-hidden="true" draggable={false} width={410} height={96}
-                    className="h-8 w-auto max-w-full shrink-0 object-contain dark:hidden" />
-                  <img src="/robopaper-horizontal-dark.svg" alt="" aria-hidden="true" draggable={false} width={410} height={96}
-                    className="hidden h-8 w-auto max-w-full shrink-0 object-contain dark:block" />
-                </span>
-                <span className="hidden items-center group-data-[collapsible=icon]:flex">
-                  <img src="/robopaper-icon.svg" alt="" aria-hidden="true" draggable={false}
-                    width={32} height={32} className="size-8 shrink-0 object-contain dark:hidden" />
-                  <img src="/robopaper-icon-dark.svg" alt="" aria-hidden="true" draggable={false}
-                    width={32} height={32} className="hidden size-8 shrink-0 object-contain dark:block" />
-                </span>
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
-      <SidebarContent className="min-h-0">
-        <SidebarGroup>
-          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
-          <SidebarNavigation active={page}>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={page === 'overview'} tooltip="Overview">
-                <a href="#/" aria-current={page === 'overview' ? 'page' : undefined} onClick={openOverview}>
-                  <LayoutDashboard /><span>Overview</span>
-                </a>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={page === 'library'} tooltip="Library">
-                <a href="#/library" aria-current={page === 'library' ? 'page' : undefined} onClick={openOverview}><LibraryBig /><span>Library</span></a>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={page === 'reader'} tooltip="Reader">
-                <a href={readerLink} aria-current={page === 'reader' ? 'page' : undefined} onClick={() => setOpenMobile(false)}><BookOpen /><span>Reader</span></a>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarNavigation>
-        </SidebarGroup>
-        <Explorer selected={selected} className="group-data-[collapsible=icon]:hidden" onActivate={() => {
-          setOpenMobile(false);
-        }} />
-      </SidebarContent>
-      <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild isActive={page === 'settings'} tooltip="Settings">
-              <a href="#/settings" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => setOpenMobile(false)}><Settings /><span>Settings</span></a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-        <p className={cn('truncate px-2 py-1 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden', embedded && 'border-t pt-3')}>
-          {w.client ? 'Private library connected' : 'GitHub disconnected'}
-        </p>
-      </SidebarFooter>
-      {!embedded && <SidebarRail />}
-    </Sidebar>
-  );
+  return <div className="v1-mobile-bar glass-v1" data-flat="true">
+    <Brand />
+    <button type="button" className="v1-mobile-menu" aria-label="Open workspace navigation" onClick={() => setOpenMobile(true)}><Menu /></button>
+  </div>;
+}
+
+function MobileSidebar({ page, selected }: { page: WorkspacePage; selected?: string }) {
+  const { openMobile, setOpenMobile } = useSidebar();
+  return <Sheet open={openMobile} onOpenChange={setOpenMobile}>
+    <SheetContent side="left" className="v1-mobile-sidebar" data-slot="sidebar">
+      <SheetHeader className="sr-only"><SheetTitle>Workspace navigation</SheetTitle><SheetDescription>Overview, Library, Reader and collections.</SheetDescription></SheetHeader>
+      <SidebarContents page={page} selected={selected} collapsed={false} onNavigate={() => setOpenMobile(false)} />
+    </SheetContent>
+  </Sheet>;
+}
+
+export function FloatingSidebar({ page, selected, children }: { page: WorkspacePage; selected?: string; children: ReactNode }) {
+  const [collapsed, setCollapsed] = usePref('v1-sidebar-collapsed', false);
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b') {
+        event.preventDefault();
+        setCollapsed(!collapsed);
+      }
+    };
+    addEventListener('keydown', listener);
+    return () => removeEventListener('keydown', listener);
+  }, [collapsed, setCollapsed]);
+  return <SidebarProvider className="v1-provider" defaultOpen>
+    <div className="v1-shell" data-collapsed={collapsed ? 'true' : undefined}>
+      <aside className="v1-sidebar glass-v1" aria-label="Workspace navigation" data-collapsed={collapsed ? 'true' : undefined} data-slot="sidebar" data-state={collapsed ? 'collapsed' : 'expanded'}>
+        <SidebarContents page={page} selected={selected} collapsed={Boolean(collapsed)} onToggle={() => setCollapsed(!collapsed)} />
+        <button type="button" className="v1-sidebar-expand" aria-label="Expand sidebar" title="Expand sidebar · ⌘B" onClick={() => setCollapsed(false)}><PanelLeftOpen /></button>
+      </aside>
+      <MobileSidebar page={page} selected={selected} />
+      <MobileBar />
+      <div className="v1-workspace">{children}</div>
+    </div>
+  </SidebarProvider>;
 }

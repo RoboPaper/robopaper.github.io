@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { connectedPage, mockGitHub } from "./mock-github";
 import { fixtureLibrary } from "./fixtures/library";
-const shots = "docs/qa/original-home-2026-12-11";
+const shots = "docs/qa/v1/e2e";
 test("captures previous original home baseline", async ({ page }) => {
   test.skip(!process.env.ROBOPAPER_HOME_BASELINE);
   await connectedPage(page);
@@ -20,9 +20,9 @@ test("opens a real overview with six collections, useful links and arXiv add", a
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: /A little clarity/ }),
+    page.getByRole("heading", { name: "Overview", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".home-collection")).toHaveCount(6);
+  await expect(page.locator(".v1-collection-row")).toHaveCount(5);
   await expect(
     page.getByRole("heading", { name: "Rising Scholars" }),
   ).toHaveCount(0);
@@ -33,21 +33,17 @@ test("opens a real overview with six collections, useful links and arXiv add", a
     ["AIHOT", "https://aihot.news/"],
   ])
     await expect(
-      page
-        .getByRole("link", { name: new RegExp(name) })
-        .filter({ has: page.locator("h3") }),
+      page.locator(".v1-footer-strip").getByRole("link", { name }),
     ).toHaveAttribute("href", url);
-  await expect(page.locator(".app-background")).toHaveCSS(
+  await expect(page.locator(".v1-scene-photo")).toHaveCSS(
     "background-image",
-    /background\.jpg/,
+    /autumn\.jpeg/,
   );
   await page.screenshot({
     path: `${shots}/${info.project.name}-overview-dark.png`,
     fullPage: true,
   });
-  await page
-    .getByRole("heading", { name: "常用链接", exact: true })
-    .scrollIntoViewIfNeeded();
+  await page.locator(".v1-footer-strip").scrollIntoViewIfNeeded();
   await page.screenshot({
     path: `${shots}/${info.project.name}-quick-links.png`,
   });
@@ -56,7 +52,7 @@ test("opens a real overview with six collections, useful links and arXiv add", a
     page.getByRole("tab", { name: "Import arXiv", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByRole("link", { name: "Library", exact: true }).click();
+  await page.locator(".v1-sidebar").getByRole("link", { name: "Library", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Library", exact: true }),
   ).toBeVisible();
@@ -191,7 +187,7 @@ test("keeps overview and sidebar usable in light, small and reduced-motion layou
       ),
     ).toBe(true);
     await expect(
-      page.getByRole("heading", { name: /A little clarity/ }),
+      page.getByRole("heading", { name: "Overview", exact: true }),
     ).toBeVisible();
     await page.screenshot({
       path: `${shots}/${info.project.name}-${width}.png`,

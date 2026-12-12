@@ -1,4 +1,4 @@
-import { ChevronRight, CloudDownload, Folder, FolderTree, LayoutList, Plus } from 'lucide-react';
+import { ChevronRight, CloudDownload, Folder, FolderTree, Inbox, LayoutList, Star } from 'lucide-react';
 import { startTransition, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   flexRender, functionalUpdate, getCoreRowModel, getFacetedRowModel, getFacetedUniqueValues,
@@ -12,11 +12,12 @@ import { scopePapers, withinCategory } from '@/components/Explorer';
 import { PaperRowActions } from '@/components/PaperRowActions';
 import { DataTableColumnHeader } from '@/components/data-table/column-header';
 import { DataTablePagination } from '@/components/data-table/pagination';
+import { DataTableFacetedFilter } from '@/components/data-table/faceted-filter';
 import { DataTableToolbar } from '@/components/data-table/toolbar';
 import type { Facet } from '@/components/data-table/toolbar';
 import { Main } from '@/components/layout/main';
+import { PageHeader } from '@/components/v1/PageHeader';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -25,7 +26,7 @@ import { sortCollections } from '@/services/libraryPresentation';
 import { statuses } from '@/services/model';
 import type { Category, Paper } from '@/services/model';
 
-const paperColumns = ['Title', 'Category', 'Tags', 'Year / venue', 'Importance', 'Status', 'Actions'];
+const paperColumns = ['Title', 'Year / venue', 'Status', 'Category', 'Tags', 'Importance', 'Actions'];
 const widths = { selection: 38, Title: 320, Category: 128, Tags: 125, 'Year / venue': 112, Importance: 105, Status: 95, Actions: 42 };
 const initialSort = [{ id: 'Added', desc: true }];
 
@@ -33,7 +34,7 @@ export default function Library() {
   const w = useWorkspace();
   const { papers, categories, tags } = w.library;
   const [view, setView] = usePref<'table' | 'folders'>('overview-view', 'table');
-  const [hidden, setHidden] = usePref<string[]>('columns-hidden', []);
+  const [hidden, setHidden] = usePref<string[]>('columns-hidden', ['Tags', 'Importance']);
   const [sizing, setSizing] = usePref<Record<string, number>>('columns-widths', {});
   const [compact, setCompact] = usePref('compact', false);
   const [folders, setFolders] = usePref<Record<string, boolean>>('overview-folders', {});
@@ -50,10 +51,11 @@ export default function Library() {
   const tagMap = useMemo(() => new Map(tags.map(t => [t.id, t])), [tags]);
   const catMap = useMemo(() => new Map(categories.map(c => [c.id, c])), [categories]);
   const descendants = useMemo(() => new Map(categories.map(c => [c.id, withinCategory(categories, c.id)])), [categories]);
-  const counts = [
-    ['Total papers', papers.length, 'all'],
-    ...statuses.map(status => [statusLabel[status], papers.filter(p => p.status === status).length, status] as const),
-    ['Important papers', papers.filter(p => p.importance >= 4).length, 'important'],
+  const stats = [
+    ['Total Papers', papers.length, 'all'],
+    ['Read', papers.filter(p => p.status === 'completed').length, 'completed'],
+    ['In Progress', papers.filter(p => p.status === 'reading').length, 'reading'],
+    ['To Read', papers.filter(p => p.status === 'unread').length, 'unread'],
   ] as const;
   const facets: Facet[] = [
     {columnId:'Category', title:'Collection', options: categories.map(c => ({value:c.id, label:c.name}))},
@@ -80,6 +82,11 @@ export default function Library() {
       cell: ({row}) => <Checkbox aria-label={`Select ${row.original.title}`} disabled={!row.getCanSelect()}
         checked={row.getIsSelected()} onCheckedChange={value => row.toggleSelected(value === true)} />},
     {id:'Title', size:widths.Title, enableHiding:false, accessorFn:p => p.title, cell:({row}) => paperName(row.original)},
+    {id:'Year / venue', size:widths['Year / venue'], accessorFn:p => p.year,
+      cell:({row}) => <div><div className="tabular-nums">{row.original.year ?? '—'}</div>
+        {!compact && row.original.venue && <div title={row.original.venue} className="truncate text-xs text-muted-foreground">{row.original.venue}</div>}</div>},
+    {id:'Status', size:widths.Status, accessorFn:p => p.status,
+      filterFn:(row, id, values:string[]) => values.includes(row.getValue(id)), cell:({row}) => <StatusPill status={row.original.status} />},
     {id:'Category', size:widths.Category, accessorFn:p => catMap.get(p.category_ids[0])?.name ?? '',
       getUniqueValues:p => p.category_ids,
       filterFn:(row, _, ids:string[]) => ids.some(id => row.original.category_ids.some(key => descendants.get(id)?.has(key))),
@@ -90,14 +97,9 @@ export default function Library() {
       })}</div>},
     {id:'Tags', size:widths.Tags, accessorFn:p => tagMap.get(p.tag_ids[0])?.name ?? '', getUniqueValues:p => p.tag_ids,
       filterFn:(row, _, ids:string[]) => ids.some(id => row.original.tag_ids.includes(id)), cell:({row}) => paperTags(row.original)},
-    {id:'Year / venue', size:widths['Year / venue'], accessorFn:p => p.year,
-      cell:({row}) => <div><div className="tabular-nums">{row.original.year ?? '—'}</div>
-        {!compact && row.original.venue && <div title={row.original.venue} className="truncate text-xs text-muted-foreground">{row.original.venue}</div>}</div>},
     {id:'Importance', size:widths.Importance, accessorFn:p => p.importance, getUniqueValues:p => [String(p.importance)],
       filterFn:(row, _, values:string[]) => values.some(v => v === '4+' ? row.original.importance >= 4 : row.original.importance === Number(v)),
       cell:({row}) => <PaperRating paper={row.original} />},
-    {id:'Status', size:widths.Status, accessorFn:p => p.status,
-      filterFn:(row, id, values:string[]) => values.includes(row.getValue(id)), cell:({row}) => <StatusPill status={row.original.status} />},
     {id:'Actions', size:widths.Actions, minSize:42, enableSorting:false, enableHiding:false, enableResizing:false, cell:({row}) => <PaperRowActions paper={row.original} />},
     {id:'Added', enableHiding:false, accessorFn:p => p.created_at},
     {id:'Read', enableHiding:false, accessorFn:p => p.last_read_at ?? ''},
@@ -154,65 +156,94 @@ export default function Library() {
     </Collapsible>;
   }
 
-  return <Main id="main" tabIndex={-1} className="papers-overview flex flex-1 flex-col gap-4 sm:gap-6">
-    <div className="flex flex-wrap items-end justify-between gap-2">
-      <div><h1 className="page-title">Library</h1><p className="text-muted-foreground">Manage and explore your research library.</p></div>
-      <div className="flex gap-2">
-        <Button variant="outline" onClick={() => w.add('arxiv')}><CloudDownload />Import</Button>
-        <Button onClick={() => w.add()}><Plus />Add paper</Button>
-      </div>
+  return <Main id="main" tabIndex={-1} className="v1-page v1-library">
+    <PageHeader title="Library" subtitle="Manage, filter and explore every paper in your research library." />
+    <div className="v1-stat-bar" aria-label="Library statistics">{stats.map(([label, count, key]) => {
+      const active = key === 'all' ? w.scope === 'all' && !filters.some(f => f.id === 'Status') : filters.some(f => f.id === 'Status' && Array.isArray(f.value) && f.value.includes(key));
+      return <button type="button" className="v1-stat" key={key} data-active={active ? 'true' : undefined} onClick={() => {
+        w.setTag('');
+        if (key === 'all') { w.setScope('all'); setFilters([]); }
+        else { w.setScope('all'); setFilters([{ id: 'Status', value: [key] }]); }
+      }}><span className="v1-stat-label">{label}</span><span className="v1-stat-value">{count}</span></button>;
+    })}</div>
+    <div className="v1-library-body">
+      <Tabs value={view} onValueChange={value => setView(value as typeof view)} className="v1-library-main">
+        <div className="v1-library-toolbar-row">
+          <div className="flex items-center gap-2">
+            <TabsList aria-label="View mode"><TabsTrigger value="table"><LayoutList />Table</TabsTrigger><TabsTrigger value="folders"><FolderTree />Folders</TabsTrigger></TabsList>
+            {w.scope !== 'all' && <button type="button" className="glass-pill glass-pill--sm" onClick={() => w.setScope('all')}>Clear scope {w.scope.startsWith('category:') ? '· ' + catMap.get(w.scope.slice(9))?.name : ''}</button>}
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" className="glass-pill glass-pill--sm" onClick={() => w.add('arxiv')}><CloudDownload aria-hidden="true" />Import</button>
+            <button type="button" className="glass-pill glass-pill--sm" data-active={compact ? 'true' : undefined} aria-pressed={compact} onClick={() => setCompact(!compact)}>Compact</button>
+          </div>
+        </div>
+        <DataTableToolbar table={table} filters={facets.filter(filter => filter.columnId !== 'Status')} tableView={view === 'table'} onReset={reset} showFacets />
+        <div className="v1-facets-mobile" aria-label="Filters">
+          {facets.map(filter => <DataTableFacetedFilter key={filter.columnId} column={table.getColumn(filter.columnId)} title={filter.title} options={filter.options} />)}
+          {filters.length > 0 && <button type="button" className="glass-pill glass-pill--sm" onClick={reset}>Reset</button>}
+        </div>
+        {w.client && selected.length > 0 && <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span>{selected.length} selected</span><Button variant="outline" size="sm" onClick={() => w.setDialog({type:'batch',ids:selected})}>Batch edit</Button>
+          <Button variant="ghost" size="sm" onClick={() => setSelection({})}>Clear selection</Button>
+        </div>}
+        <TabsContent value="table" className="flex flex-col gap-3">
+          <div className="glass-v1 v1-library-panel" data-flat="true">
+            <div className="v1-table-scroll">
+            <Table className="table-fixed" style={{minWidth:table.getVisibleLeafColumns().reduce((sum,col) => sum + (col.id === 'Title' && !sizing.Title ? 255 : col.getSize()),0)}}>
+              <colgroup>{table.getVisibleLeafColumns().map(col => <col key={col.id} style={{width:col.id === 'Title' && !sizing.Title ? undefined : col.getSize()}} />)}</colgroup>
+              <TableHeader>{table.getHeaderGroups().map(group => <TableRow key={group.id}>
+                {group.headers.map(header => <TableHead key={header.id} colSpan={header.colSpan} scope="col" className="relative"
+                  aria-sort={header.column.getIsSorted() === 'asc' ? 'ascending' : header.column.getIsSorted() === 'desc' ? 'descending' : undefined}>
+                  {header.column.id === 'selection' ? flexRender(header.column.columnDef.header,header.getContext()) : header.column.id === 'Actions' ? <span className="sr-only">Actions</span>
+                    : <DataTableColumnHeader column={header.column} title={header.column.id === 'Title' ? 'Paper' : header.column.id === 'Category' ? 'Collection' : header.column.id === 'Year / venue' ? 'Year' : header.column.id} className="-ms-2" />}
+                  {header.column.getCanResize() && <span role="presentation" title="Drag to resize column" onMouseDown={header.getResizeHandler()} onTouchStart={header.getResizeHandler()}
+                    onDoubleClick={() => header.column.resetSize()} className="absolute inset-y-1 end-0 w-1 cursor-col-resize touch-none hover:bg-border" />}
+                </TableHead>)}
+              </TableRow>)}</TableHeader>
+              <TableBody>{table.getRowModel().rows.length ? table.getRowModel().rows.map(row => <TableRow key={row.id} data-state={row.getIsSelected() && 'selected'}>
+                {row.getVisibleCells().map(cell => <TableCell className={cell.column.id === 'selection' || cell.column.id === 'Actions' ? 'px-1.5 text-center' : undefined} key={cell.id}>{flexRender(cell.column.columnDef.cell,cell.getContext())}</TableCell>)}
+              </TableRow>) : <TableRow><TableCell colSpan={table.getVisibleLeafColumns().length} className="h-24 text-center text-muted-foreground">{papers.length ? 'No matching papers.' : 'Your library is empty.'}</TableCell></TableRow>}</TableBody>
+            </Table>
+            </div>
+          </div>
+          <DataTablePagination table={table} className="v1-pagination" />
+        </TabsContent>
+        <TabsContent value="folders" className="min-w-0 space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setFolders(Object.fromEntries(categories.map(c => [c.id,true])))}>Expand all</Button>
+            <Button variant="outline" size="sm" onClick={() => setFolders(Object.fromEntries(categories.map(c => [c.id,false])))}>Collapse all</Button>
+          </div>
+          <div className="glass-v1 v1-library-panel" data-flat="true">
+            {sortCollections(categories.filter(c => !c.parent_id)).map(folder)}
+            {catalogue.filter(p => !p.category_ids.length).map(folderPaper)}
+            {!catalogue.length && <p className="px-3 py-8 text-center text-sm text-muted-foreground">No papers in this view.</p>}
+          </div>
+        </TabsContent>
+      </Tabs>
+      <aside className="glass-v1 v1-rail" aria-label="Library filters">
+        <div className="v1-rail-section">
+          <p className="v1-rail-title">Reading status</p>
+          <DataTableFacetedFilter column={table.getColumn('Status')} title="Status" options={facets.find(f => f.columnId === 'Status')!.options} />
+        </div>
+        <div className="v1-rail-section">
+          <p className="v1-rail-title">Collections</p>
+          <div className="v1-rail-list">
+            <button type="button" className="v1-rail-item" data-active={w.scope === 'all' ? 'true' : undefined} onClick={() => { w.setScope('all'); w.setTag(''); }}><Folder /><span>All library papers</span><small>{papers.length}</small></button>
+            {sortCollections(categories).map(category => <button type="button" key={category.id} className="v1-rail-item" data-active={w.scope === `category:${category.id}` ? 'true' : undefined}
+              onClick={() => { w.setScope(`category:${category.id}`); w.setTag(''); }}>
+              <Folder /><span className="truncate">{category.name}</span><small>{papers.filter(p => p.category_ids.some(id => descendants.get(category.id)?.has(id))).length}</small>
+            </button>)}
+          </div>
+        </div>
+        <div className="v1-rail-section">
+          <p className="v1-rail-title">Quick filters</p>
+          <div className="v1-rail-list">
+            <button type="button" className="v1-rail-item" data-active={w.scope === 'important' ? 'true' : undefined} onClick={() => w.setScope('important')}><Star /><span>Important</span><small>{papers.filter(p => p.importance >= 4).length}</small></button>
+            <button type="button" className="v1-rail-item" data-active={w.scope === 'inbox' ? 'true' : undefined} onClick={() => w.setScope('inbox')}><Inbox /><span>Inbox</span><small>{papers.filter(p => !p.category_ids.length).length}</small></button>
+          </div>
+        </div>
+      </aside>
     </div>
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Library statistics">{counts.map(([label,count,key]) =>
-      <Card className="library-stat gap-0 py-0 shadow-none" key={key}>
-        <button type="button" className="rounded-lg px-4 py-3 text-start hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
-          onClick={() => { w.setScope(key === 'important' ? 'important' : 'all'); w.setTag(''); setFilters(key === 'all' || key === 'important' ? [] : [{id:'Status',value:[key]}]); }}>
-          <span className="block text-xs font-medium text-muted-foreground">{label}</span><span className="text-2xl font-semibold tracking-tight tabular-nums">{count}</span>
-        </button>
-      </Card>)}</div>
-    <Tabs value={view} onValueChange={value => setView(value as typeof view)} className="min-w-0 gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <TabsList aria-label="View mode"><TabsTrigger value="table"><LayoutList />Table</TabsTrigger><TabsTrigger value="folders"><FolderTree />Folders</TabsTrigger></TabsList>
-        <div className="flex items-center gap-2">
-          {w.scope !== 'all' && <Button variant="ghost" size="sm" onClick={() => w.setScope('all')}>Clear scope {w.scope.startsWith('category:') ? '· ' + catMap.get(w.scope.slice(9))?.name : ''}</Button>}
-          <Button variant={compact ? 'secondary' : 'ghost'} size="sm" aria-pressed={compact} onClick={() => setCompact(!compact)}>Compact</Button>
-        </div>
-      </div>
-      <DataTableToolbar table={table} filters={facets} tableView={view === 'table'} onReset={reset} />
-      {w.client && selected.length > 0 && <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span>{selected.length} selected</span><Button variant="outline" size="sm" onClick={() => w.setDialog({type:'batch',ids:selected})}>Batch edit</Button>
-        <Button variant="ghost" size="sm" onClick={() => setSelection({})}>Clear selection</Button>
-      </div>}
-      <TabsContent value="table" className="flex flex-col gap-4">
-        <div className="overflow-hidden rounded-lg border bg-card">
-          <Table className="table-fixed" style={{minWidth:table.getVisibleLeafColumns().reduce((sum,col) => sum + (col.id === 'Title' && !sizing.Title ? 255 : col.getSize()),0)}}>
-            <colgroup>{table.getVisibleLeafColumns().map(col => <col key={col.id} style={{width:col.id === 'Title' && !sizing.Title ? undefined : col.getSize()}} />)}</colgroup>
-            <TableHeader>{table.getHeaderGroups().map(group => <TableRow key={group.id}>
-              {group.headers.map(header => <TableHead key={header.id} colSpan={header.colSpan} scope="col" className="relative"
-                aria-sort={header.column.getIsSorted() === 'asc' ? 'ascending' : header.column.getIsSorted() === 'desc' ? 'descending' : undefined}>
-                {header.column.id === 'selection' ? flexRender(header.column.columnDef.header,header.getContext()) : header.column.id === 'Actions' ? <span className="sr-only">Actions</span>
-                  : <DataTableColumnHeader column={header.column} title={header.column.id === 'Title' ? 'Paper title' : header.column.id === 'Category' ? 'Collection' : header.column.id} className="-ms-2" />}
-                {header.column.getCanResize() && <span role="presentation" title="Drag to resize column" onMouseDown={header.getResizeHandler()} onTouchStart={header.getResizeHandler()}
-                  onDoubleClick={() => header.column.resetSize()} className="absolute inset-y-1 end-0 w-1 cursor-col-resize touch-none hover:bg-border" />}
-              </TableHead>)}
-            </TableRow>)}</TableHeader>
-            <TableBody>{table.getRowModel().rows.length ? table.getRowModel().rows.map(row => <TableRow key={row.id} data-state={row.getIsSelected() && 'selected'}>
-              {row.getVisibleCells().map(cell => <TableCell className={cell.column.id === 'selection' || cell.column.id === 'Actions' ? 'px-1.5 text-center' : undefined} key={cell.id}>{flexRender(cell.column.columnDef.cell,cell.getContext())}</TableCell>)}
-            </TableRow>) : <TableRow><TableCell colSpan={table.getVisibleLeafColumns().length} className="h-24 text-center text-muted-foreground">{papers.length ? 'No matching papers.' : 'Your library is empty.'}</TableCell></TableRow>}</TableBody>
-          </Table>
-        </div>
-        <DataTablePagination table={table} />
-      </TabsContent>
-      <TabsContent value="folders" className="min-w-0 space-y-2">
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => setFolders(Object.fromEntries(categories.map(c => [c.id,true])))}>Expand all</Button>
-          <Button variant="outline" size="sm" onClick={() => setFolders(Object.fromEntries(categories.map(c => [c.id,false])))}>Collapse all</Button>
-        </div>
-        <div className="overflow-hidden rounded-lg border bg-card">
-          {sortCollections(categories.filter(c => !c.parent_id)).map(folder)}
-          {catalogue.filter(p => !p.category_ids.length).map(folderPaper)}
-          {!catalogue.length && <p className="px-3 py-8 text-center text-sm text-muted-foreground">No papers in this view.</p>}
-        </div>
-      </TabsContent>
-    </Tabs>
   </Main>;
 }

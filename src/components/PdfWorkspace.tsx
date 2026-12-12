@@ -1,19 +1,32 @@
 import { PDFViewer } from '@embedpdf/viewer-react';
 import type { EmbedPdfViewerElement, Viewer } from '@embedpdf/viewer-react';
-import { Download, Loader2, Maximize } from 'lucide-react';
+import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Download, Loader2, Maximize, Minus, MoveHorizontal, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { usePref } from '../app/preferences';
 import { useTheme } from '../context/theme-provider';
 import { download } from '../services/model';
 import type { Paper } from '../services/model';
-import { Choice, ErrorText } from './Controls';
+import { ErrorText } from './Controls';
 import { baseProgress, engine, pageRasters, sameView, pdfFeatures, readerLayout, readerPlugins, pdfTokens, validRotation, viewerStyle } from './pdfViewerConfig';
 import type { Progress, Stage } from './pdfViewerConfig';
 import { Button } from './ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { documentIdFor, evictionVictim, MAX_OPEN_DOCUMENTS } from './pdfWorkspacePolicy';
 import { consumeViewReset, flushSavedViews, rememberView, resumeView, savedViewFor } from './pdfViewState';
+const BOOKMARK_KEY = 'rp:pdf-bookmark:';
+function readBookmark(paper: Paper): number | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(BOOKMARK_KEY + paper.pdf.sha256) ?? 'null');
+    return Number.isInteger(value) && value > 0 ? value : null;
+  } catch { return null; }
+}
+function storeBookmark(paper: Paper, page: number | null) {
+  try {
+    if (page) localStorage.setItem(BOOKMARK_KEY + paper.pdf.sha256, JSON.stringify(page));
+    else localStorage.removeItem(BOOKMARK_KEY + paper.pdf.sha256);
+  } catch { /* Optional preference. */ }
+}
 function progressOf(stage: Stage): Progress {
   const mode = stage.getZoomMode();
   return {
@@ -37,19 +50,22 @@ type OpenDoc = {
   resetView: boolean;
   closed: boolean;
 };
+export type OutlineEntry = { key: number; title: string; depth: number; page?: number; activate: () => void };
+
 type Props = {
   papers: Paper[];
   active: Paper;
   toolbar?: ReactNode;
-  actionsHost: HTMLElement | null;
   onFullscreen: () => void;
+  onView?: (paper: Paper, page: number, pages: number) => void;
+  onOutline?: (paperId: string, entries: OutlineEntry[]) => void;
   keyFor: (paper: Paper) => string;
   initialFor: (paper: Paper) => Progress;
   load: (paper: Paper, signal: AbortSignal, progress: (bytes: number) => void) => Promise<Uint8Array>;
   onProgress: (paper: Paper, value: Progress) => void;
 };
 
-export default function PdfWorkspace({ papers, active, toolbar, actionsHost, onFullscreen, keyFor, initialFor, load, onProgress }: Props) {
+export default function PdfWorkspace({ papers, active, toolbar, onFullscreen, onView, onOutline, keyFor, initialFor, load, onProgress }: Props) {
   const session = useRef(`viewer-${Math.random().toString(36).slice(2)}`);
   const element = useRef<EmbedPdfViewerElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
@@ -62,6 +78,8 @@ export default function PdfWorkspace({ papers, active, toolbar, actionsHost, onF
   const mounted = useRef(true);
   const callbacks = useRef({ keyFor, initialFor, load, onProgress });
   callbacks.current = { keyFor, initialFor, load, onProgress };
+  const viewCallback = useRef(onView); viewCallback.current = onView;
+  const outlineCallback = useRef(onOutline); outlineCallback.current = onOutline;
   activeKeyRef.current = activeKey;
 
   const { resolvedTheme } = useTheme();
@@ -70,6 +88,12 @@ export default function PdfWorkspace({ papers, active, toolbar, actionsHost, onF
   const [loading, setLoading] = useState('Loading PDF…');
   const [error, setError] = useState('');
   const [pages, setPages] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pageField, setPageField] = useState('1');
+  const pageInput = useRef<HTMLInputElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [zoomMode, setZoomMode] = useState('page-width');
+  const [bookmark, setBookmark] = useState<number | null>(null);
   const [retry, setRetry] = useState(0);
   const [openCount, setOpenCount] = useState(0);
   const [documentOpens, setDocumentOpens] = useState(0);
@@ -278,6 +302,58 @@ export default function PdfWorkspace({ papers, active, toolbar, actionsHost, onF
     for (const doc of [...docs.current.values()]) if (!allowed.has(doc.key)) closeDoc(doc);
   }, [viewer, paperKeys]);
 
+  useEffect(() => {
+    const stage = docs.current.get(activeKey)?.stage;
+    if (!stage) return;
+    const sync = () => {
+      const current = stage.getCurrentPageIndex() + 1;
+      setPage(current);
+      setPageField(String(current));
+      setZoom(stage.getZoomLevel());
+      setZoomMode(stage.getZoomMode());
+      viewCallback.current?.(active, current, stage.getPageCount());
+    };
+    const offs = [stage.onPageChanged(sync), stage.onZoomChanged(sync)];
+    sync();
+    return () => offs.forEach(off => off());
+  }, [viewer, activeKey, pages, active]);
+
+  useEffect(() => {
+    setBookmark(readBookmark(active));
+  }, [activeKey, active]);
+
+  useEffect(() => {
+    const doc = docs.current.get(activeKey);
+    if (!viewer || !doc) { outlineCallback.current?.(active.id, []); return; }
+    const outline = viewer.forDocument(doc.id).tryGet('outline');
+    if (!outline) { outlineCallback.current?.(active.id, []); return; }
+    let alive = true;
+    const build = () => {
+      if (!alive) return;
+      const items = outline.list();
+      const byRef = new Map(items.map(item => [item.ref.objectNumber, item]));
+      const stage = doc.stage;
+      const entries: OutlineEntry[] = items.map(item => {
+        let depth = 0;
+        let parent = item.parent;
+        while (parent) { depth += 1; parent = byRef.get(parent.objectNumber)?.parent ?? null; }
+        return {
+          key: item.ref.objectNumber,
+          title: item.title || 'Untitled section',
+          depth,
+          activate: () => {
+            const activation = outline.activate(item.ref);
+            if (activation.status === 'destination' && stage) stage.goToPage(activation.destination.page);
+          },
+        };
+      });
+      outlineCallback.current?.(active.id, entries);
+    };
+    const off = outline.onChanged(() => build());
+    void outline.ensureLoaded().then(build).catch(() => { if (alive) outlineCallback.current?.(active.id, []); });
+    return () => { alive = false; off(); };
+  }, [viewer, activeKey, pages, active]);
+
   function ready(next: Viewer) {
     const shadow = element.current?.shadowRoot;
     if (shadow && !shadow.querySelector('[data-robopaper-reading-colors]')) {
@@ -291,20 +367,69 @@ export default function PdfWorkspace({ papers, active, toolbar, actionsHost, onF
   }
 
   const activeName = (active.short_title || active.title) + '.pdf';
-  const actions = actionsHost && createPortal(<>
-    {toolbar}
-    <Choice label="PDF page colors" className="reader-action-color h-8 w-auto px-2 text-xs" value={bodyTheme}
-      options={[{value:'auto',label:'Auto'},{value:'original',label:'Original'},{value:'night',label:'Night'},{value:'sepia',label:'Sepia'}]}
-      onChange={value => setBodyTheme(value as typeof bodyTheme)} />
-    <Button variant="ghost" size="icon" className="size-8" aria-label="Download PDF" title="Download original" disabled={!activeBytes} onClick={() => { if (activeBytes) download(new File([activeBytes.slice().buffer], activeName, { type: 'application/pdf' }), activeName); }}><Download /></Button>
-    <Button variant="ghost" size="icon" className="reader-action-fullscreen size-8" aria-label="Fullscreen" title="Fullscreen" onClick={onFullscreen}><Maximize /></Button>
-  </>, actionsHost);
+  const stage = activeDoc?.stage;
+  function goToPage(value: number) {
+    const next = Math.max(1, Math.min(pages || 1, Number.isFinite(value) ? Math.round(value) : 1));
+    stage?.goToPage(next - 1);
+    setPage(next);
+    setPageField(String(next));
+  }
+  function toggleBookmark() {
+    if (bookmark === page) { setBookmark(null); storeBookmark(active, null); }
+    else { setBookmark(page); storeBookmark(active, page); }
+  }
   return <section className={`pdf-shell pdf-${bodyTheme}`} aria-label="PDF reader" data-open-documents={openCount} data-document-opens={documentOpens} data-viewer-session={session.current}>
-    {actions}
+    <div className="v1-pdf-toolbar" role="toolbar" aria-label="PDF controls">
+      <div className="v1-pdf-tabs">{toolbar}</div>
+      <div className="v1-pdf-tools">
+        <button type="button" className="v1-tool-button" aria-label="Previous page" title="Previous page" disabled={page <= 1} onClick={() => goToPage(page - 1)}><ChevronLeft /></button>
+        <label className="v1-page-field" title="Current page">
+          <span className="sr-only">Page number</span>
+          <input ref={pageInput} aria-label="Page number" inputMode="numeric" value={pageField} onChange={event => setPageField(event.target.value.replace(/[^0-9]/g, ''))}
+            onBlur={() => goToPage(Number(pageField))} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); goToPage(Number(pageField)); } }} />
+          <span>/ {pages || '—'}</span>
+          <button type="button" className="v1-page-jump" aria-label={`${page} / ${pages || '—'}`} onClick={() => { pageInput.current?.focus(); pageInput.current?.select(); }}>{page} / {pages || '—'}</button>
+        </label>
+        <button type="button" className="v1-tool-button" aria-label="Next page" title="Next page" disabled={!pages || page >= pages} onClick={() => goToPage(page + 1)}><ChevronRight /></button>
+        <span className="v1-tool-sep" />
+        <button type="button" className="v1-tool-button" aria-label="Zoom out" title="Zoom out" onClick={() => stage?.zoomOut()}><Minus /></button>
+        <span className="v1-zoom-value" aria-label={`Zoom ${Math.round(zoom * 100)} percent`}>{Math.round(zoom * 100)}%</span>
+        <button type="button" className="v1-tool-button" aria-label="Zoom in" title="Zoom in" onClick={() => stage?.zoomIn()}><Plus /></button>
+        <button type="button" className="v1-tool-button" aria-label="Fit page" title="Fit page" data-active={zoomMode === 'page-fit' ? 'true' : undefined} onClick={() => stage?.fitPage()}><Maximize /><span className="v1-tool-label">Fit page</span></button>
+        <button type="button" className="v1-tool-button" aria-label="Fit width" title="Fit width" data-active={zoomMode === 'page-width' ? 'true' : undefined} onClick={() => stage?.fitWidth()}><MoveHorizontal /><span className="v1-tool-label">Fit width</span></button>
+        <span className="v1-tool-sep" />
+        <button type="button" className="v1-tool-button" aria-label={bookmark === page ? 'Remove bookmark' : 'Bookmark page'} title={bookmark ? `Bookmarked page ${bookmark}` : 'Bookmark this page'} data-active={bookmark ? 'true' : undefined} onClick={toggleBookmark}>{bookmark === page ? <BookmarkCheck /> : <Bookmark />}</button>
+        <button type="button" className="v1-tool-button" aria-label="Download PDF" title="Download original" disabled={!activeBytes} onClick={() => { if (activeBytes) download(new File([activeBytes.slice().buffer], activeName, { type: 'application/pdf' }), activeName); }}><Download /></button>
+        <button type="button" className="v1-tool-button" aria-label="Fullscreen" title="Fullscreen" onClick={onFullscreen}><Maximize /></button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><button type="button" className="v1-tool-button" aria-label="PDF options" title="PDF options"><span aria-hidden="true">⋯</span></button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuItem disabled={!bookmark} onClick={() => bookmark && goToPage(bookmark)}>Go to bookmarked page {bookmark ? `(${bookmark})` : ''}</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => stage?.fitPage()}>Fit page</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => stage?.fitWidth()}>Fit width</DropdownMenuItem>
+            <DropdownMenuItem disabled={!activeBytes} onClick={() => { if (activeBytes) download(new File([activeBytes.slice().buffer], activeName, { type: 'application/pdf' }), activeName); }}>Download PDF</DropdownMenuItem>
+            <DropdownMenuItem onClick={onFullscreen}>Fullscreen</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => void viewer?.commands.execute('panel:search')}>Search in paper</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void viewer?.commands.execute('panel:outline')}>Outline</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void viewer?.commands.execute('panel:thumbnails')}>Thumbnails</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void viewer?.commands.execute('page:rotate-clockwise')}>Rotate clockwise</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void viewer?.commands.execute('page:rotate-counterclockwise')}>Rotate counterclockwise</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void viewer?.commands.execute('menu:view')}>View controls</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => setBodyTheme('original')}>Original page colors</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setBodyTheme('night')}>Night page colors</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setBodyTheme('sepia')}>Sepia page colors</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setBodyTheme('auto')}>Auto page colors</DropdownMenuItem>
+
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
     <div className="embedpdf-stage">
       <PDFViewer elementRef={element} style={viewerStyle} onReady={ready}
         readOnly features={pdfFeatures} engine={engine} layout={readerLayout} plugins={readerPlugins} warnBeforeLeaving={false} locale="en"
-        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#cbd5e1' : '#334155', tokens: pdfTokens }} />
+        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#E7954F' : '#C8793E', tokens: pdfTokens }} />
       {(loading || error) && <div className={`pdf-overlay ${error ? '' : 'pdf-loading'}`}>
         {error ? <><ErrorText error={error} /><Button variant="outline" onClick={() => setRetry(value => value + 1)}>Retry</Button></>
           : <><Loader2 className="animate-spin" size={24} /><span role="status">{loading}</span></>}

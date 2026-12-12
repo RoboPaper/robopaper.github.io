@@ -10,6 +10,8 @@ import { emptyLibrary, now } from '../services/model';
 import type { Library, Paper } from '../services/model';
 import { readPref } from './preferences';
 
+export type ReaderView = { id: string; page: number; pages: number };
+
 export type Dialog = { type: 'add' | 'edit' | 'delete' | 'category' | 'tags' | 'batch' | 'move' | 'paper-tags' | 'search'; paper?: Paper; category?: string; ids?: string[]; mode?: 'upload' | 'arxiv' };
 type Scope = 'all' | 'important' | 'inbox' | 'added' | 'read' | `category:${string}`;
 
@@ -51,6 +53,7 @@ function useWorkspaceState() {
   const [tag, setTag] = useState('');
   const [lastPaper, setLastPaper] = useState<string>(() => readPref('last-paper', ''));
   const [openTabs, setOpenTabs] = useState<string[]>(readOpenTabs);
+  const [readerView, setReaderView] = useState<ReaderView | null>(null);
   const active = useRef<GitHub | null>(null);
   const op = useRef(false);
   const boot = useRef(false);
@@ -111,6 +114,7 @@ function useWorkspaceState() {
     setLibrary(emptyLibrary);
     setAccount(null);
     setClient(null);
+    setReaderView(null);
     setDialog(null);
     setScope('all');
     setTag('');
@@ -207,7 +211,7 @@ function useWorkspaceState() {
   }
 
   return { library: current, client, account, restoring, notify, pending, activity, dialog, setDialog,
-    scope, setScope, tag, setTag, search, open, ensureTab, closeTab, openTabs, lastPaper, add, connect, disconnect, transact, commit, syncReading, quick, refresh, pdf, readPositions: readPositions.current };
+    scope, setScope, tag, setTag, search, open, ensureTab, closeTab, openTabs, lastPaper, readerView, setReaderView, add, connect, disconnect, transact, commit, syncReading, quick, refresh, pdf, readPositions: readPositions.current };
 }
 
 const Workspace = createContext<ReturnType<typeof useWorkspaceState> | null>(null);

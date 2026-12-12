@@ -41,7 +41,7 @@ export function DataTableFacetedFilter<TData, TValue>({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant='outline' size='sm' className='h-8 border-dashed' data-filter-active={selectedValues.size>0} aria-label={title + ' filter'}>
+        <Button variant='outline' size='sm' className='v1-toolbar-facet h-8 border-dashed' data-filter-active={selectedValues.size>0} aria-label={title + ' filter'}>
           <PlusCircledIcon className='size-4' />
           {title}
           {selectedValues?.size > 0 && (

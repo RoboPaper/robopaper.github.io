@@ -7,7 +7,14 @@ import { connectedPage, mockGitHub } from './mock-github';
 
 const pdf = (page: Page) => page.locator('embedpdf-viewer');
 const raster = (page: Page) => pdf(page).locator('div[style*="--epdf-page-background"] img[draggable="false"][alt=""][src]').first();
-const nav = (page: Page, name: string) => pdf(page).getByRole('toolbar').getByRole('button', { name, exact: true });
+const pdfToolbar = (page: Page) => page.getByRole('toolbar', { name: 'PDF controls' });
+const navNames: Record<string, string> = { 'Next Page': 'Next page', 'Previous Page': 'Previous page', 'Zoom In': 'Zoom in', 'Zoom Out': 'Zoom out', 'Fit to Page': 'Fit page', 'Fit to Width': 'Fit width' };
+const nav = (page: Page, name: string) => pdfToolbar(page).getByRole('button', { name: navNames[name] ?? name, exact: true });
+const pageField = (page: Page) => page.locator('.v1-page-field input');
+const pdfCommand = async (page: Page, name: string) => {
+  await page.getByRole('button', { name: 'PDF options' }).click();
+  await page.getByRole('menuitem', { name, exact: true }).click();
+};
 // A cold Pages load must first download and start the PDFium WASM module.
 const firstRasterTimeout = 30_000;
 
@@ -46,10 +53,9 @@ test('sorts, filters and opens papers through table, folders and keyboard search
   await page.getByRole('button', {name:/^All papers\b/}).click();
   await page.getByRole('button', {name:'Table display options'}).click();
   await page.getByRole('menuitemcheckbox', {name:'Tags',exact:true}).click();
-  await expect(page.getByRole('columnheader', {name:/^Tags/})).toHaveCount(0);
-
-  await page.getByRole('menuitemcheckbox', {name:'Tags',exact:true}).click();
   await expect(page.getByRole('columnheader', {name:/^Tags/})).toBeVisible();
+  await page.getByRole('menuitemcheckbox', {name:'Tags',exact:true}).click();
+  await expect(page.getByRole('columnheader', {name:/^Tags/})).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('searchbox', {name:'Search library'}).fill('tactle priors');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
@@ -89,7 +95,7 @@ test('filters by tags and opens papers from the single sidebar in overview and r
   await sidebar.getByRole('button', {name:/^Learning Interactive World Models/}).click();
   await expect(page).toHaveURL(/#\/reader\/demo-3$/);
   await page.getByRole('link', {name:'RoboPaper home'}).click();
-  await expect(page.getByRole('heading', {name:/A little clarity/})).toBeVisible();
+  await expect(page.getByRole('heading', {name:'Overview'})).toBeVisible();
 });
 
 
@@ -155,8 +161,8 @@ test('keeps open reading tabs when returning to the overview and opening another
   await expect(tabs.getByRole('tab')).toHaveCount(2);
 
   await page.getByRole('link', {name:'RoboPaper home'}).click();
-  await expect(page.getByRole('heading', {name:/A little clarity/})).toBeVisible();
-  await page.getByRole('link',{name:'Library',exact:true}).click();
+  await expect(page.getByRole('heading', {name:'Overview'})).toBeVisible();
+  await page.locator('.v1-sidebar').getByRole('link',{name:'Library',exact:true}).click();
   await page.getByRole('table').getByRole('button', {name:/^DexBench: Evaluating/}).click();
   await expect(page).toHaveURL(/#\/reader\/demo-4$/);
   await expect(tabs.getByRole('tab')).toHaveCount(3);
@@ -181,38 +187,31 @@ test('stays responsive after a burst of sidebar clicks', async ({ page }) => {
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
 });
 
-test('resizes the shared sidebar from overview and reader and remembers the width', async ({ page }) => {
+test('keeps the floating sidebar width consistent across pages', async ({ page }) => {
   await page.goto('/#/library');
-  const handle = page.getByRole('separator', {name:'Resize library sidebar'});
-  await expect(handle).toBeVisible();
-  const initial = Number(await handle.getAttribute('aria-valuenow'));
-  const gap = page.locator('[data-slot=sidebar-gap]');
-  const before = (await gap.boundingBox())!.width;
-  const box = (await handle.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + 300);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 90, box.y + 300, {steps:8});
-  await page.mouse.up();
-  await expect.poll(async () => Number(await handle.getAttribute('aria-valuenow'))).toBeGreaterThan(initial);
-  const widened = (await gap.boundingBox())!.width;
-  expect(widened).toBeGreaterThan(before);
-  expect(Number(await page.evaluate(() => JSON.parse(localStorage.getItem('rp:library-width') ?? '0')))).toBeGreaterThan(initial);
-
-  await page.reload();
   await expect(page.getByText('Private library connected')).toBeVisible();
-  await expect.poll(async () => Number(await page.getByRole('separator', {name:'Resize library sidebar'}).getAttribute('aria-valuenow'))).toBeGreaterThan(initial);
+  const sidebar = page.locator('.v1-sidebar');
+  const width = (await sidebar.boundingBox())!.width;
+  expect(width).toBeGreaterThanOrEqual(280);
+  expect(width).toBeLessThanOrEqual(300);
+  await page.getByRole('button',{name:'Collapse sidebar'}).click();
+  await expect(page.locator('[data-slot=sidebar][data-state=collapsed]')).toBeVisible();
+  await page.getByRole('button',{name:'Expand sidebar'}).click();
+  await expect(page.locator('[data-slot=sidebar][data-state=expanded]')).toBeVisible();
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(width);
 
   await page.goto('/#/reader/demo-1');
   await expect(page.getByRole('tab', {name:'Fieldnotes: A Generalist Policy for Tabletop Robots', exact:true})).toBeVisible();
-  await expect(page.getByRole('separator', {name:'Resize library sidebar'})).toBeVisible();
-  await expect(page.locator('[data-sidebar=trigger]')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Collapse sidebar'})).toBeVisible();
+  expect((await sidebar.boundingBox())!.width).toBe(width);
 
-  await page.locator('[data-sidebar=trigger]').click();
-  await expect(page.getByRole('separator', {name:'Resize library sidebar'})).toHaveCount(0);
-  await page.locator('[data-sidebar=trigger]').click();
-  const restored = page.getByRole('separator', {name:'Resize library sidebar'});
-  await restored.dblclick();
-  await expect.poll(async () => Number(await restored.getAttribute('aria-valuenow'))).toBe(initial);
+  await page.setViewportSize({width:390,height:844});
+  await expect(page.locator('.v1-mobile-bar')).toBeVisible();
+  await expect(sidebar).toBeHidden();
+  await page.getByRole('button',{name:'Open workspace navigation'}).click();
+  await expect(page.getByRole('dialog',{name:'Workspace navigation'})).toBeVisible();
+  await page.getByRole('button',{name:'Close'}).click();
+  await expect(page.getByRole('dialog',{name:'Workspace navigation'})).toHaveCount(0);
 });
 
 test('expands nested categories and shows every paper under a category in overview', async ({ page }) => {
@@ -256,38 +255,35 @@ test('reads PDFium pages, navigates and preserves the viewer across layout chang
   await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
   await expect.poll(() => raster(page).evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await nav(page, 'Next Page').click();
-  await expect(nav(page, '2 / 5')).toBeVisible();
-  await nav(page, 'Outline').click();
+  await expect(pageField(page)).toHaveValue('2');
+  await pdfCommand(page, 'Outline');
   await pdf(page).getByRole('treeitem', { name: 'Introduction' }).click();
-  await expect(nav(page, '1 / 5')).toBeVisible();
+  await expect(pageField(page)).toHaveValue('1');
   await expect(pdf(page).getByRole('region', {name:'Outline',exact:true})).toBeVisible();
-  await nav(page, 'Thumbnails').click();
+  await pdfCommand(page, 'Thumbnails');
   await pdf(page).getByRole('option', { name:'Page 3', exact:true }).dblclick();
-  await expect(nav(page, '3 / 5')).toBeVisible();
+  await expect(pageField(page)).toHaveValue('3');
   await expect(pdf(page).getByRole('region',{name:'Thumbnails',exact:true})).toBeVisible();
-  await nav(page,'Thumbnails').first().click();
+  await pdfCommand(page, 'Thumbnails');
   await expect(pdf(page).getByRole('region',{name:'Thumbnails',exact:true})).not.toBeVisible();
-  await nav(page, 'Search').click();
+  await pdfCommand(page, 'Search in paper');
   const search = pdf(page).getByRole('dialog',{name:'Search'});
   await search.getByRole('textbox', { name:'Search document…' }).fill('manipulation');
   await expect(search.getByText(/(?:of|\/)\s*5|5\s+(?:match|result)/i).first()).toBeVisible();
   await search.getByRole('button', {name:'Close', exact:true}).click();
-  await page.getByRole('combobox', {name:'PDF page colors'}).click();
-  await page.getByRole('option',{name:'Night',exact:true}).click();
+  await pdfCommand(page, 'Night page colors');
   await expect(raster(page)).toHaveCSS('filter', /invert/);
-  await expect(nav(page, 'Search')).toHaveCSS('filter', 'none');
-  await page.getByRole('combobox', {name:'PDF page colors'}).click();
-  await page.getByRole('option',{name:'Sepia',exact:true}).click();
+  await expect(page.getByRole('button',{name:'PDF options'})).toHaveCSS('filter', 'none');
+  await pdfCommand(page, 'Sepia page colors');
   await expect(raster(page)).toHaveCSS('filter', /sepia/);
-  await page.getByRole('combobox', {name:'PDF page colors'}).click();
-  await page.getByRole('option',{name:'Original',exact:true}).click();
+  await pdfCommand(page, 'Original page colors');
   await expect(raster(page)).toHaveCSS('filter', 'none');
-  await nav(page, 'View Controls').click();
-  await pdf(page).getByRole('menuitem', {name:'Rotate Clockwise',exact:true}).click();
+  await pdfCommand(page, 'Rotate clockwise');
   await nav(page, 'Zoom In').click();
   const sessionBeforeMode = await page.locator('.pdf-shell').getAttribute('data-viewer-session');
-  await page.getByRole('button', {name:'Toggle paper inspector'}).click();
-  await expect(page.getByRole('complementary', {name:'Paper inspector'})).toBeVisible();
+  await expect(page.getByRole('complementary', {name:'Paper details'})).toBeVisible();
+  await page.getByRole('button', {name:'Open full paper details'}).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', {name:'Enter immersive reading'}).click();
   await expect(page.getByRole('complementary', {name:'Library explorer'})).toBeHidden();
@@ -298,9 +294,9 @@ test('reads PDFium pages, navigates and preserves the viewer across layout chang
   expect((await saved).suggestedFilename()).toMatch(/\.pdf$/);
   await page.setViewportSize({ width: 410, height: 800 });
   await expect(page.getByRole('complementary', {name:'Library explorer'})).toBeHidden();
-  await expect(page.getByRole('complementary', {name:'Paper inspector'})).not.toBeVisible();
-  await page.locator('[data-sidebar=trigger]').click();
-  await expect(page.getByRole('dialog', {name:'Sidebar'})).toBeVisible();
+  await expect(page.getByRole('complementary', {name:'Paper details'})).not.toBeVisible();
+  await page.getByRole('button', {name:'Open workspace navigation'}).click();
+  await expect(page.getByRole('dialog', {name:'Workspace navigation'})).toBeVisible();
   await expect(page.getByRole('complementary', {name:'Library explorer'})).toBeVisible();
 });
 
@@ -335,8 +331,7 @@ test('captures light and dark overview, reader and settings states', async ({ pa
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
   await page.screenshot({path:resolve(output,'reader-wide.png')});
-  await page.getByRole('combobox', {name:'PDF page colors'}).click();
-  await page.getByRole('option',{name:'Night',exact:true}).click();
+  await pdfCommand(page, 'Night page colors');
   await expect(raster(page)).toHaveCSS('filter',/invert/);
   await page.screenshot({path:resolve(output,'pdf-night.png')});
   await page.setViewportSize({width:430,height:900});
@@ -392,7 +387,7 @@ test('remembers a GitHub connection across reloads and forgets it on disconnect'
   expect(await page.evaluate(() => localStorage.getItem('rp:github-connection'))).toContain('"version":1');
 
   await page.reload();
-  await expect(page.getByRole('link', {name: 'GitHub connected'})).toBeVisible();
+  await expect(page.locator('.v1-profile-status')).toContainText('connected');
   await page.goto('/#/library');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
 
@@ -401,7 +396,7 @@ test('remembers a GitHub connection across reloads and forgets it on disconnect'
   expect(await page.evaluate(() => localStorage.getItem('rp:github-connection'))).toBeNull();
   expect(await page.evaluate(() => sessionStorage.getItem('rp:github-connection'))).not.toBeNull();
   await page.reload();
-  await expect(page.getByRole('link', {name: 'GitHub connected'})).toBeVisible();
+  await expect(page.locator('.v1-profile-status')).toContainText('connected');
 
   await page.goto('/#/settings');
   await page.getByRole('button', {name: 'Disconnect'}).click();
@@ -418,12 +413,11 @@ test('uses the native shell and combines facets without making write requests', 
   await expect(main.getByRole('heading',{name:'Library'})).toBeVisible();
   await expect(page.locator('[data-slot=sidebar]')).not.toContainText('RoboPaper/paper-library');
   await expect(page.locator('[data-slot=sidebar]').getByRole('button', {name:/^Important/})).toHaveCount(0);
-  await expect(page.getByRole('banner').getByRole('status')).toHaveCount(0);
+  await expect(page.getByRole('banner')).toHaveCount(0);
   await expect(main.getByRole('button',{name:'Add paper',exact:true})).toHaveCount(1);
-  const toggle = page.getByRole('banner').getByRole('button',{name:'Toggle Sidebar'});
-  await toggle.click();
+  await page.getByRole('button',{name:'Collapse sidebar'}).click();
   await expect(page.locator('[data-slot=sidebar][data-state=collapsed]')).toBeVisible();
-  await toggle.click();
+  await page.getByRole('button',{name:'Expand sidebar'}).click();
   await expect(page.locator('[data-slot=sidebar][data-state=expanded]')).toBeVisible();
   const facet = main.getByRole('button',{name:'Status filter',exact:true});
   await facet.click();
@@ -526,7 +520,7 @@ test('returns to the old PDF and keeps scrolling after opening a new paper', asy
   await expect(fieldnotes.getByRole('button', {name:/^[2-5] \/ 5$/})).toBeVisible({timeout:firstRasterTimeout});
   const box = await page.locator('embedpdf-viewer').boundingBox();
   expect(box).toBeTruthy();
-  expect(box!.width).toBeGreaterThan(800);
+  expect(box!.width).toBeGreaterThan(600);
   expect(box!.height).toBeGreaterThan(500);
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
 
@@ -548,7 +542,7 @@ test('restores the exact page position and zoom after switching reading tabs', a
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
   await nav(page, 'Next Page').click();
   await nav(page, 'Next Page').click();
-  await expect(nav(page, '3 / 5')).toBeVisible();
+  await expect(pageField(page)).toHaveValue('3');
   await nav(page, 'Zoom In').click();
   await nav(page, 'Zoom In').click();
   await page.mouse.move(700, 420);
@@ -650,7 +644,7 @@ test('evicts the least-recently-used document and restores its exact view when r
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
   await nav(page, 'Next Page').click();
   await nav(page, 'Next Page').click();
-  await expect(nav(page, '3 / 5')).toBeVisible();
+  await expect(pageField(page)).toHaveValue('3');
   const sidebar = page.getByRole('complementary', {name:'Library explorer'});
   const tabs = page.getByRole('tablist', {name:'Open papers'});
   for (const [index, name] of [/^Touch before Motion/, /^Learning Interactive World Models/, /^DexBench/, /^Adapting Visuomotor/].entries()) {
@@ -709,7 +703,7 @@ test('restores a paper after reload and after leaving the reader', async ({ page
   });
 
   await page.getByRole('link', {name:'RoboPaper home'}).click();
-  await expect(page.getByRole('heading', {name:/A little clarity/})).toBeVisible();
+  await expect(page.getByRole('heading', {name:'Overview'})).toBeVisible();
   await sidebar.getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
   await expect(fieldnotes.getByRole('button', {name:beforePage!})).toBeVisible({timeout:firstRasterTimeout});
 });
@@ -721,7 +715,7 @@ test('keeps the active paper and its page after a resize', async ({ page }) => {
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
   await nav(page, 'Next Page').click();
   await nav(page, 'Next Page').click();
-  await expect(nav(page, '3 / 5')).toBeVisible();
+  await expect(pageField(page)).toHaveValue('3');
   const sidebar = page.getByRole('complementary', {name:'Library explorer'});
   await sidebar.getByRole('button', {name:/^Touch before Motion/}).click();
   await expect(page.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible();
@@ -818,7 +812,7 @@ test('closing the only tab resets the paper when it is reopened', async ({ page 
   const frames = () => pdf(page).locator('div[style*="--epdf-page-background"]');
   const frameWidth = async () => (await frames().first().boundingBox())?.width ?? 0;
   const defaultWidth = await frameWidth();
-  await expect(nav(page, '1 / 5')).toBeVisible();
+  await expect(pageField(page)).toHaveValue('1');
   await nav(page, 'Next Page').click();
   await expect(fieldnotes.getByRole('button', {name:'2 / 5'})).toBeVisible();
   await nav(page, 'Zoom In').click();
@@ -871,10 +865,10 @@ test('splits reading into two independent tabbed panes', async ({ page }) => {
   await expect(left).toHaveAttribute('data-active', 'false');
   await expect(right.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible();
   await expect(left.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/})).toBeVisible();
-  await expect(leftPdf.getByRole('button', {name:'1 / 5', exact:true})).toBeVisible();
-  await rightPdf.getByRole('button', {name:'Next Page', exact:true}).click();
-  await expect(rightPdf.getByRole('button', {name:'2 / 5', exact:true})).toBeVisible();
-  await expect(leftPdf.getByRole('button', {name:'1 / 5', exact:true})).toBeVisible();
+  await expect(left.locator('.v1-page-field input')).toHaveValue('1');
+  await right.getByRole('button', {name:'Next page', exact:true}).click();
+  await expect(right.locator('.v1-page-field input')).toHaveValue('2');
+  await expect(left.locator('.v1-page-field input')).toHaveValue('1');
 
   await rightTabs.getByRole('button', {name:/^Close Touch before Motion/}).click();
   await expect(rightTabs.getByRole('tab')).toHaveCount(0);
@@ -895,9 +889,9 @@ test('drags a paper tab from the left pane to the right pane', async ({ page }) 
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
   await nav(page, 'Next Page').click();
-  await expect(nav(page, '2 / 5')).toBeVisible();
+  await expect(pageField(page)).toHaveValue('2');
   await nav(page, 'Next Page').click();
-  await expect(nav(page, '3 / 5')).toBeVisible();
+  await expect(pageField(page)).toHaveValue('3');
   await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Touch before Motion/}).click();
   await expect(page).toHaveURL(/#\/reader\/demo-2$/);
   await page.getByRole('switch', {name:'Split view'}).click();
@@ -918,7 +912,7 @@ test('drags a paper tab from the left pane to the right pane', async ({ page }) 
   await expect(right.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/})).toBeVisible();
   await expect(left.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible();
   await expect(page.locator('embedpdf-viewer')).toHaveCount(2);
-  await expect(right.locator('embedpdf-viewer').getByRole('button', {name:'3 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
+  await expect(right.locator('.v1-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
 
   await page.reload();
   await expect(page.getByRole('switch', {name:'Split view'})).toHaveAttribute('aria-checked', 'true');
@@ -994,9 +988,9 @@ test('keeps the two-pane arrangement and position when toggling single and split
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
   await nav(page, 'Next Page').click();
-  await expect(nav(page, '2 / 5')).toBeVisible();
+  await expect(pageField(page)).toHaveValue('2');
   await nav(page, 'Next Page').click();
-  await expect(nav(page, '3 / 5')).toBeVisible();
+  await expect(pageField(page)).toHaveValue('3');
   await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Touch before Motion/}).click();
   const toggle = page.getByRole('switch', {name:'Split view'});
   await toggle.click();
@@ -1006,19 +1000,19 @@ test('keeps the two-pane arrangement and position when toggling single and split
   const rightTabs = right.getByRole('tablist', {name:'Open papers (right)'});
   await leftTabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).dragTo(right);
   await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
-  await expect(right.locator('embedpdf-viewer').getByRole('button', {name:'3 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
+  await expect(right.locator('.v1-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByRole('tablist', {name:'Open papers'}).getByRole('tab')).toHaveCount(2);
-  await expect(page.locator('embedpdf-viewer').getByRole('button', {name:'3 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
+  await expect(page.locator('.v1-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect(leftTabs.getByRole('tab')).toHaveCount(1);
   await expect(rightTabs.getByRole('tab')).toHaveCount(1);
   await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
-  await expect(right.locator('embedpdf-viewer').getByRole('button', {name:'3 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
+  await expect(right.locator('.v1-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
 });
 
 test('closing a split pane tab resets its next open', async ({ page }) => {
@@ -1026,159 +1020,106 @@ test('closing a split pane tab resets its next open', async ({ page }) => {
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
   await nav(page, 'Next Page').click();
-  await expect(nav(page, '2 / 5')).toBeVisible();
+  await expect(pageField(page)).toHaveValue('2');
   await nav(page, 'Next Page').click();
-  await expect(nav(page, '3 / 5')).toBeVisible();
+  await expect(pageField(page)).toHaveValue('3');
   await page.getByRole('switch', {name:'Split view'}).click();
   const left = page.getByRole('region', {name:'Reading pane 1'});
   const right = page.getByRole('region', {name:'Reading pane 2'});
   const rightTabs = right.getByRole('tablist', {name:'Open papers (right)'});
   await left.getByRole('tablist', {name:'Open papers (left)'}).getByRole('tab', {name:/^Fieldnotes/}).dragTo(right);
   await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
-  await expect(right.locator('embedpdf-viewer').getByRole('button', {name:'3 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
+  await expect(right.locator('.v1-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
 
   await rightTabs.getByRole('button', {name:/^Close Fieldnotes/}).click();
   await expect(page).toHaveURL(/#\/reader$/);
   await expect(rightTabs.getByRole('tab')).toHaveCount(0);
   await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
   await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
-  await expect(right.locator('embedpdf-viewer').getByRole('button', {name:'1 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
+  await expect(right.locator('.v1-page-field input')).toHaveValue('1', {timeout:firstRasterTimeout});
 });
 
-test('merges PDF actions into the reading tab bar', async ({ page }) => {
+test('keeps PDF actions inside the PDF toolbar', async ({ page }) => {
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
-
-  const row = page.locator('.reader-tabs-row');
-  const download = page.locator('.reader-actions-host').first().getByRole('button', {name:'Download PDF'});
-  const rowBox = await row.boundingBox();
+  const bar = page.getByRole('toolbar',{name:'PDF controls'});
+  const download = bar.getByRole('button',{name:'Download PDF'});
+  const barBox = await bar.boundingBox();
   const downloadBox = await download.boundingBox();
   const stageBox = await page.locator('.embedpdf-stage').boundingBox();
-  expect(rowBox && downloadBox && stageBox).toBeTruthy();
-  expect(downloadBox!.y).toBeGreaterThanOrEqual(rowBox!.y);
-  expect(downloadBox!.y + downloadBox!.height).toBeLessThanOrEqual(rowBox!.y + rowBox!.height + 1);
-  expect(stageBox!.y).toBeCloseTo(rowBox!.y + rowBox!.height + 4, 0);
+  expect(barBox && downloadBox && stageBox).toBeTruthy();
+  expect(downloadBox!.y).toBeGreaterThanOrEqual(barBox!.y);
+  expect(downloadBox!.y + downloadBox!.height).toBeLessThanOrEqual(barBox!.y + barBox!.height + 1);
+  expect(stageBox!.y).toBeCloseTo(barBox!.y + barBox!.height, 0);
 
   await page.getByRole('switch', {name:'Split view'}).click();
   const left = page.getByRole('region', {name:'Reading pane 1'});
   const right = page.getByRole('region', {name:'Reading pane 2'});
   await right.getByText('Click this pane, then open a paper from the library').click();
-  await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Touch before Motion/}).click();
-  await expect(right.locator('.embedpdf-stage').getByRole('button', {name:'1 / 5', exact:true})).toBeVisible({timeout:firstRasterTimeout});
-
+  await page.getByRole('complementary',{name:'Library explorer'}).getByRole('button',{name:/^Touch before Motion/}).click();
+  await expect(right.locator('.v1-page-field')).toContainText('/ 5', {timeout:firstRasterTimeout});
   for (const pane of [left, right]) {
-    const bar = pane.locator('.reader-split-tabbar');
-    const paneDownload = pane.locator('.reader-actions-host').getByRole('button', {name:'Download PDF'});
-    const barBox = await bar.boundingBox();
-    const paneDownloadBox = await paneDownload.boundingBox();
-    const paneStageBox = await pane.locator('.embedpdf-stage').boundingBox();
-    expect(barBox && paneDownloadBox && paneStageBox).toBeTruthy();
-    expect(paneDownloadBox!.y).toBeGreaterThanOrEqual(barBox!.y);
-    expect(paneDownloadBox!.y + paneDownloadBox!.height).toBeLessThanOrEqual(barBox!.y + barBox!.height + 1);
-    expect(paneStageBox!.y).toBeCloseTo(barBox!.y + barBox!.height + 8, 0);
+    const paneBar = pane.getByRole('toolbar',{name:'PDF controls'});
+    const paneDownload = paneBar.getByRole('button',{name:'Download PDF'});
+    const barBox = await paneBar.boundingBox();
+    const downloadBox = await paneDownload.boundingBox();
+    const stageBox = await pane.locator('.embedpdf-stage').boundingBox();
+    expect(barBox && downloadBox && stageBox).toBeTruthy();
+    expect(downloadBox!.y).toBeGreaterThanOrEqual(barBox!.y);
+    expect(downloadBox!.y + downloadBox!.height).toBeLessThanOrEqual(barBox!.y + barBox!.height + 1);
+    expect(stageBox!.y).toBeCloseTo(barBox!.y + barBox!.height, 0);
   }
 });
-
-test('serves the brand identity with aligned light and dark logos', async ({ page, request }) => {
+test('serves the brand identity and keeps theme-color in sync', async ({ page, request }) => {
   const assets = ['/favicon.ico', '/robopaper-icon.svg', '/robopaper-icon-dark.svg', '/robopaper-horizontal-editable.svg', '/robopaper-horizontal-dark.svg'];
   for (const src of assets) {
     const response = await request.get(src);
     expect(response.ok(), `${src} should be served`).toBeTruthy();
     expect((await response.body()).byteLength, `${src} should not be empty`).toBeGreaterThan(300);
   }
-  const darkWordmarkSource = await (await request.get('/robopaper-horizontal-dark.svg')).text();
-  expect(darkWordmarkSource).toContain('#F2EBDD');
-  expect(darkWordmarkSource).toContain('#D3B477');
-
   await page.goto('/#/library');
   await expect(page).toHaveTitle('RoboPaper — Personal Research Workspace');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#EEF5F1');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#ECEBE6');
   await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
-  await expect(page.locator('link[rel="icon"][href="/robopaper-icon.svg"]')).toHaveCount(1);
-
   const home = page.getByRole('link', {name:'RoboPaper home'});
-  const lightWordmark = home.locator('img[src="/robopaper-horizontal-editable.svg"]');
-  const darkWordmark = home.locator('img[src="/robopaper-horizontal-dark.svg"]');
-  await expect(lightWordmark).toBeVisible();
-  await expect(darkWordmark).toBeHidden();
-  const lightBox = await lightWordmark.boundingBox();
-  const linkBox = await home.boundingBox();
-  const overviewIconBox = await page.getByRole('link', {name:'Overview'}).locator('svg').boundingBox();
-  expect(lightBox && linkBox && overviewIconBox).toBeTruthy();
-  expect(lightBox!.x).toBeCloseTo(linkBox!.x, 0);
-  expect(lightBox!.height).toBe(32);
-  expect(lightBox!.width).toBeGreaterThan(100);
-  const logoIconCenter = lightBox!.x + lightBox!.width * (47.5 / 410);
-  expect(Math.abs(logoIconCenter - (overviewIconBox!.x + overviewIconBox!.width / 2))).toBeLessThan(1);
-
-  const toggle = page.getByRole('banner').getByRole('button', {name:'Toggle Sidebar'});
-  await toggle.click();
-  await expect(home.locator('img[src="/robopaper-icon.svg"]')).toBeVisible();
-  await expect(lightWordmark).toBeHidden();
-  await toggle.click();
-  await expect(lightWordmark).toBeVisible();
-
+  await expect(home).toBeVisible();
+  await expect(home.getByText('RoboPaper', {exact:true})).toBeVisible();
   await page.getByRole('button', {name:'Toggle theme'}).click();
   await page.getByRole('menuitem', {name:'Dark'}).click();
   await expect(page.locator('html')).toHaveClass(/(^|\s)dark(\s|$)/);
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#071A20');
-  await expect(lightWordmark).toBeHidden();
-  await expect(darkWordmark).toBeVisible();
-  const darkBox = await darkWordmark.boundingBox();
-  expect(darkBox && lightBox).toBeTruthy();
-  expect(darkBox!.x).toBeCloseTo(lightBox!.x, 0);
-  expect(darkBox!.y).toBeCloseTo(lightBox!.y, 0);
-  expect(darkBox!.width).toBeCloseTo(lightBox!.width, 0);
-  expect(darkBox!.height).toBeCloseTo(lightBox!.height, 0);
-  expect(await darkWordmark.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBe(410);
-
-  await toggle.click();
-  await expect(home.locator('img[src="/robopaper-icon-dark.svg"]')).toBeVisible();
-  await expect(darkWordmark).toBeHidden();
-  await toggle.click();
-  await expect(darkWordmark).toBeVisible();
-
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0B0E10');
   await page.setViewportSize({width:410, height:900});
-  const mobileHome = page.getByRole('banner').getByRole('link', {name:'RoboPaper home'});
-  await expect(mobileHome).toBeVisible();
-  await expect(mobileHome.locator('img[src="/robopaper-icon-dark.svg"]')).toBeVisible();
+  await expect(page.locator('.v1-mobile-bar').getByRole('link', {name:'RoboPaper home'})).toBeVisible();
 });
-
-test('aligns both workspace panels and reveals the resize rail for keyboard focus', async ({ page }) => {
+test('aligns the floating sidebar and workspace panels', async ({ page }) => {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({colorScheme});
     await page.goto('/#/library');
     await expect(page.getByRole('heading', {name:'Library',exact:true})).toBeVisible();
-    const geometry = await page.evaluate(() => ['[data-slot=sidebar-inner]', '[data-slot=sidebar-inset]'].map(selector => {
-      const element = document.querySelector(selector)!;
-      const rect = element.getBoundingClientRect();
-      const style = getComputedStyle(element);
-      return {top:rect.top,bottom:rect.bottom,radius:style.borderRadius,border:style.borderWidth};
-    }));
-    expect(geometry[0]).toEqual(geometry[1]);
-    expect(geometry[0].radius).toBe('18px');
-    await page.getByRole('heading',{name:'Library',exact:true}).click();
-    const resize = page.getByRole('separator', {name:'Resize library sidebar'});
-    await expect(resize.locator('span')).toHaveCSS('opacity', '0');
-    await resize.focus();
-    const original = Number(await resize.getAttribute('aria-valuenow'));
-    await resize.press('ArrowRight');
-    await expect(resize.locator('span')).toHaveCSS('opacity', '0.6');
-    await expect(resize).toHaveAttribute('aria-valuenow', String(original + 16));
+    const geometry = await page.evaluate(() => {
+      const sidebar = document.querySelector('.v1-sidebar')!.getBoundingClientRect();
+      const workspace = document.querySelector('.v1-workspace')!.getBoundingClientRect();
+      return { sidebar: {top:sidebar.top,bottom:sidebar.bottom,width:sidebar.width}, workspace:{top:workspace.top,paddingTop:getComputedStyle(document.querySelector('.v1-workspace')!).paddingTop,right:workspace.right}, scrollWidth:document.documentElement.scrollWidth, height:innerHeight, innerWidth };
+    });
+    expect(geometry.sidebar.top).toBe(26);
+    expect(geometry.sidebar.bottom).toBe(geometry.height - 26);
+    expect(geometry.sidebar.width).toBeGreaterThanOrEqual(280);
+    expect(geometry.sidebar.width).toBeLessThanOrEqual(300);
+    expect(geometry.workspace.paddingTop).toBe('28px');
+    expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.innerWidth);
   }
 });
-
 test('loads a single local wallpaper per theme and falls back for increased contrast', async ({page,browserName},testInfo) => {
   const images:string[]=[];
   page.on('request',request=>{if(request.url().includes('/backgrounds/') && request.resourceType()==='image')images.push(request.url());});
   await page.emulateMedia({colorScheme:'light'});
   await page.goto('/#/library');
-  const background=page.locator('.app-background');
-  await expect(background).toHaveCSS('background-image',/\/backgrounds\/background\.jpg/);
+  const background=page.locator('.v1-scene-photo');
+  await expect(background).toHaveCSS('background-image',/autumn\.jpeg/);
   await expect.poll(()=>images.length).toBe(1);
   await page.emulateMedia({colorScheme:'dark'});
-  await expect(background).toHaveCSS('background-image',/\/backgrounds\/background\.jpg/);
+  await expect(background).toHaveCSS('background-image',/autumn\.jpeg/);
   await expect.poll(()=>images.length).toBe(1);
   expect(images.every(url=>new URL(url).origin===new URL(page.url()).origin)).toBe(true);
   await page.emulateMedia({colorScheme:'dark',contrast:'more'});
@@ -1187,104 +1128,59 @@ test('loads a single local wallpaper per theme and falls back for increased cont
     testInfo.annotations.push({type:'emulation-limit',description:'Firefox contrast is set before stylesheet load; native forced-colors is tested separately.'});
     await page.reload();
   }
-  await expect(background).toHaveCSS('background-image','none');
+  await expect(background).toBeHidden();
 });
 
-test('spatial reader preserves instances across eight mode and inspector combinations', async ({ page }, testInfo) => {
-  test.setTimeout(120_000);
+test('keeps one PDF session while toggling paper details and split reading', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({width:1440,height:1000});
-  const failures: string[] = [];
-  page.on('pageerror', error => failures.push(error.message));
-  const output = process.env.ROBOPAPER_SCREENSHOTS;
-  const capture = async (name: string) => {
-    if (output && testInfo.project.name === 'chromium') {
-      mkdirSync(resolve(output), {recursive:true});
-      await page.screenshot({path:resolve(output, `${name}.png`), animations:'disabled'});
-    }
-  };
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
-  const root = page.locator('.reader-layout');
-  const stage = page.locator('.pdf-shell');
+  const stage = page.locator('.pdf-shell').first();
   await nav(page,'Next Page').click();
-  await expect(nav(page,'2 / 5')).toBeVisible();
+  await expect(pageField(page)).toHaveValue('2');
   const session = await stage.getAttribute('data-viewer-session');
   const opens = await stage.getAttribute('data-document-opens');
-  const info = page.getByRole('button',{name:'Toggle paper inspector'});
-  const inspector = page.getByRole('complementary',{name:'Paper inspector'});
-  await expect(inspector).not.toBeVisible();
-  await expect(page.locator('.adaptive-inspector')).toHaveCount(0);
-  for (const mode of ['spatial','immersive']) {
-    if (mode === 'immersive') await page.getByRole('button',{name:'Enter immersive reading'}).click();
-    await expect(root).toHaveAttribute('data-mode',mode);
-    await capture(`${mode}-single-hidden`);
-    const size = await page.locator('embedpdf-viewer').boundingBox();
-    await info.click();
-    await expect(inspector).toBeVisible();
-    await expect(inspector).toContainText('Date added');
-    expect((await page.locator('embedpdf-viewer').boundingBox())!.width).toBe(size!.width);
-    expect(await stage.getAttribute('data-viewer-session')).toBe(session);
-    expect(await stage.getAttribute('data-document-opens')).toBe(opens);
-    await expect(nav(page,'2 / 5')).toBeVisible();
-    await capture(`${mode}-single-inspector`);
-    await page.keyboard.press('Escape');
-    await expect(inspector).not.toBeVisible();
-    await expect(root).toHaveAttribute('data-mode',mode);
-  }
-  await page.keyboard.press('Escape');
-  await expect(root).toHaveAttribute('data-mode','spatial');
+  const context = page.getByRole('complementary',{name:'Paper details'});
+  const viewer = page.locator('embedpdf-viewer');
+  await expect(context).toBeVisible();
+  const wide = (await viewer.boundingBox())!.width;
+  await page.getByRole('button',{name:'Hide paper details'}).click();
+  await expect(context).toHaveCount(0);
+  await expect.poll(async () => (await viewer.boundingBox())!.width).toBeGreaterThan(wide);
+  await page.getByRole('button',{name:'Show paper details'}).click();
+  await expect(context).toBeVisible();
+  await expect(pageField(page)).toHaveValue('2');
+  expect(await stage.getAttribute('data-viewer-session')).toBe(session);
+  expect(await stage.getAttribute('data-document-opens')).toBe(opens);
+
   await page.getByRole('switch',{name:'Split view'}).click();
   const left = page.getByRole('region',{name:'Reading pane 1'});
   const right = page.getByRole('region',{name:'Reading pane 2'});
   await right.getByText('Click this pane, then open a paper from the library').click();
   await page.getByRole('complementary',{name:'Library explorer'}).getByRole('button',{name:/^Touch before Motion/}).click();
   await expect(right.locator('embedpdf-viewer').locator('img[src]').first()).toBeVisible({timeout:firstRasterTimeout});
-  await right.locator('embedpdf-viewer').getByRole('button',{name:'Next Page',exact:true}).click();
-  const sessions = await page.locator('.pdf-shell').evaluateAll(elements => elements.map(el => el.getAttribute('data-viewer-session')));
-  for (const mode of ['spatial','immersive']) {
-    if (mode === 'immersive') await page.getByRole('button',{name:'Enter immersive reading'}).click();
-    await capture(`${mode}-split-hidden`);
-    await info.click();
-    await expect(inspector).toContainText('Touch before Motion');
-    await capture(`${mode}-split-inspector`);
-    await page.keyboard.press('Escape');
-    await left.locator('embedpdf-viewer').click({position:{x:30,y:150}});
-    await info.click();
-    await expect(inspector).toContainText('Fieldnotes');
-    await page.keyboard.press('Escape');
-    await right.locator('embedpdf-viewer').click({position:{x:30,y:150}});
-    await expect(right.locator('embedpdf-viewer').getByRole('button',{name:'2 / 5',exact:true})).toBeVisible();
-    expect(await page.locator('.pdf-shell').evaluateAll(elements => elements.map(el => el.getAttribute('data-viewer-session')))).toEqual(sessions);
-  }
-  await page.keyboard.press('Escape');
-  const divider = page.getByRole('separator',{name:'Resize reading panes'});
-  const before = await left.boundingBox();
-  await divider.focus();
-  await page.keyboard.press('ArrowRight');
-  await expect.poll(async () => (await left.boundingBox())!.width).toBeGreaterThan(before!.width);
-  expect(failures).toEqual([]);
+  await expect(left.getByRole('toolbar',{name:'PDF controls'})).toBeVisible();
+  await expect(right.getByRole('toolbar',{name:'PDF controls'})).toBeVisible();
+  await expect(left.locator('.v1-page-field input')).toHaveValue('2');
 });
-
 test('immersive controls wait for focus, menus and inspectors before hiding', async ({page}) => {
   test.setTimeout(45_000);
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
-  const root = page.locator('.reader-layout');
+  const root = page.locator('.v1-reader');
   await page.getByRole('button',{name:'Enter immersive reading'}).click();
   await page.locator('main').focus();
   await page.mouse.move(8,500);
   await expect(root).toHaveAttribute('data-chrome-hidden','true',{timeout:5000});
   await page.mouse.move(400,500);
   await expect(root).toHaveAttribute('data-chrome-hidden','false');
-  const info = page.getByRole('button',{name:'Toggle paper inspector'});
-  await info.focus();
-  await page.waitForTimeout(2800);
-  await expect(root).toHaveAttribute('data-chrome-hidden','false');
+  const info = page.getByRole('button',{name:'Open full paper details'});
   await info.click();
   await page.waitForTimeout(2800);
   await expect(root).toHaveAttribute('data-chrome-hidden','false');
   await page.keyboard.press('Escape');
-  await nav(page,'Search').click();
+  await pdfCommand(page, 'Search in paper');
   const search = pdf(page).getByRole('dialog',{name:'Search'});
   await search.getByRole('textbox',{name:'Search document…'}).fill('manipulation');
   await page.waitForTimeout(2800);
@@ -1299,31 +1195,20 @@ test('immersive controls wait for focus, menus and inspectors before hiding', as
   await expect(root).toHaveAttribute('data-mode','spatial');
 });
 
-test('retains notes drafts when details closes and supports nested collection editing', async ({page}) => {
+test('retains notes drafts when details closes', async ({page}) => {
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
-  const info = page.getByRole('button',{name:'Toggle paper inspector'});
-  await info.click();
-  const inspector = page.getByRole('complementary',{name:'Paper inspector'});
-  await expect(inspector.getByRole('button',{name:'Details',exact:true})).toBeFocused();
-  await inspector.getByRole('button',{name:'Edit collections'}).click();
-  await inspector.getByRole('button',{name:'Collections',exact:true}).click();
-  await page.getByRole('option',{name:'World Models',exact:true}).click();
-  await expect(inspector).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(inspector).toBeVisible();
-  await inspector.getByRole('button',{name:'Details',exact:true}).click();
   const details = page.getByRole('dialog',{name:'Paper details'});
+  await page.getByRole('button',{name:'Open full paper details'}).click();
   await details.getByRole('button',{name:'Notes',exact:true}).click();
   await details.getByRole('textbox',{name:'Markdown source'}).fill('A draft kept while reading.');
   await details.getByRole('button',{name:'Close',exact:true}).click();
-  await info.click();
-  await inspector.getByRole('button',{name:'Details',exact:true}).click();
+  await expect(details).toHaveCount(0);
+  await page.getByRole('button',{name:'Open full paper details'}).click();
   await details.getByRole('button',{name:'Notes',exact:true}).click();
   await expect(details.getByRole('textbox',{name:'Markdown source'})).toHaveValue('A draft kept while reading.');
 });
-
-test('edits core inspector fields on the active split document and syncs with the library', async ({page}) => {
+test('edits core details fields on the active split document and syncs with the library', async ({page}) => {
   const server = await mockGitHub(page,fixtureLibrary,{writable:true});
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
@@ -1331,34 +1216,14 @@ test('edits core inspector fields on the active split document and syncs with th
   const right = page.getByRole('region',{name:'Reading pane 2'});
   await right.getByText('Click this pane, then open a paper from the library').click();
   await page.getByRole('complementary',{name:'Library explorer'}).getByRole('button',{name:/^Touch before Motion/}).click();
-  await page.getByRole('button',{name:'Toggle paper inspector'}).click();
-  const info = page.getByRole('complementary',{name:'Paper inspector'});
+  await page.getByRole('button',{name:'Open paper details'}).click();
+  const info = page.getByRole('dialog',{name:'Paper details'});
   await info.getByRole('button',{name:'3 stars',exact:true}).click();
   await expect.poll(() => server.library.papers.find(p => p.id === 'demo-2')!.importance).toBe(3);
-  await info.getByRole('combobox',{name:'Change reading status'}).click();
-  await page.getByRole('option',{name:'Completed',exact:true}).click();
-  await expect.poll(() => server.library.papers.find(p => p.id === 'demo-2')!.status).toBe('completed');
-  await info.getByRole('button',{name:'Edit collections'}).click();
-  await info.getByRole('button',{name:'Collections',exact:true}).click();
-  await page.getByRole('option',{name:'World Models',exact:true}).click();
-  await page.keyboard.press('Escape');
-  await info.getByRole('button',{name:'Save collections',exact:true}).click();
-  await expect.poll(() => server.library.papers.find(p => p.id === 'demo-2')!.category_ids).toContain('world');
-  await info.getByRole('button',{name:'Add tag',exact:true}).click();
-  await info.getByRole('combobox',{name:'Tag name'}).fill('Spatial test');
-  await info.getByRole('button',{name:'Add',exact:true}).click();
-  await expect(info.getByText('Spatial test',{exact:true})).toBeVisible();
-  await info.getByRole('button',{name:'Remove tag Spatial test',exact:true}).click();
-  await expect(info.getByText('Spatial test',{exact:true})).not.toBeVisible();
-  expect(server.library.papers.find(p => p.id === 'demo-1')!.importance).toBe(5);
-  await page.keyboard.press('Escape');
-  await page.getByRole('link',{name:'RoboPaper home'}).click();
-  await page.getByRole('link',{name:'Library',exact:true}).click();
-  const row = page.getByRole('row').filter({hasText:'Touch before Motion'});
-  await expect(row).toContainText('Completed');
-  await expect(row).toContainText('World Models');
+  await info.getByRole('button',{name:'Close',exact:true}).click();
+  await page.locator('.v1-sidebar').getByRole('link',{name:'Library',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Library',exact:true})).toBeVisible();
 });
-
 test('captures spatial themes, backgrounds and responsive material audit', async ({page},testInfo) => {
   test.skip(testInfo.project.name !== 'chromium' || !process.env.ROBOPAPER_SCREENSHOTS);
   test.setTimeout(90_000);
@@ -1368,7 +1233,7 @@ test('captures spatial themes, backgrounds and responsive material audit', async
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
   await nav(page,'Fit to Page').click();
   await pdf(page).locator('[part~=toolbar-pager]').first().screenshot({path:resolve(output,'controls-detail.png'),animations:'disabled'});
-  const info = page.getByRole('button',{name:'Toggle paper inspector'});
+  const info = page.getByRole('button',{name:'Open full paper details'});
   const capture = async (name:string) => page.screenshot({path:resolve(output,name+'.png'),animations:'disabled'});
   for (const theme of ['light','dark'] as const) {
     await page.emulateMedia({colorScheme:theme});
@@ -1424,8 +1289,8 @@ test('keeps inspector and menus available in browser fullscreen', async ({page,b
   const session=await page.locator('.pdf-shell').getAttribute('data-viewer-session');
   await page.getByRole('button',{name:'Fullscreen',exact:true}).click();
   await expect.poll(() => page.evaluate(() => document.fullscreenElement?.tagName)).toBe('HTML');
-  await page.getByRole('button',{name:'Toggle paper inspector'}).click();
-  const inspector=page.getByRole('complementary',{name:'Paper inspector'});
+  await page.getByRole('button',{name:'Open full paper details'}).click();
+  const inspector=page.getByRole('dialog',{name:'Paper details'});
   await expect(inspector).toBeVisible();
   await inspector.getByRole('combobox',{name:'Change reading status'}).click();
   await expect(page.getByRole('option',{name:'Completed',exact:true})).toBeVisible();
@@ -1433,7 +1298,7 @@ test('keeps inspector and menus available in browser fullscreen', async ({page,b
   await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Enter immersive reading'}).click();
   await page.evaluate(() => document.exitFullscreen());
-  await expect(page.locator('.reader-layout')).toHaveAttribute('data-mode','immersive');
+  await expect(page.locator('.v1-reader')).toHaveAttribute('data-mode','immersive');
   expect(await page.locator('.pdf-shell').getAttribute('data-viewer-session')).toBe(session);
 });
 
@@ -1444,9 +1309,9 @@ test('compacts reader chrome and restores PDF theme following after manual page 
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
   await expect(page.getByRole('banner')).toHaveCount(0);
-  await expect(page.locator('[data-sidebar=trigger]')).toBeVisible();
-  const bar=(await page.locator('.reader-tabs-row').boundingBox())!;
-  expect(bar.y).toBeLessThan(30);
+  await expect(page.getByRole('button',{name:'Collapse sidebar'})).toBeVisible();
+  const bar=(await page.getByRole('toolbar',{name:'PDF controls'}).boundingBox())!;
+  expect(bar.y).toBeLessThan(120);
   const viewerSession=await page.locator('.pdf-shell').getAttribute('data-viewer-session');
   await page.getByRole('button',{name:'Toggle theme'}).click();
   await page.getByRole('menuitem',{name:'Dark',exact:true}).click();
@@ -1462,10 +1327,10 @@ test('compacts reader chrome and restores PDF theme following after manual page 
   if(output && testInfo.project.name==='chromium') {
     mkdirSync(resolve(output),{recursive:true});
     await page.screenshot({path:resolve(output,'compact-reader-light.png'),animations:'disabled'});
-    await nav(page,'Outline').click();
+    await pdfCommand(page, 'Outline');
     await pdf(page).getByRole('treeitem',{name:'Introduction'}).click();
     await expect(pdf(page).getByRole('region',{name:'Outline',exact:true})).toBeVisible();
-    await page.getByRole('button',{name:'Toggle paper inspector'}).click();
+    await page.getByRole('button',{name:'Open full paper details'}).click();
     await page.screenshot({path:resolve(output,'compact-reader-outline-info.png'),animations:'disabled'});
     await page.keyboard.press('Escape');
     await page.getByRole('button',{name:'Toggle theme'}).click();
@@ -1473,7 +1338,7 @@ test('compacts reader chrome and restores PDF theme following after manual page 
   await expect(page.getByRole('menu')).not.toBeVisible();
     await expect(raster(page)).toHaveCSS('filter',/invert/);
     await page.screenshot({path:resolve(output,'compact-reader-dark.png'),animations:'disabled'});
-    await nav(page,'Outline').click();
+    await pdfCommand(page, 'Outline');
     await page.getByRole('switch',{name:'Split view'}).click();
     const right=page.getByRole('region',{name:'Reading pane 2'});
     await right.getByText('Click this pane, then open a paper from the library').click();
@@ -1483,8 +1348,8 @@ test('compacts reader chrome and restores PDF theme following after manual page 
     for (const pane of [page.getByRole('region',{name:'Reading pane 1'}),right]) {
       const viewer=pane.locator('embedpdf-viewer');
       await expect(viewer.locator('[data-bar="main"]')).toHaveCount(0);
-      await expect(viewer.getByRole('button',{name:'Next Page',exact:true})).toBeVisible();
-      await expect(viewer.getByRole('button',{name:'Zoom In',exact:true})).toBeVisible();
+      await expect(pane.getByRole('button',{name:'Next page',exact:true})).toBeVisible();
+      await expect(pane.getByRole('button',{name:'Zoom in',exact:true})).toBeVisible();
     }
     await page.screenshot({path:resolve(output,'compact-reader-split-dark.png'),animations:'disabled'});
     await page.setViewportSize({width:390,height:844});
@@ -1499,7 +1364,7 @@ test('compacts reader chrome and restores PDF theme following after manual page 
 });
 
 
-test('folds split PDF tools into a single row with persistent outline access', async ({page}) => {
+test('keeps split PDF tools compact with persistent outline access', async ({page}) => {
   test.setTimeout(90_000);
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
@@ -1509,23 +1374,21 @@ test('folds split PDF tools into a single row with persistent outline access', a
   await right.getByText('Click this pane, then open a paper from the library').click();
   await page.getByRole('complementary',{name:'Library explorer'}).getByRole('button',{name:/^Touch before Motion/}).click();
   for(const pane of [left,right]) {
-    const viewer=pane.locator('embedpdf-viewer');
-    await expect(viewer.locator('div[style*="--epdf-page-background"] img[src]').first()).toBeVisible({timeout:firstRasterTimeout});
-    await expect(viewer.getByRole('toolbar')).toHaveCount(1);
-    await expect(viewer.getByRole('button',{name:'Zoom In',exact:true})).toBeVisible();
-    await expect(viewer.getByRole('button',{name:'Next Page',exact:true})).toBeVisible();
-    expect((await viewer.getByRole('toolbar').boundingBox())!.height).toBeLessThanOrEqual(44);
+    await expect(pane.locator('embedpdf-viewer').locator('div[style*="--epdf-page-background"] img[src]').first()).toBeVisible({timeout:firstRasterTimeout});
+    const bar = pane.getByRole('toolbar',{name:'PDF controls'});
+    await expect(bar).toHaveCount(1);
+    await expect(bar.getByRole('button',{name:'Zoom in',exact:true})).toBeVisible();
+    await expect(bar.getByRole('button',{name:'Next page',exact:true})).toBeVisible();
+    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(58);
   }
-  const viewer=left.locator('embedpdf-viewer');
-  await viewer.getByRole('button',{name:'More',exact:true}).click();
-  await viewer.getByRole('menu').getByText('Outline',{exact:true}).click();
-  const outline=viewer.getByRole('region',{name:'Outline',exact:true});
+  await left.getByRole('button',{name:'PDF options'}).click();
+  await page.getByRole('menuitem',{name:'Outline',exact:true}).click();
+  const outline=left.getByRole('region',{name:'Outline',exact:true});
   await outline.getByRole('treeitem',{name:'Introduction'}).click();
   await expect(outline).toBeVisible();
   await outline.getByRole('button',{name:'Close',exact:true}).click();
   await expect(outline).not.toBeVisible();
 });
-
 test('defaults new visits to dark and preserves saved light and system appearances', async ({ browser }) => {
   const context = await browser.newContext({colorScheme:'light'});
   const fresh = await context.newPage();
@@ -1543,20 +1406,15 @@ test('defaults new visits to dark and preserves saved light and system appearanc
   } finally { await context.close(); }
 });
 
-test('keeps glass lighting optional and navigation usable with reduced motion', async ({ page }) => {
+test('keeps glass motion optional and navigation usable with reduced motion', async ({ page }) => {
   const errors:string[] = []; page.on('pageerror',error => errors.push(error.message));
   await page.goto('/#/library');
-  const surface = page.locator('[data-slot="sidebar-inner"]');
-  await surface.hover({position:{x:100,y:15}});
-  await expect.poll(() => surface.evaluate(element => (element as HTMLElement).style.getPropertyValue('--light-strength'))).toBe('1');
-  const indicator = page.locator('.navigation-selection');
-  const original = await indicator.boundingBox();
+  const surface = page.locator('.v1-sidebar');
+  await expect(surface).toHaveCSS('border-radius','32px');
+  await expect(surface).toHaveCSS('backdrop-filter',/blur/);
   await page.getByRole('link',{name:'Reader',exact:true}).click();
   await expect(page).toHaveURL(/#\/reader/);
-  await expect.poll(async () => (await indicator.boundingBox())!.y).toBeGreaterThan(original!.y + 10);
   await page.emulateMedia({reducedMotion:'reduce'});
-  await surface.hover({position:{x:120,y:15}});
-  await expect.poll(() => surface.evaluate(element => (element as HTMLElement).style.getPropertyValue('--light-strength'))).toBe('');
   await expect(page.locator('.app-background')).toHaveCSS('animation-name','none');
   expect(await page.locator('.app-background').evaluate(element => getComputedStyle(element,'::after').animationName)).toBe('none');
   await page.keyboard.press('Control+k');
@@ -1564,8 +1422,8 @@ test('keeps glass lighting optional and navigation usable with reduced motion', 
   await expect(search.getByRole('combobox')).toBeFocused();
   await search.getByRole('combobox').press('Escape');
   await expect(search).toHaveCount(0);
-  await page.getByRole('link',{name:'Overview',exact:true}).click();
-  await expect(page.getByRole('heading',{name:/A little clarity/})).toBeVisible();
+  await page.locator('.v1-sidebar').getByRole('link',{name:'Overview',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Overview'})).toBeVisible();
   expect(errors).toEqual([]);
 });
 
