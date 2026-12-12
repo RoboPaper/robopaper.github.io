@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, BookOpen, FileText, Folder, Inbox, LibraryBig, MessageSquare, GitFork, Mail, Newspaper, Plus } from 'lucide-react';
+import { AppWindow, ArrowRight, ArrowUpRight, BookOpen, FileText, Folder, Inbox, LibraryBig, MessageSquare, GitFork, Mail, Newspaper, Plus } from 'lucide-react';
 import { useWorkspace } from '@/app/workspace';
 import { Main } from '@/components/layout/main';
 import { StatusPill } from '@/components/Controls';
@@ -8,11 +8,11 @@ import { PageHeader } from '@/components/v1/PageHeader';
 import { readingProgress, savedPageCount } from '@/components/v1/reading';
 import { recentPapers, sortCollections } from '@/services/libraryPresentation';
 
-const links = [
-  { name: 'ChatGPT', href: 'https://chatgpt.com/', Icon: MessageSquare },
-  { name: 'GitHub', href: 'https://github.com/', Icon: GitFork },
-  { name: '北航邮箱', href: 'https://mail.buaa.edu.cn/', Icon: Mail },
-  { name: 'AIHOT', href: 'https://aihot.news/', Icon: Newspaper },
+const researchLinks = [
+  { id: 'chatgpt', name: 'ChatGPT', href: 'https://chatgpt.com/', Icon: MessageSquare },
+  { id: 'github', name: 'GitHub', href: 'https://github.com/', Icon: GitFork },
+  { id: 'buaa-mail', name: '北航邮箱', href: 'https://mail.buaa.edu.cn/', Icon: Mail },
+  { id: 'aihot', name: 'AIHOT', href: 'https://aihot.news/', Icon: Newspaper },
 ];
 const date = (value: string | null) => value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Ready when you are';
 
@@ -103,24 +103,27 @@ export default function Overview() {
         </div>
       </section>
 
-      <section className="glass-v1 v1-card v1-footer-strip" aria-label="Inbox and research links">
-        <CardHead label="Inbox & research links" icon={<Inbox />} />
-        <div className="v1-inbox-body">
-          <div className="v1-inbox-status">
-            <div className="v1-inbox-main">
+      <div className="v1-shortcuts">
+        <section className="glass-v1 v1-card v1-shortcut-card v1-index" aria-label="Index">
+          <CardHead label="Index" icon={<Inbox />} />
+          <div className="v1-index-body">
+            <div className="v1-index-main">
               <strong>{unfiled.length}</strong>
               <p>{unfiled.length === 1 ? 'paper is' : 'papers are'} waiting in Inbox.</p>
             </div>
-            <button type="button" className="glass-pill v1-inbox-action" onClick={() => library('inbox')}>Organize Inbox <ArrowRight /></button>
+            <button type="button" className="glass-pill v1-index-action" onClick={() => library('inbox')}>Organize Inbox <ArrowRight /></button>
           </div>
-          <div className="v1-inbox-links">
-            <p className="v1-inbox-label">Research links</p>
-            <div className="v1-footer-links">
-              {links.map(({ name, href, Icon }) => <a key={name} href={href} target="_blank" rel="noopener noreferrer">{name}<Icon /></a>)}
-            </div>
+        </section>
+
+        <section className="glass-v1 v1-card v1-shortcut-card v1-research-links-card" aria-label="Research links">
+          <CardHead label="Research links" icon={<AppWindow />} />
+          <div className="v1-research-links">
+            {researchLinks.map(({ id, name, href, Icon }) => <a key={id} data-link-id={id} className="v1-research-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={name} title={`${name} (opens in a new tab)`}>
+              <span>{name}</span><Icon aria-hidden="true" />
+            </a>)}
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   </Main>;
 }

@@ -205,15 +205,20 @@ test('keeps the floating sidebar width consistent across pages', async ({ page }
   await page.reload();
   await expect(page.getByText('Private library connected')).toBeVisible();
   await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(width);
-  await page.getByRole('button',{name:'Collapse sidebar'}).click();
-  await expect(page.locator('[data-slot=sidebar][data-state=collapsed]')).toBeVisible();
-  await page.getByRole('button',{name:'Expand sidebar'}).click();
+  await expect(page.getByRole('button',{name:/Collapse sidebar|Expand sidebar/})).toHaveCount(0);
+  await expect(page.locator('[data-slot=sidebar][data-state=expanded]')).toBeVisible();
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+b' : 'Control+b');
   await expect(page.locator('[data-slot=sidebar][data-state=expanded]')).toBeVisible();
   await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(width);
 
+  await page.setViewportSize({width:1024,height:900});
+  await expect(page.getByRole('button',{name:/Collapse sidebar|Expand sidebar/})).toHaveCount(0);
+  await expect(page.locator('[data-slot=sidebar][data-state=expanded]')).toBeVisible();
+  expect((await sidebar.boundingBox())!.width).toBe(width);
+
   await page.goto('/#/reader/demo-1');
   await expect(page.getByRole('tab', {name:'Fieldnotes: A Generalist Policy for Tabletop Robots', exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Collapse sidebar'})).toBeVisible();
+  await expect(page.getByRole('button',{name:/Collapse sidebar|Expand sidebar/})).toHaveCount(0);
   expect((await sidebar.boundingBox())!.width).toBe(width);
 
   await page.setViewportSize({width:390,height:844});
@@ -426,9 +431,7 @@ test('uses the native shell and combines facets without making write requests', 
   await expect(page.locator('[data-slot=sidebar]').getByRole('button', {name:/^Important/})).toHaveCount(0);
   await expect(page.getByRole('banner')).toHaveCount(0);
   await expect(main.getByRole('button',{name:'Add paper',exact:true})).toHaveCount(1);
-  await page.getByRole('button',{name:'Collapse sidebar'}).click();
-  await expect(page.locator('[data-slot=sidebar][data-state=collapsed]')).toBeVisible();
-  await page.getByRole('button',{name:'Expand sidebar'}).click();
+  await expect(page.getByRole('button',{name:/Collapse sidebar|Expand sidebar/})).toHaveCount(0);
   await expect(page.locator('[data-slot=sidebar][data-state=expanded]')).toBeVisible();
   const facet = main.getByRole('button',{name:'Status filter',exact:true});
   await facet.click();
@@ -1320,7 +1323,8 @@ test('compacts reader chrome and restores PDF theme following after manual page 
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
   await expect(page.getByRole('banner')).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Collapse sidebar'})).toBeVisible();
+  await expect(page.getByRole('button',{name:/Collapse sidebar|Expand sidebar/})).toHaveCount(0);
+  await expect(page.locator('[data-slot=sidebar][data-state=expanded]')).toBeVisible();
   const bar=(await page.getByRole('toolbar',{name:'PDF controls'}).boundingBox())!;
   expect(bar.y).toBeLessThan(120);
   const viewerSession=await page.locator('.pdf-shell').getAttribute('data-viewer-session');

@@ -33,7 +33,7 @@ test("opens a real overview with six collections, useful links and arXiv add", a
     ["AIHOT", "https://aihot.news/"],
   ])
     await expect(
-      page.locator(".v1-footer-strip").getByRole("link", { name }),
+      page.locator(".v1-research-links-card").getByRole("link", { name }),
     ).toHaveAttribute("href", url);
   await expect(page.locator(".v1-scene-photo")).toHaveCSS(
     "background-image",
@@ -43,7 +43,7 @@ test("opens a real overview with six collections, useful links and arXiv add", a
     path: `${shots}/${info.project.name}-overview-dark.png`,
     fullPage: true,
   });
-  await page.locator(".v1-footer-strip").scrollIntoViewIfNeeded();
+  await page.locator(".v1-research-links-card").scrollIntoViewIfNeeded();
   await page.screenshot({
     path: `${shots}/${info.project.name}-quick-links.png`,
   });

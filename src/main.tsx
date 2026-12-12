@@ -7,6 +7,7 @@ import './styles/materials.css';
 import './styles/v1.css';
 import './styles/overview.css';
 import './styles/liquid-glass-v5.css';
+import './styles/controls-v6.css';
 import { createRoot } from 'react-dom/client';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { WorkspaceProvider, useWorkspace } from './app/workspace';

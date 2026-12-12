@@ -7,7 +7,7 @@
   grid-template-areas:
     "now now now now now now now rhythm rhythm rhythm rhythm rhythm"
     "recent recent recent recent recent recent recent collections collections collections collections collections"
-    "recent recent recent recent recent recent recent inbox inbox inbox inbox inbox";
+    "recent recent recent recent recent recent recent shortcuts shortcuts shortcuts shortcuts shortcuts";
   grid-template-rows: minmax(280px, 1.05fr) minmax(205px, .74fr) minmax(175px, .6fr);
   gap: 18px;
 }
@@ -16,7 +16,7 @@
 .v1-overview .v1-rhythm { grid-area: rhythm; }
 .v1-overview .v1-collections-card { grid-area: collections; }
 .v1-overview .v1-recent-card { grid-area: recent; }
-.v1-overview .v1-footer-strip { grid-area: inbox; }
+.v1-overview .v1-shortcuts { grid-area: shortcuts; }
 
 /* Continue reading: title and authors on the left, progress and resume on the right. */
 .v1-overview .v1-now-layout {
@@ -45,13 +45,13 @@
 
 /* Research collections: five compact rows, all original row elements retained. */
 .v1-overview .v1-collections-card { padding: 20px 22px; }
-.v1-overview .v1-collection-list { margin-top: 8px; gap: 0; justify-content: space-between; }
-.v1-overview .v1-collection-row { min-height: 30px; padding: 2px 6px; gap: 8px; }
+.v1-overview .v1-collection-list { flex: 0 1 auto; margin-top: 8px; gap: 4px; justify-content: flex-start; }
+.v1-overview .v1-collection-row { flex: 0 0 auto; min-height: 30px; padding: 2px 6px; gap: 8px; }
 
 /* Recently added: one list, five rows, title/author left and state right. */
 .v1-overview .v1-recent-card { padding: 24px 26px; }
-.v1-overview .v1-recent-list { margin-top: 10px; }
-.v1-overview .v1-recent-row { gap: 10px; padding: 7px 2px; }
+.v1-overview .v1-recent-list { flex: 0 1 auto; justify-content: flex-start; gap: 6px; margin-top: 10px; }
+.v1-overview .v1-recent-row { flex: 0 0 auto; gap: 10px; padding: 7px 2px; }
 .v1-overview .v1-recent-copy { gap: 3px; }
 .v1-overview .v1-recent-copy strong {
   display: -webkit-box;
@@ -69,30 +69,75 @@
   line-height: 1.3;
 }
 
-/* Inbox: status and action on the left, the existing research links on the right. */
-.v1-overview .v1-footer-strip { padding: 20px 24px; }
-.v1-overview .v1-inbox-body {
+/* Index and Research links: two adjacent shortcut cards in the existing footer area.
+   The other four Overview cards keep their grid areas and sizes. */
+.v1-overview .v1-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-self: start;
+  min-width: 0;
+  min-height: 100%;
+  height: auto;
+  grid-auto-rows: minmax(176px, 1fr);
+}
+.v1-overview .v1-shortcut-card {
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  padding: 18px;
+  overflow: hidden;
+}
+.v1-overview .v1-index-body {
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1.03fr) minmax(0, .97fr);
-  gap: 18px;
-  margin-top: 8px;
-}
-.v1-overview .v1-inbox-status { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
-.v1-overview .v1-inbox-main { margin-top: 0; gap: 12px; }
-.v1-overview .v1-inbox-action { margin-top: 0; align-self: flex-start; }
-.v1-overview .v1-inbox-links {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  margin-top: 0;
-  padding-top: 0;
-  padding-left: 18px;
-  border-top: 0;
-  border-left: 1px solid var(--v1-hairline);
+  justify-content: flex-start;
+  gap: 10px;
+  margin-top: 10px;
 }
-.v1-overview .v1-footer-links { margin-top: auto; gap: 8px 12px; }
+.v1-overview .v1-index-main { display: flex; align-items: flex-end; gap: 10px; min-width: 0; }
+.v1-overview .v1-index-main strong {
+  color: var(--v1-text);
+  font-size: clamp(2.3rem, 2.4vw, 2.9rem);
+  font-weight: 650;
+  line-height: .82;
+  letter-spacing: -.07em;
+  font-variant-numeric: tabular-nums;
+}
+.v1-overview .v1-index-main p { max-width: 11ch; color: var(--v1-text-secondary); font-size: .72rem; line-height: 1.35; }
+.v1-overview .v1-index-action { width: 100%; height: 34px; margin-top: auto; padding: 0 .75rem; border-radius: calc(var(--v1-control-radius) - 4px); font-size: .72rem; }
+.v1-overview .v1-research-links {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: min-content;
+  align-content: start;
+  gap: 6px;
+  margin-top: 8px;
+  min-width: 0;
+}
+.v1-overview .v1-research-link {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  min-width: 0;
+  min-height: 30px;
+  height: auto;
+  padding: 4px 3px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  color: var(--v1-text-secondary);
+  font-size: .69rem;
+  font-weight: 570;
+  transition: background-color 160ms var(--motion-ease), border-color 160ms var(--motion-ease), color 160ms var(--motion-ease);
+}
+.v1-overview .v1-research-link span { min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
+.v1-overview .v1-research-link svg { width: 12px; height: 12px; flex: none; margin-inline-start: auto; opacity: .72; }
+.v1-overview .v1-research-link:hover { border-color: var(--v1-hairline); background: var(--surface-hover); color: var(--v1-text); }
+.v1-overview .v1-research-link:focus-visible { outline: 2px solid var(--v1-accent); outline-offset: 1px; }
 
 @media (max-width: 1100px) {
   .v1-overview { height: auto; min-height: calc(100dvh - 66px); }
@@ -104,7 +149,7 @@
       "now now"
       "recent rhythm"
       "recent collections"
-      "inbox inbox";
+      "shortcuts shortcuts";
     grid-template-rows: auto auto auto auto;
     gap: 18px;
   }
@@ -112,7 +157,7 @@
   .v1-overview .v1-rhythm { min-height: 265px; }
   .v1-overview .v1-collections-card { min-height: 255px; }
   .v1-overview .v1-recent-card { min-height: 475px; }
-  .v1-overview .v1-footer-strip { min-height: 210px; }
+  .v1-overview .v1-shortcuts { min-height: 210px; }
   .v1-overview .v1-now-layout { grid-template-columns: minmax(0, 1.2fr) minmax(180px, .8fr); }
 }
 
@@ -126,7 +171,7 @@
       "recent"
       "rhythm"
       "collections"
-      "inbox";
+      "shortcuts";
     grid-template-rows: none;
     gap: 14px;
   }
@@ -135,7 +180,8 @@
   .v1-overview .v1-rhythm { min-height: 330px; }
   .v1-overview .v1-collections-card { min-height: 300px; }
   .v1-overview .v1-recent-card { min-height: 350px; }
-  .v1-overview .v1-footer-strip { min-height: 300px; }
+  .v1-overview .v1-shortcuts { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(150px, auto); gap: 12px; min-height: 0; }
+  .v1-overview .v1-shortcut-card { min-height: 150px; }
   .v1-overview .v1-now-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: stretch; }
   .v1-overview .v1-now-copy { align-self: auto; }
   .v1-overview .v1-now-side { justify-content: flex-end; }
@@ -143,9 +189,4 @@
   .v1-overview .v1-collections-card { padding: 22px; }
   .v1-overview .v1-collection-row { min-height: 36px; padding: 4px 6px; }
   .v1-overview .v1-recent-card { padding: 22px; }
-  .v1-overview .v1-footer-strip { padding: 22px; }
-  .v1-overview .v1-inbox-body { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 12px; }
-  .v1-overview .v1-inbox-status { gap: 12px; }
-  .v1-overview .v1-inbox-links { padding-top: 12px; padding-left: 0; border-top: 1px solid var(--v1-hairline); border-left: 0; }
-  .v1-overview .v1-footer-links { margin-top: 8px; }
 }
