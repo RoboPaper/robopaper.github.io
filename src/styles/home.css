@@ -48,7 +48,7 @@
   gap: var(--space-4);
   min-width: 0;
   box-shadow: var(--surface-shadow);
-  border-radius: var(--ui-radius-12);
+  border-radius: var(--radius-lg);
 }
 .home-continue {
   background:
@@ -75,7 +75,7 @@
 .home-reading-line {
   height: 3px;
   background: var(--border);
-  border-radius: var(--ui-radius-4);
+  border-radius: var(--radius-xs);
   margin-top: var(--space-4);
 }
 .home-resume {
@@ -110,7 +110,7 @@
   gap: var(--space-4);
 }
 .home-metrics button {
-  border-radius: var(--ui-radius-6);
+  border-radius: var(--radius-sm);
   text-align: start;
   padding: var(--space-1);
   cursor: pointer;
@@ -148,7 +148,7 @@
   max-width: 28px;
   border: 1px solid var(--border);
   background: var(--surface-selected);
-  border-radius: var(--ui-radius-4) var(--ui-radius-4) 0 0;
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
 }
 .home-week small {
   font-size: 10px;
@@ -184,7 +184,7 @@
   min-width: 0;
   padding: var(--space-4);
   border: 1px solid var(--border);
-  border-radius: var(--ui-radius-8);
+  border-radius: var(--radius-md);
   background: var(--card);
   box-shadow: var(--surface-shadow);
   cursor: pointer;
@@ -314,7 +314,7 @@
   border: 1px solid var(--border);
   background: var(--card);
   box-shadow: var(--surface-shadow);
-  border-radius: var(--ui-radius-8);
+  border-radius: var(--radius-md);
   padding: var(--space-6);
   text-decoration: none;
   min-width: 0;

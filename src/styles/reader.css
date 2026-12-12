@@ -83,7 +83,7 @@
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: var(--ui-radius-4);
+  border-radius: var(--radius-xs);
   color: inherit;
   opacity: .55;
 }
@@ -175,7 +175,7 @@
   z-index: 1;
   display: grid;
   place-items: center;
-  border-radius: var(--ui-radius-6);
+  border-radius: var(--radius-sm);
   transition: color var(--motion-normal) var(--motion-ease);
 }
 
@@ -229,7 +229,7 @@
   margin: var(--space-2);
   padding: var(--space-4);
   border: 1px dashed transparent;
-  border-radius: var(--ui-radius-8);
+  border-radius: var(--radius-md);
   color: var(--muted-foreground);
   font-size: var(--text-sm);
   text-align: center;
@@ -288,7 +288,7 @@
   background: color-mix(in oklab, var(--muted) 55%, var(--background));
   margin: var(--reader-control-inset);
   margin-bottom: var(--space-1);
-  border-radius: var(--ui-radius-12);
+  border-radius: var(--radius-md);
 }
 
 .reader-tabs {
@@ -317,7 +317,7 @@
   padding: 0 var(--space-1) 0 var(--space-3);
   border: 1px solid transparent;
   border-bottom: 0;
-  border-radius: var(--ui-radius-6);
+  border-radius: var(--radius-sm);
   color: var(--muted-foreground);
   font-size: var(--text-xs);
   line-height: 1;
@@ -351,7 +351,7 @@
   margin: 0 var(--space-2);
   padding: 2px;
   border: 1px solid var(--border);
-  border-radius: var(--ui-radius-6);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--muted-foreground);
   font-size: var(--text-xs);
@@ -364,7 +364,7 @@
   bottom: 2px;
   left: 2px;
   width: calc(50% - 2px);
-  border-radius: var(--ui-radius-6);
+  border-radius: var(--radius-sm);
   background: var(--surface-selected);
   box-shadow: var(--shadow-panel);
   transition: transform var(--motion-normal) var(--motion-ease);
@@ -390,7 +390,7 @@
   overflow: hidden;
   background: var(--background);
   height: 100%;
-  border-radius: var(--ui-radius-8);
+  border-radius: var(--radius-md);
   box-shadow: none;
 }
 
@@ -410,7 +410,7 @@
   container-type: inline-size;
   margin: var(--space-2);
   border: var(--border-width) solid var(--glass-border);
-  border-radius: var(--ui-radius-8);
+  border-radius: var(--radius-md);
   box-shadow: var(--surface-shadow);
 }
 
@@ -445,7 +445,7 @@
 .reader-split-divider:focus-visible {
   outline: 1px solid var(--ring);
   outline-offset: -4px;
-  border-radius: var(--ui-radius-6);
+  border-radius: var(--radius-sm);
 }
 
 .reading-sync {
@@ -463,7 +463,7 @@
 .adaptive-inspector[data-slot="popover-content"] {
   width: min(var(--inspector-width), calc(100vw - 24px));
   padding: 0;
-  border-radius: var(--ui-radius-12);
+  border-radius: var(--radius-lg);
   background: var(--glass-solid);
   box-shadow: var(--glass-toolbar-shadow);
   max-height: min(640px, calc(100svh - 140px));
@@ -579,7 +579,7 @@ body:has(.reader-layout[data-mode="immersive"]) .app-background::after {
 }
 
 .embedpdf-stage > embedpdf-viewer::part(toolbar) {
-  border-radius: var(--ui-radius-8);
+  border-radius: var(--radius-md);
   border-color: var(--glass-border);
   background: linear-gradient(135deg, rgb(255 255 255 / .07), transparent), var(--glass-toolbar);
   box-shadow: var(--glass-toolbar-shadow);

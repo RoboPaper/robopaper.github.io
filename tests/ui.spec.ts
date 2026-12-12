@@ -1425,7 +1425,7 @@ test('keeps glass motion optional and navigation usable with reduced motion', as
   const errors:string[] = []; page.on('pageerror',error => errors.push(error.message));
   await page.goto('/#/library');
   const surface = page.locator('.v1-sidebar');
-  await expect(surface).toHaveCSS('border-radius','32px');
+  await expect(surface).toHaveCSS('border-radius','28px');
   await expect(surface).toHaveCSS('backdrop-filter',/blur/);
   await page.getByRole('link',{name:'Reader',exact:true}).click();
   await expect(page).toHaveURL(/#\/reader/);

@@ -54,7 +54,7 @@ body { -webkit-font-smoothing: antialiased; }
 }
 .papers-overview [data-slot="table-cell"] { padding-block: var(--space-3); }
 .library-stat {
-  border-radius: var(--radius-input);
+  border-radius: var(--radius-lg);
   border-color: var(--border-subtle);
   background: var(--edge-gradient), color-mix(in srgb, var(--card) 88%, transparent);
   box-shadow: var(--surface-shadow);
@@ -79,7 +79,6 @@ body { -webkit-font-smoothing: antialiased; }
 }
 [data-slot="dropdown-menu-content"],
 [data-slot="dropdown-menu-sub-content"],
-[data-slot="popover-content"],
 [data-slot="select-content"] {
   z-index: var(--layer-menu);
   border-radius: var(--radius-input);
@@ -89,10 +88,19 @@ body { -webkit-font-smoothing: antialiased; }
   -webkit-backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturation));
   backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturation));
 }
-[data-slot="tooltip-content"] { border-radius: var(--ui-radius-6); box-shadow: var(--shadow-panel); }
-[data-slot="badge"] { border-radius: var(--ui-radius-4); }
-[data-slot="tabs-list"] { border-radius: var(--ui-radius-8); }
-[data-slot="tabs-trigger"] { border-radius: var(--ui-radius-6); }
+[data-slot="popover-content"] {
+  z-index: var(--layer-menu);
+  border-radius: var(--radius-lg);
+  background: var(--edge-gradient), var(--surface-floating);
+  border-color: var(--edge-border);
+  box-shadow: var(--shadow-float), inset 0 var(--border-width) 0 var(--glass-edge);
+  -webkit-backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturation));
+  backdrop-filter: blur(var(--material-blur)) saturate(var(--material-saturation));
+}
+[data-slot="tooltip-content"] { border-radius: var(--radius-sm); box-shadow: var(--shadow-panel); }
+[data-slot="badge"] { border-radius: var(--radius-full); }
+[data-slot="tabs-list"] { border-radius: var(--radius-md); }
+[data-slot="tabs-trigger"] { border-radius: var(--radius-sm); }
 @media (min-width: 768px) {
   .research-shell > [data-slot="sidebar"] [data-slot="sidebar-container"] {
     padding: var(--shell-gutter);
@@ -174,7 +182,7 @@ body { -webkit-font-smoothing: antialiased; }
 }
 .research-shell [data-sidebar="menu-button"]:hover,
 .research-shell [role="treeitem"]:hover { background-color: var(--surface-hover); }
-.research-shell [data-slot="card"] { border-radius: var(--radius-input); }
+.research-shell [data-slot="card"] { border-radius: var(--radius-lg); }
 .research-shell [data-slot="sidebar-inset"] > header {
   background: var(--edge-gradient), var(--surface-floating);
 }

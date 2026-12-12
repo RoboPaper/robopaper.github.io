@@ -118,7 +118,7 @@
    Reader workspace: a floating action dock and a quieter glass control rail.
    ------------------------------------------------------------------------- */
 .v1-reader-top-actions {
-  border-radius: 13px;
+  border-radius: var(--radius-md);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .14), transparent 72%),
     color-mix(in srgb, var(--v1-glass-strong) 62%, transparent);
@@ -280,7 +280,7 @@
   animation-timing-function: var(--motion-ease);
 }
 :is([data-slot='dropdown-menu-item'], [data-slot='select-item']) {
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   transition: background-color 150ms var(--motion-ease), box-shadow 150ms var(--motion-ease), color 150ms var(--motion-ease);
 }
 :is([data-slot='dropdown-menu-item'], [data-slot='select-item']):focus,
@@ -297,7 +297,7 @@
   background-color: color-mix(in srgb, var(--v1-hairline) 82%, transparent);
 }
 [data-slot='popover-content'] [data-slot='command-item'] {
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   transition: background-color 150ms var(--motion-ease), box-shadow 150ms var(--motion-ease);
 }
 [data-slot='popover-content'] [data-slot='command-item'][data-selected='true'] {

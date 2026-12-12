@@ -140,7 +140,7 @@ for (const theme of ['dark', 'light'] as const) {
           });
           expect(material.background).toBe(theme === 'light' ? 'rgba(247, 245, 239, 0.64)' : 'rgba(13, 17, 20, 0.56)');
           expect(material.border).toBe(theme === 'light' ? 'rgba(255, 255, 255, 0.62)' : 'rgba(255, 255, 255, 0.3)');
-          expect(material.radius).toBe('24px');
+          expect(material.radius).toBe('20px');
           expect(material.filter).toContain('blur(24px)');
           await expect(page.locator('.v1-scene-photo')).toHaveCSS('filter', 'none');
           await expect(page.locator('.v1-scene-grade, .v1-scene-vignette')).toHaveCount(0);
@@ -177,7 +177,7 @@ test('keeps the original light glass theme across reload and routes', async ({ p
   const card = page.locator('.v1-overview-grid .v1-card').first();
   await expect(card).toBeVisible();
   await expect(card).toHaveCSS('background-color', 'rgba(247, 245, 239, 0.64)');
-  await expect(card).toHaveCSS('border-radius', '24px');
+  await expect(card).toHaveCSS('border-radius', '20px');
   await expect(card).toHaveCSS('backdrop-filter', /blur\(24px\)/);
 
   await page.goto('/#/library');

@@ -84,7 +84,7 @@
   outline: 2px solid var(--v1-accent);
   outline-offset: 2px;
 }
-.glass-pill--sm { border-radius: calc(var(--v1-control-radius) - 4px); }
+.glass-pill--sm { border-radius: var(--radius-sm); }
 .dark .glass-pill:hover:not(:disabled) {
   box-shadow:
     0 12px 28px rgba(0, 0, 0, .24),
@@ -105,7 +105,7 @@
 
 /* ----- Icon / toolbar buttons ----- */
 .v1-tool-button {
-  border-radius: calc(var(--v1-control-radius) - 4px);
+  border-radius: var(--radius-md);
   border: 1px solid transparent;
   background-color: transparent;
   transition:
@@ -126,7 +126,7 @@
   transition-duration: 100ms;
 }
 .v1-page-field {
-  border-radius: calc(var(--v1-control-radius) - 4px);
+  border-radius: var(--radius-md);
   border-color: var(--v1-hairline);
   background: color-mix(in srgb, var(--v1-glass-strong) 58%, transparent);
 }
@@ -150,14 +150,14 @@
 
 /* Grouped toolbar: one light glass container, quiet controls inside. */
 .v1-reader-top-actions {
-  border-radius: calc(var(--v1-control-radius) - 4px);
+  border-radius: var(--radius-md);
   gap: 6px;
 }
 .v1-reader-top-actions .v1-tool-button { flex: none; }
 .v1-reader-top-actions .reader-view-switch {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
-.v1-reader-top-actions .reader-view-switch-knob { border-radius: 6px; }
+.v1-reader-top-actions .reader-view-switch-knob { border-radius: var(--radius-sm); }
 
 /* Secondary controls already present in Library and Paper Details. */
 .v1-library [data-slot='button'][data-variant='outline'],
@@ -166,7 +166,7 @@
 .paper-details-sheet [data-slot='button'][data-variant='outline'],
 .paper-details-sheet [data-slot='popover-trigger'][data-variant='outline'],
 .paper-details-sheet [data-slot='dropdown-menu-trigger'][data-variant='outline'] {
-  border-radius: calc(var(--v1-control-radius) - 4px);
+  border-radius: var(--radius-md);
   border-color: var(--v1-edge);
   background-color: color-mix(in srgb, var(--v1-glass-strong) 78%, transparent);
   box-shadow:
@@ -189,7 +189,7 @@
 .v1-library .v1-toolbar-facet {
   border-style: solid;
   border-color: var(--v1-edge);
-  border-radius: calc(var(--v1-control-radius) - 4px);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--v1-glass-strong) 74%, transparent);
   box-shadow: inset 0 1px 0 var(--v1-edge-inner);
 }
@@ -201,7 +201,7 @@
   border-color: color-mix(in srgb, var(--v1-accent) 34%, var(--v1-edge));
   background-color: color-mix(in srgb, var(--v1-accent-soft) 72%, var(--v1-glass-strong));
 }
-.paper-details-sheet [data-slot='button'] { border-radius: calc(var(--v1-control-radius) - 4px); }
+.paper-details-sheet [data-slot='button'] { border-radius: var(--radius-md); }
 .paper-details-sheet section.grid { gap: 4px; }
 .paper-details-sheet section.grid > [data-slot='button'][data-variant='ghost'] {
   min-height: 34px;
@@ -219,7 +219,7 @@
   .v1-reader-top-actions { gap: 1px; }
 }
 @media (max-width: 440px) {
-  .v1-page-actions .primary-action { width: 44px; height: 44px; padding: 0; border-radius: calc(var(--v1-control-radius) - 2px); }
+  .v1-page-actions .primary-action { width: 44px; height: 44px; padding: 0; border-radius: var(--radius-md); }
 }
 
 @media (prefers-reduced-motion: reduce) {

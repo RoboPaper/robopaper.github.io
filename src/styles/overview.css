@@ -7,7 +7,8 @@
   grid-template-areas:
     "rhythm rhythm rhythm rhythm rhythm rhythm rhythm collections collections collections collections collections"
     "recent recent recent recent recent recent recent shortcuts shortcuts shortcuts shortcuts shortcuts";
-  grid-template-rows: auto minmax(0, 1fr);
+  --overview-top-min: clamp(318px, 17.8vw, 340px);
+  grid-template-rows: minmax(var(--overview-top-min), auto) minmax(0, 1fr);
   align-content: stretch;
   align-items: stretch;
   gap: 18px;
@@ -93,7 +94,7 @@
   font-variant-numeric: tabular-nums;
 }
 .v1-overview .v1-index-main p { max-width: 11ch; color: var(--v1-text-secondary); font-size: .72rem; line-height: 1.35; }
-.v1-overview .v1-index-action { width: 100%; height: 34px; margin-top: auto; padding: 0 .75rem; border-radius: calc(var(--v1-control-radius) - 4px); font-size: .72rem; }
+.v1-overview .v1-index-action { width: 100%; height: 34px; margin-top: auto; padding: 0 .75rem; border-radius: var(--radius-sm); font-size: .72rem; }
 .v1-overview .v1-research-links {
   flex: 1;
   display: grid;
@@ -113,7 +114,7 @@
   min-height: 30px;
   height: auto;
   padding: 4px 3px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   border: 1px solid transparent;
   color: var(--v1-text-secondary);
   font-size: .69rem;

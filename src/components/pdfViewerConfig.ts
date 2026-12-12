@@ -35,7 +35,7 @@ export const pdfTokens = {
   background: 'transparent', surface: 'var(--glass-toolbar)', 'surface-raised': 'var(--surface-floating)', canvas: 'transparent',
   'page-shadow': 'var(--pdf-page-shadow)',
   text: 'var(--foreground)', 'text-muted': 'var(--muted-foreground)', border: 'var(--border)', hover: 'var(--accent)',
-  radius: 'var(--ui-radius-6)', font: 'inherit',
+  radius: 'var(--radius-sm)', font: 'inherit',
 };
 export const validRotation = (degrees?: number) => degrees === 90 || degrees === 180 || degrees === 270 ? degrees : 0;
 export const sameView = (a: SavedView | undefined, b: SavedView) => Boolean(a)
