@@ -420,7 +420,7 @@ export default function PdfWorkspace({ papers, active, toolbar, onFullscreen, on
             <DropdownMenuItem onClick={() => setBodyTheme('original')}>Original page colors</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setBodyTheme('night')}>Night page colors</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setBodyTheme('sepia')}>Sepia page colors</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setBodyTheme('auto')}>Auto · original pages</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setBodyTheme('auto')}>Auto page colors</DropdownMenuItem>
 
           </DropdownMenuContent>
         </DropdownMenu>
@@ -429,7 +429,7 @@ export default function PdfWorkspace({ papers, active, toolbar, onFullscreen, on
     <div className="embedpdf-stage">
       <PDFViewer elementRef={element} style={viewerStyle} onReady={ready}
         readOnly features={pdfFeatures} engine={engine} layout={readerLayout} plugins={readerPlugins} warnBeforeLeaving={false} locale="en"
-        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#7BC5CA' : '#347D88', tokens: pdfTokens }} />
+        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#E7954F' : '#C8793E', tokens: pdfTokens }} />
       {(loading || error) && <div className={`pdf-overlay ${error ? '' : 'pdf-loading'}`}>
         {error ? <><ErrorText error={error} /><Button variant="outline" onClick={() => setRetry(value => value + 1)}>Retry</Button></>
           : <><Loader2 className="animate-spin" size={24} /><span role="status">{loading}</span></>}

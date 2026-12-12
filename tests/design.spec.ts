@@ -12,7 +12,7 @@ const pages = [
 async function shot(page: Page, name: string) {
   const session = await page.context().newCDPSession(page);
   const { data } = await session.send('Page.captureScreenshot', { format: 'png', fromSurface: true, captureBeyondViewport: false });
-  await writeFile(`docs/qa/v2/regression-${name}.png`, Buffer.from(data, 'base64'));
+  await writeFile(`docs/qa/v1/${name}.png`, Buffer.from(data, 'base64'));
   await session.detach();
 }
 
@@ -28,7 +28,7 @@ async function sidebarMetrics(page: Page) {
     const box = element.getBoundingClientRect();
     const style = getComputedStyle(element);
     const alpha = Number(style.backgroundColor.match(/[\d.]+\)$/)?.[0]?.replace(')', '') ?? 1);
-    return { x: box.x, y: box.y, width: box.width, height: box.height, alpha, opacity: style.opacity, filter: style.backdropFilter };
+    return { x: box.x, y: box.y, width: box.width, height: box.height, alpha, opacity: style.opacity };
   });
 }
 
@@ -40,6 +40,7 @@ for (const theme of ['dark', 'light'] as const) {
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
       await prepare(page, theme, item.route);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
       await expect(page.locator('header[role="banner"]')).toHaveCount(0);
       await expect(page.locator('.v1-sidebar')).toBeVisible();
@@ -49,9 +50,7 @@ for (const theme of ['dark', 'light'] as const) {
       expect(sidebar.width).toBeLessThanOrEqual(300);
       expect(sidebar.x).toBeLessThanOrEqual(32);
       expect(sidebar.y).toBeLessThanOrEqual(32);
-      expect(sidebar.alpha).toBeGreaterThanOrEqual(0.7);
-      expect(sidebar.alpha).toBeLessThan(0.95);
-      expect(sidebar.filter).toContain('blur');
+      expect(sidebar.alpha).toBeLessThan(0.6);
       expect(sidebar.opacity).toBe('1');
 
       if (item.name === 'reader') {
@@ -94,31 +93,33 @@ for (const theme of ['dark', 'light'] as const) {
         });
         expect(Math.abs(alignment.heading - alignment.actions)).toBeLessThanOrEqual(2);
         if (item.name === 'overview') {
-          const cards = await page.locator('.v1-overview-grid .v1-card').evaluateAll(nodes => nodes.map(card => {
-            const box = card.getBoundingClientRect();
-            return { label: card.getAttribute('aria-label'), width: Math.round(box.width), height: Math.round(box.height), top: Math.round(box.top), bottom: Math.round(box.bottom) };
+          const cards = await page.locator('.v1-overview-grid .v1-card').evaluateAll(elements => elements.map(element => {
+            const box = element.getBoundingClientRect();
+            return { label: element.getAttribute('aria-label'), x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height), bottom: Math.round(box.bottom) };
           }));
-          expect(cards).toHaveLength(5);
-          const byLabel = (label: string) => cards.find(card => card.label === label)!;
-          const now = byLabel('Now reading');
-          const rhythm = byLabel('Reading rhythm');
-          const recent = byLabel('Recently added');
-          const collections = byLabel('Research collections');
-          const inbox = byLabel('Inbox and research links');
-          expect(now.height).toBeGreaterThanOrEqual(250);
-          expect(now.height).toBeLessThanOrEqual(310);
-          expect(now.height).toBe(rhythm.height);
-          expect(recent.height).toBeGreaterThanOrEqual(420);
-          expect(recent.height).toBeLessThanOrEqual(500);
+          expect(cards.map(card => card.label)).toEqual(['Continue reading', 'Reading rhythm', 'Research collections', 'Recently added', 'Inbox and research links']);
+          const now = cards[0], rhythm = cards[1], collections = cards[2], recent = cards[3], inbox = cards[4];
           expect(now.width).toBe(recent.width);
+          expect(rhythm.width).toBe(collections.width);
+          expect(collections.width).toBe(inbox.width);
           expect(now.width).toBeGreaterThan(rhythm.width);
-          expect(recent.height).toBeGreaterThan(collections.height + inbox.height);
-          expect(Math.abs(recent.bottom - inbox.bottom)).toBeLessThanOrEqual(2);
-          expect(collections.height).toBeGreaterThanOrEqual(190);
-          expect(inbox.height).toBeGreaterThanOrEqual(180);
+          expect(now.y).toBe(rhythm.y);
+          expect(recent.y).toBe(collections.y);
+          expect(recent.bottom).toBe(inbox.bottom);
+          expect(now.height).toBeGreaterThanOrEqual(280);
+          expect(recent.height).toBeGreaterThanOrEqual(400);
+          expect(recent.height).toBeGreaterThan(now.height);
           const fill = await page.evaluate(() => ({ page: document.querySelector('.v1-overview')!.getBoundingClientRect().bottom, vh: innerHeight, scroll: document.documentElement.scrollHeight }));
           expect(fill.page).toBeLessThanOrEqual(fill.vh);
           expect(fill.scroll).toBe(fill.vh);
+          const material = await page.locator('.v1-overview-grid .v1-card').first().evaluate(element => {
+            const style = getComputedStyle(element);
+            return { background: style.backgroundColor, border: style.borderColor, radius: style.borderRadius, filter: style.backdropFilter };
+          });
+          expect(material.background).toBe(theme === 'light' ? 'rgba(247, 245, 239, 0.64)' : 'rgba(13, 17, 20, 0.56)');
+          expect(material.border).toBe(theme === 'light' ? 'rgba(255, 255, 255, 0.62)' : 'rgba(255, 255, 255, 0.3)');
+          expect(material.radius).toBe('24px');
+          expect(material.filter).toContain('blur(24px)');
           await expect(page.locator('.v1-scene-photo')).toHaveCSS('filter', 'none');
           await expect(page.locator('.v1-scene-grade, .v1-scene-vignette')).toHaveCount(0);
         } else {
@@ -136,3 +137,28 @@ for (const theme of ['dark', 'light'] as const) {
     });
   }
 }
+
+test('keeps the original light glass theme across reload and routes', async ({ page }) => {
+  await connectedPage(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    localStorage.setItem('rp:theme', JSON.stringify('light'));
+    document.documentElement.classList.add('dark');
+  });
+  await page.goto('/#/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveClass(/light/);
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  const card = page.locator('.v1-overview-grid .v1-card').first();
+  await expect(card).toBeVisible();
+  await expect(card).toHaveCSS('background-color', 'rgba(247, 245, 239, 0.64)');
+  await expect(card).toHaveCSS('border-radius', '24px');
+  await expect(card).toHaveCSS('backdrop-filter', /blur\(24px\)/);
+
+  await page.goto('/#/library');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.goto('/#/');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('.v1-overview-grid .v1-card').first()).toHaveCSS('background-color', 'rgba(247, 245, 239, 0.64)');
+});

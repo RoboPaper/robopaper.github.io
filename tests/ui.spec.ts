@@ -1091,7 +1091,7 @@ test('serves the brand identity and keeps theme-color in sync', async ({ page, r
   }
   await page.goto('/#/library');
   await expect(page).toHaveTitle('RoboPaper — Personal Research Workspace');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F3F6F9');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#ECEBE6');
   await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
   const home = page.getByRole('link', {name:'RoboPaper home'});
   await expect(home).toBeVisible();
@@ -1099,7 +1099,7 @@ test('serves the brand identity and keeps theme-color in sync', async ({ page, r
   await page.getByRole('button', {name:'Toggle theme'}).click();
   await page.getByRole('menuitem', {name:'Dark'}).click();
   await expect(page.locator('html')).toHaveClass(/(^|\s)dark(\s|$)/);
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0D1520');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0B0E10');
   await page.setViewportSize({width:410, height:900});
   await expect(page.locator('.v1-mobile-bar').getByRole('link', {name:'RoboPaper home'})).toBeVisible();
 });
@@ -1314,7 +1314,7 @@ test('keeps inspector and menus available in browser fullscreen', async ({page,b
 });
 
 
-test('compacts reader chrome and preserves manual PDF page colors across theme changes', async ({page},testInfo) => {
+test('compacts reader chrome and restores PDF theme following after manual page colors', async ({page},testInfo) => {
   await page.addInitScript(() => localStorage.setItem('rp:pdf-theme',JSON.stringify('original')));
   await page.emulateMedia({colorScheme:'light'});
   await page.goto('/#/reader/demo-1');
@@ -1327,12 +1327,11 @@ test('compacts reader chrome and preserves manual PDF page colors across theme c
   await page.getByRole('button',{name:'Toggle theme'}).click();
   await page.getByRole('menuitem',{name:'Dark',exact:true}).click();
   await expect(page.getByRole('menu')).not.toBeVisible();
-  await expect(page.locator('.pdf-shell')).toHaveClass(/pdf-original/);
-  await expect(raster(page)).toHaveCSS('filter','none');
+  await expect(page.locator('.pdf-shell')).toHaveClass(/pdf-auto/);
+  await expect(raster(page)).toHaveCSS('filter',/invert/);
   await page.getByRole('button',{name:'Toggle theme'}).click();
   await page.getByRole('menuitem',{name:'Light',exact:true}).click();
   await expect(page.getByRole('menu')).not.toBeVisible();
-  await expect(page.locator('.pdf-shell')).toHaveClass(/pdf-original/);
   await expect(raster(page)).toHaveCSS('filter','none');
   expect(await page.locator('.pdf-shell').getAttribute('data-viewer-session')).toBe(viewerSession);
   const output=process.env.ROBOPAPER_SCREENSHOTS;
@@ -1422,7 +1421,7 @@ test('keeps glass motion optional and navigation usable with reduced motion', as
   const errors:string[] = []; page.on('pageerror',error => errors.push(error.message));
   await page.goto('/#/library');
   const surface = page.locator('.v1-sidebar');
-  await expect(surface).toHaveCSS('border-radius','20px');
+  await expect(surface).toHaveCSS('border-radius','32px');
   await expect(surface).toHaveCSS('backdrop-filter',/blur/);
   await page.getByRole('link',{name:'Reader',exact:true}).click();
   await expect(page).toHaveURL(/#\/reader/);

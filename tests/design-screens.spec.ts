@@ -17,7 +17,7 @@ const sizes = [
 async function shot(page: Page, name: string) {
   const session = await page.context().newCDPSession(page);
   const { data } = await session.send('Page.captureScreenshot', { format: 'png', fromSurface: true, captureBeyondViewport: false });
-  await writeFile(`docs/qa/v2/regression-${name}.png`, Buffer.from(data, 'base64'));
+  await writeFile(`docs/qa/v1/${name}.png`, Buffer.from(data, 'base64'));
   await session.detach();
 }
 

@@ -151,7 +151,7 @@ export default function PdfReader({ load, name, size, initial = baseProgress, vi
     <div className="embedpdf-stage">
       {file && !error && <PDFViewer src={file} elementRef={element} style={viewerStyle} onReady={ready}
         readOnly features={pdfFeatures} engine={engine} layout={readerLayout} warnBeforeLeaving={false} locale="en"
-        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#7BC5CA' : '#347D88', tokens: pdfTokens }} />}
+        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#83cfc0' : '#2f6f68', tokens: pdfTokens }} />}
       {(loading || error) && <div className={`pdf-overlay ${error ? '' : 'pdf-loading'}`}>
         {error ? <><ErrorText error={error} /><Button variant="outline" onClick={() => setRetry(value => value + 1)}>Retry</Button></>
           : <><div className="pdf-loading-preview" aria-hidden="true"><Skeleton className="h-3 w-3/4" /><Skeleton className="h-2 w-full" /><Skeleton className="h-2 w-full" /><Skeleton className="h-2 w-5/6" /></div><span role="status">{loading}</span></>}

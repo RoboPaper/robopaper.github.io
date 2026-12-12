@@ -15,10 +15,10 @@ body {
   max-width: 560px;
   margin: 0 auto;
   padding: 32px;
-  border: 1px solid #2c3a49;
+  border: 1px solid #72cbbe33;
   border-radius: 18px;
-  background: #151f2c;
-  color: #e8eef5;
+  background: #0b252c;
+  color: #eaf3f1;
 }
 .boot-screen h1 {
   font-size: 30px;
@@ -29,20 +29,20 @@ body {
   margin: 12px 0;
 }
 .boot-screen .boot-hint {
-  color: #a6b4c3;
+  color: #9bb2b1;
 }
 .boot-screen a {
-  color: #9ad9dc;
+  color: #b3e6d9;
 }
 .light .boot-screen {
-  background: #ffffff;
-  color: #263547;
+  background: #f5fbf7;
+  color: #193832;
 }
 .light .boot-screen .boot-hint {
-  color: #526174;
+  color: #4f6c65;
 }
 .light .boot-screen a {
-  color: #286b76;
+  color: #2f6f68;
 }
 @media (max-width: 600px) {
   .boot-screen {

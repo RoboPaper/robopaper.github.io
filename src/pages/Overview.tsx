@@ -20,8 +20,7 @@ export default function Overview() {
   const w = useWorkspace();
   const { papers, categories } = w.library;
   const read = recentPapers(papers);
-  const active = papers.find(p => p.id === w.lastPaper);
-  const last = active && active.status !== 'completed' ? active : read.find(p => p.status !== 'completed');
+  const last = papers.find(p => p.id === w.lastPaper && p.status !== 'completed') ?? read.find(p => p.status !== 'completed');
   const collections = sortCollections(categories).slice(0, 5);
   const unfiled = papers.filter(p => !p.category_ids.length);
   const completed = papers.filter(p => p.status === 'completed').length;
@@ -34,35 +33,35 @@ export default function Overview() {
   return <Main id="main" tabIndex={-1} className="v1-page v1-overview">
     <PageHeader title="Overview" subtitle="A quiet research workspace for the papers, collections and threads you are following." />
     <div className="v1-overview-grid">
-      <section className="glass-v1 v1-card v1-continue" aria-label="Now reading">
-        <CardHead label="Now reading" icon={<BookOpen />} aside={last ? <span className="v1-now-meta"><span className="v1-now-state">{last.id === w.lastPaper ? 'Open now' : 'Ready to resume'}</span><span>{date(last.last_read_at)}</span></span> : undefined} />
-        <div className="v1-continue-body">
-          <div className="v1-continue-copy">
-            {last ? <>
+      <section className="glass-v1 v1-card v1-continue" aria-label="Continue reading">
+        <CardHead label="Continue reading" icon={<BookOpen />} aside={<span className="v1-meta-row">{last ? date(last.last_read_at) : ''}</span>} />
+        {last ? <>
+          <div className="v1-now-layout">
+            <div className="v1-now-copy">
               <h2 className="v1-card-title">{last.title}</h2>
               <p className="v1-continue-authors">{last.authors.slice(0, 4).join(', ') || 'Authors not set'}{last.year ? ` · ${last.year}` : ''}</p>
-            </> : <>
-              <h2 className="v1-card-title">Find your next moment of insight.</h2>
-              <p className="v1-card-body">Bring a paper. Keep your reading and research together.</p>
-            </>}
-          </div>
-          <div className="v1-continue-side">
-            {last ? <>
+            </div>
+            <div className="v1-continue-foot v1-now-side">
               <div className="v1-continue-progress">
                 <div className="v1-meta-row"><span>Page {page}{totalPages ? ` of ${totalPages}` : ''}</span><span>{percent}% read</span></div>
                 <div className="v1-progress" aria-hidden="true"><span style={{ width: percent + '%' }} /></div>
               </div>
               <button type="button" className="primary-action v1-resume" onClick={() => w.open(last.id)}>Resume reading <ArrowRight aria-hidden="true" /></button>
-            </> : <button type="button" className="primary-action v1-resume" onClick={() => w.add()}><Plus aria-hidden="true" />Add your first paper</button>}
+            </div>
           </div>
-        </div>
+        </> : <>
+          <h2 className="v1-card-title">Find your next moment of insight.</h2>
+          <p className="v1-card-body">Bring a paper. Keep your reading and research together.</p>
+          <div className="v1-continue-spacer" />
+          <button type="button" className="primary-action v1-resume" onClick={() => w.add()}><Plus aria-hidden="true" />Add your first paper</button>
+        </>}
       </section>
 
       <section className="glass-v1 v1-card v1-rhythm" aria-label="Reading rhythm">
         <CardHead label="Reading rhythm" aside={<button type="button" className="v1-card-link" onClick={() => library('read')}>Library <ArrowUpRight /></button>} />
-        <div className="v1-metrics v1-metrics--four">
-          <button type="button" className="v1-metric" onClick={() => library('all')}><strong>{papers.length}</strong><span>Library</span></button>
-          <button type="button" className="v1-metric" onClick={() => library('read')}><strong>{read.length}</strong><span>Opened</span></button>
+        <div className="v1-rhythm-total"><strong>{papers.length}</strong><span>papers in your library</span></div>
+        <div className="v1-metrics">
+          <button type="button" className="v1-metric" onClick={() => library('read')}><strong>{read.length}</strong><span>Papers opened</span></button>
           <button type="button" className="v1-metric" onClick={() => library('read')}><strong>{completed}</strong><span>Completed</span></button>
           <button type="button" className="v1-metric" onClick={() => library('inbox')}><strong>{unfiled.length}</strong><span>Unfiled</span></button>
         </div>
@@ -72,22 +71,10 @@ export default function Overview() {
             day.setDate(day.getDate() - 6 + i);
             const key = day.toLocaleDateString();
             const count = read.filter(p => new Date(p.last_read_at!).toLocaleDateString() === key).length;
-            return <div key={i} title={`${key}: ${count} latest paper visits`}><span data-empty={count === 0 ? 'true' : undefined} style={{ height: Math.min(50, count ? 8 + count * 12 : 3) }} /><small>{day.toLocaleDateString('en', { weekday: 'short' })}</small></div>;
+            return <div key={i} title={`${key}: ${count} latest paper visits`}><span style={{ height: Math.min(54, 5 + count * 11) }} /><small>{day.toLocaleDateString('en', { weekday: 'narrow' })}</small></div>;
           })}
         </div>
         <p className="v1-week-note">Based on each paper&apos;s most recent visit</p>
-      </section>
-
-      <section className="glass-v1 v1-card v1-recent-card" aria-label="Recently added">
-        <CardHead label="Recently added" icon={<LibraryBig />} aside={<CardLink href="#/library" onClick={event => { event.preventDefault(); library('added'); }}>View all <ArrowRight /></CardLink>} />
-        <div className="v1-recent-list">
-          {recent.map(paper => <button type="button" key={paper.id} className="v1-recent-row" onClick={() => w.open(paper.id)}>
-            <FileText aria-hidden="true" />
-            <span className="v1-recent-copy"><strong title={paper.title}>{paper.short_title || paper.title}</strong><small>{paper.authors.slice(0, 2).join(', ') || 'Authors not set'}{paper.year ? ` · ${paper.year}` : ''}</small></span>
-            <StatusPill status={paper.status} />
-          </button>)}
-          {!recent.length && <div className="v1-overview-empty"><LibraryBig /><span>Your library starts here.</span><button type="button" className="v1-card-link" onClick={() => w.add()}>Add paper <Plus /></button></div>}
-        </div>
       </section>
 
       <section className="glass-v1 v1-card v1-collections-card" aria-label="Research collections">
@@ -101,6 +88,18 @@ export default function Overview() {
             </button>;
           })}
           {!collections.length && <div className="v1-overview-empty"><Folder /><span>A space for every research direction.</span><button type="button" className="v1-card-link" disabled={!w.client} onClick={() => w.setDialog({ type: 'category' })}>New collection <Plus /></button></div>}
+        </div>
+      </section>
+
+      <section className="glass-v1 v1-card v1-recent-card" aria-label="Recently added">
+        <CardHead label="Recently added" icon={<LibraryBig />} aside={<CardLink href="#/library" onClick={event => { event.preventDefault(); library('added'); }}>View all <ArrowRight /></CardLink>} />
+        <div className="v1-recent-list">
+          {recent.map(paper => <button type="button" key={paper.id} className="v1-recent-row" onClick={() => w.open(paper.id)}>
+            <FileText aria-hidden="true" />
+            <span className="v1-recent-copy"><strong title={paper.title}>{paper.short_title || paper.title}</strong><small>{paper.authors.slice(0, 2).join(', ') || 'Authors not set'}{paper.year ? ` · ${paper.year}` : ''}</small></span>
+            <StatusPill status={paper.status} />
+          </button>)}
+          {!recent.length && <div className="v1-overview-empty"><LibraryBig /><span>Your library starts here.</span><button type="button" className="v1-card-link" onClick={() => w.add()}>Add paper <Plus /></button></div>}
         </div>
       </section>
 

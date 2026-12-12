@@ -5,7 +5,7 @@ import './styles/motion.css';
 import './styles/background.css';
 import './styles/materials.css';
 import './styles/v1.css';
-import './styles/v2.css';
+import './styles/overview.css';
 import { createRoot } from 'react-dom/client';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { WorkspaceProvider, useWorkspace } from './app/workspace';
