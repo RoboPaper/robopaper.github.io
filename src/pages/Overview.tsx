@@ -31,7 +31,7 @@ export default function Overview() {
   const library = (scope: typeof w.scope = 'all') => { w.setScope(scope); w.setTag(''); location.hash = '/library'; };
 
   return <Main id="main" tabIndex={-1} className="v1-page v1-overview">
-    <PageHeader title="Overview" subtitle="A quiet research workspace for the papers, collections and threads you are following." />
+    <PageHeader title="Overview" subtitle="A quiet research workspace for the papers, collections and threads you are following." showReaderShortcut={false} />
     <div className="v1-overview-grid">
       <section className="glass-v1 v1-card v1-continue" aria-label="Continue reading">
         <CardHead label="Continue reading" icon={<BookOpen />} aside={<span className="v1-meta-row">{last ? date(last.last_read_at) : ''}</span>} />

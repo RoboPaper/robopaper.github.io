@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, LayoutDashboard, LibraryBig, Menu, Settings } from 'lucide-react';
+import { BookOpen, LayoutDashboard, LibraryBig, Menu, Settings } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { usePref } from '@/app/preferences';
@@ -7,12 +7,17 @@ import { Explorer } from '../Explorer';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../ui/sheet';
 import { SidebarProvider, useSidebar } from '../ui/sidebar';
 import { ThemeSwitch } from '../theme-switch';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import { NowReadingCard } from '../v1/NowReading';
 import type { WorkspacePage } from './application-shell';
 
 function Brand() {
+  const base = import.meta.env.BASE_URL;
   return <a href="#/" className="v1-brand-link" aria-label="RoboPaper home">
-    <span className="v1-brand-mark" aria-hidden="true">R</span>
+    <span className="v1-brand-mark" aria-hidden="true">
+      <img className="v1-brand-icon v1-brand-icon-light" src={`${base}robopaper-icon.svg`} alt="" width="38" height="38" />
+      <img className="v1-brand-icon v1-brand-icon-dark" src={`${base}robopaper-icon-dark.svg`} alt="" width="38" height="38" />
+    </span>
     <span className="v1-brand-copy">
       <span className="v1-brand-name">RoboPaper</span>
       <span className="v1-brand-workspace">Research workspace</span>
@@ -29,7 +34,8 @@ function NavItem({ href, label, active, icon, onClick, badge }: { href: string; 
 function SidebarContents({ page, selected, onNavigate }: { page: WorkspacePage; selected?: string; onNavigate?: () => void }) {
   const w = useWorkspace();
   const readerId = selected ?? w.openTabs[0] ?? w.lastPaper;
-  const readerLink = w.library.papers.some(p => p.id === readerId) ? '#/reader/' + encodeURIComponent(readerId) : '#/reader';
+  const readerPaper = w.library.papers.find(p => p.id === readerId);
+  const readerLink = readerPaper ? '#/reader/' + encodeURIComponent(readerPaper.id) : '#/reader';
   const openOverview = () => { w.setScope('all'); w.setTag(''); onNavigate?.(); };
   return <div className="v1-sidebar-inner">
     <div className="v1-brand">
@@ -42,22 +48,32 @@ function SidebarContents({ page, selected, onNavigate }: { page: WorkspacePage; 
         <NavItem href="#/library" label="Library" icon={<LibraryBig />} active={page === 'library'} onClick={() => { w.setScope('all'); w.setTag(''); onNavigate?.(); }} badge={String(w.library.papers.length)} />
         <NavItem href={readerLink} label="Reader" icon={<BookOpen />} active={page === 'reader'} onClick={() => { if (readerId) w.open(readerId); onNavigate?.(); }} />
       </nav>
-      {page === 'reader' && <NowReadingCard paperId={readerId} />}
       <p className="v1-side-label">Collections</p>
       <div className="v1-collections">
         <Explorer selected={page === 'reader' ? selected : undefined} onActivate={() => onNavigate?.()} />
       </div>
     </div>
+    {page === 'reader' && readerPaper && <div className="v1-sidebar-reader-card">
+      <NowReadingCard paperId={readerPaper.id} />
+    </div>}
     <div className="v1-sidebar-footer">
-      <div className="v1-sidebar-footer-row">
-        <div className="v1-theme"><ThemeSwitch /></div>
-        <a className="v1-nav-item" href="#/settings" aria-current={page === 'settings' ? 'page' : undefined} data-active={page === 'settings' ? 'true' : undefined} title="Settings" onClick={() => onNavigate?.()}><Settings /><span className="v1-nav-label">Settings</span></a>
+      <div className="v1-account-footer">
+        <a className="v1-profile" href="#/settings" aria-label={w.account ? `Workspace profile: ${w.account}` : 'Workspace profile'} title={w.account ?? 'Workspace profile'} onClick={() => onNavigate?.()}>
+          <span className="v1-avatar" aria-hidden="true">{(w.account ?? 'RP').replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'RP'}</span>
+          <span className="v1-profile-copy"><span className="v1-profile-name">{w.account ?? 'Workspace profile'}</span><span className="v1-profile-status">{w.client ? 'Private library connected' : 'GitHub disconnected'}</span></span>
+        </a>
+        <div className="v1-account-actions" role="group" aria-label="Account actions">
+          <ThemeSwitch />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <a className="v1-account-action" href="#/settings" aria-label="Settings" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => onNavigate?.()}>
+                <Settings aria-hidden="true" />
+              </a>
+            </TooltipTrigger>
+            <TooltipContent side='top' sideOffset={8}>Settings</TooltipContent>
+          </Tooltip>
+        </div>
       </div>
-      <a className="v1-profile" href="#/settings" aria-label={w.account ? `Workspace profile: ${w.account}` : 'Workspace profile'} onClick={() => onNavigate?.()}>
-        <span className="v1-avatar" aria-hidden="true">{(w.account ?? 'RP').replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'RP'}</span>
-        <span className="v1-profile-copy"><span className="v1-profile-name">{w.account ?? 'Workspace profile'}</span><span className="v1-profile-status">{w.client ? 'Private library connected' : 'GitHub disconnected'}</span></span>
-        <ChevronRight className="v1-profile-chevron" aria-hidden="true" />
-      </a>
     </div>
   </div>;
 }
