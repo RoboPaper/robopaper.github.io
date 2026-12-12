@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { connectedPage, mockGitHub } from "./mock-github";
+import { connectedPage, mockGitHub, seedConnection } from "./mock-github";
 import { fixtureLibrary } from "./fixtures/library";
 const shots = "docs/qa/v1/e2e";
 test("captures previous original home baseline", async ({ page }) => {
@@ -115,10 +115,10 @@ test("naturally sorts folders, nests papers and remembers disclosure state", asy
 test("keeps Inbox and tag facets alongside folders without duplicating loose papers", async ({
   page,
 }, info) => {
-  await connectedPage(page);
   const source = structuredClone(fixtureLibrary);
   source.papers[0].category_ids = [];
   await mockGitHub(page, source, { writable: true });
+  await seedConnection(page);
   await page.goto("/");
   await page
     .getByRole("button", { name: "Organize Inbox", exact: true })

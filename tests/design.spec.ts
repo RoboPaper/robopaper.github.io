@@ -162,3 +162,23 @@ test('keeps the original light glass theme across reload and routes', async ({ p
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('.v1-overview-grid .v1-card').first()).toHaveCSS('background-color', 'rgba(247, 245, 239, 0.64)');
 });
+
+test('keeps the Overview heading above the fixed photograph in Light Mode', async ({ page }) => {
+  await connectedPage(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => localStorage.setItem('rp:theme', JSON.stringify('light')));
+  await page.goto('/#/');
+  await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
+  await expect(page.getByText('A quiet research workspace for the papers, collections and threads you are following.', { exact: true })).toBeVisible();
+  const layers = await page.evaluate(() => {
+    const workspace = getComputedStyle(document.querySelector('.v1-workspace')!);
+    const background = getComputedStyle(document.querySelector('.app-background')!);
+    const title = getComputedStyle(document.querySelector('.v1-page-title')!);
+    return { workspacePosition: workspace.position, workspaceZ: workspace.zIndex, backgroundZ: background.zIndex, titleColor: title.color };
+  });
+  expect(layers).toEqual({ workspacePosition: 'relative', workspaceZ: '1', backgroundZ: '0', titleColor: 'rgb(41, 45, 48)' });
+  await page.goto('/#/library');
+  await expect(page.getByRole('heading', { name: 'Library', level: 1 })).toBeVisible();
+  await page.goto('/#/settings/appearance');
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+});

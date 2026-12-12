@@ -382,6 +382,8 @@ html[data-reader-immersive='true'] .v1-sidebar { display: none; }
 html[data-reader-immersive='true'] .v1-workspace { margin-inline-start: 0; padding-inline: var(--v1-page-gutter); }
 html[data-reader-immersive='true'] .v1-mobile-bar { display: none; }
 .v1-workspace {
+  position: relative;
+  z-index: 1;
   min-width: 0;
   flex: 1;
   margin-inline-start: calc(var(--v1-sidebar-width) + var(--v1-sidebar-gap) + var(--v1-page-gutter));

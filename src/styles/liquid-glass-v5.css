@@ -1,0 +1,539 @@
+/*
+ * RoboPaper Liquid Glass refinement (v5).
+ *
+ * This layer is deliberately narrow: it only touches the navigation shell,
+ * floating Reader chrome, existing overlays and existing form controls. Geometry,
+ * type, palette and routing stay owned by v1.css and the product components.
+ * The one stacking fix for the invisible Light heading lives in v1.css because
+ * it is a paint-order bug, not a material decision.
+ */
+
+/* -------------------------------------------------------------------------
+   Navigation shell: one pane of glass, not a stack of glass cards.
+   ------------------------------------------------------------------------- */
+.v1-sidebar {
+  background-color: var(--v1-sidebar-glass);
+  background-image:
+    radial-gradient(120% 62% at 0% 0%, rgba(255, 255, 255, .34), transparent 56%),
+    linear-gradient(146deg, rgba(255, 255, 255, .34), transparent 27%, transparent 66%, rgba(255, 255, 255, .065) 100%),
+    linear-gradient(90deg, rgba(255, 255, 255, .10), transparent 12%, transparent 88%, rgba(0, 0, 0, .025));
+  border-color: color-mix(in srgb, var(--v1-edge-hover) 80%, var(--v1-edge));
+  box-shadow:
+    0 34px 88px rgba(30, 24, 18, .23),
+    0 8px 24px rgba(30, 24, 18, .07),
+    inset 0 1px 0 rgba(255, 255, 255, .62),
+    inset 0 -1px 0 rgba(41, 45, 48, .10),
+    inset 18px 0 42px rgba(255, 255, 255, .045);
+  -webkit-backdrop-filter: blur(24px) saturate(176%) brightness(1.01);
+  backdrop-filter: blur(24px) saturate(176%) brightness(1.01);
+  transition:
+    border-color 180ms var(--motion-ease),
+    box-shadow 220ms var(--motion-ease),
+    background-color 220ms var(--motion-ease);
+}
+.dark .v1-sidebar {
+  background-color: var(--v1-sidebar-glass);
+  background-image:
+    radial-gradient(116% 60% at 0% 0%, rgba(255, 255, 255, .17), transparent 57%),
+    linear-gradient(146deg, rgba(255, 255, 255, .17), transparent 29%, transparent 64%, rgba(255, 255, 255, .035) 100%),
+    linear-gradient(90deg, rgba(255, 255, 255, .055), transparent 12%, transparent 88%, rgba(0, 0, 0, .06));
+  border-color: color-mix(in srgb, var(--v1-edge-hover) 88%, var(--v1-edge));
+  box-shadow:
+    0 38px 96px rgba(0, 0, 0, .48),
+    0 5px 20px rgba(0, 0, 0, .24),
+    inset 0 1px 0 rgba(255, 255, 255, .24),
+    inset 0 -1px 0 rgba(0, 0, 0, .32),
+    inset 18px 0 48px rgba(255, 255, 255, .025);
+  -webkit-backdrop-filter: blur(24px) saturate(156%) brightness(.99);
+  backdrop-filter: blur(24px) saturate(156%) brightness(.99);
+}
+.v1-sidebar.glass-v1::before {
+  top: 1px;
+  left: 6%;
+  right: 6%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .72) 16%, rgba(255, 255, 255, .96) 50%, rgba(255, 255, 255, .72) 84%, transparent);
+  opacity: .92;
+}
+.v1-sidebar.glass-v1::after {
+  background: linear-gradient(140deg, rgba(255, 255, 255, .94) 0%, rgba(255, 255, 255, .16) 24%, rgba(255, 255, 255, .025) 58%, rgba(255, 255, 255, .34) 100%);
+  opacity: .86;
+}
+.dark .v1-sidebar.glass-v1::before {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .28) 18%, rgba(255, 255, 255, .48) 50%, rgba(255, 255, 255, .24) 82%, transparent);
+  opacity: .9;
+}
+.dark .v1-sidebar.glass-v1::after {
+  background: linear-gradient(140deg, rgba(255, 255, 255, .42) 0%, rgba(255, 255, 255, .09) 26%, rgba(255, 255, 255, .015) 62%, rgba(255, 255, 255, .18) 100%);
+  opacity: .82;
+}
+@media (hover: hover) {
+  .v1-sidebar:hover {
+    border-color: var(--v1-specular);
+    box-shadow:
+      0 38px 96px rgba(30, 24, 18, .25),
+      0 10px 28px rgba(30, 24, 18, .08),
+      inset 0 1px 0 rgba(255, 255, 255, .72),
+      inset 0 -1px 0 rgba(41, 45, 48, .10),
+      inset 18px 0 42px rgba(255, 255, 255, .055);
+  }
+  .dark .v1-sidebar:hover {
+    border-color: var(--v1-specular);
+    box-shadow:
+      0 42px 104px rgba(0, 0, 0, .52),
+      0 6px 24px rgba(0, 0, 0, .26),
+      inset 0 1px 0 rgba(255, 255, 255, .30),
+      inset 0 -1px 0 rgba(0, 0, 0, .32),
+      inset 18px 0 48px rgba(255, 255, 255, .032);
+  }
+}
+.v1-sidebar .v1-nav-item {
+  color: color-mix(in srgb, var(--v1-text) 92%, transparent);
+}
+.v1-sidebar .v1-nav-item svg { opacity: .9; }
+/* Dense secondary copy needs a little more contrast over the photograph. */
+.v1-sidebar :is(.v1-side-label, .v1-brand-workspace, .v1-profile-status, .v1-nav-badge, .v1-now-meta),
+.v1-sidebar .v1-collections [data-slot='sidebar-group-label'] {
+  color: color-mix(in srgb, var(--v1-text) 82%, var(--v1-text-secondary));
+}
+.dark .v1-sidebar :is(.v1-side-label, .v1-brand-workspace, .v1-profile-status, .v1-nav-badge, .v1-now-meta),
+.dark .v1-sidebar .v1-collections [data-slot='sidebar-group-label'] {
+  color: var(--v1-text-secondary);
+}
+.v1-sidebar .v1-nav-item:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+.v1-sidebar .v1-nav-item:active {
+  transform: translateX(1px) scale(.995);
+}
+.v1-sidebar .v1-nav-item[data-active='true'] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .38),
+    inset 0 0 0 1px color-mix(in srgb, var(--v1-accent) 15%, transparent),
+    inset 0 -1px 0 rgba(0, 0, 0, .06),
+    0 5px 16px rgba(40, 26, 14, .10);
+}
+
+/* -------------------------------------------------------------------------
+   Reader workspace: a floating action dock and a quieter glass control rail.
+   ------------------------------------------------------------------------- */
+.v1-reader-top-actions {
+  border-radius: 13px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .14), transparent 72%),
+    color-mix(in srgb, var(--v1-glass-strong) 62%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--v1-edge) 76%, transparent),
+    inset 0 1px 0 var(--v1-edge-inner),
+    0 6px 18px rgba(30, 24, 18, .08);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  backdrop-filter: blur(14px) saturate(165%);
+  transition: box-shadow 180ms var(--motion-ease), border-color 180ms var(--motion-ease);
+}
+.dark .v1-reader-top-actions {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .08), transparent 72%),
+    color-mix(in srgb, var(--v1-glass-strong) 58%, transparent);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .16),
+    inset 0 1px 0 rgba(255, 255, 255, .18),
+    0 8px 22px rgba(0, 0, 0, .22);
+}
+.v1-pdf-toolbar {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .09), transparent 64%),
+    color-mix(in srgb, var(--v1-glass-solid) 80%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--v1-hairline) 80%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--v1-edge-inner),
+    inset 0 -1px 0 rgba(41, 45, 48, .06);
+  -webkit-backdrop-filter: blur(14px) saturate(158%);
+  backdrop-filter: blur(14px) saturate(158%);
+}
+.dark .v1-pdf-toolbar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .055), transparent 64%),
+    color-mix(in srgb, var(--v1-glass-solid) 82%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .12),
+    inset 0 -1px 0 rgba(0, 0, 0, .18);
+}
+.v1-tool-button {
+  transition:
+    background-color 160ms var(--motion-ease),
+    color 160ms var(--motion-ease),
+    box-shadow 160ms var(--motion-ease),
+    transform 140ms var(--motion-ease);
+}
+.v1-tool-button:hover:not(:disabled) {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--v1-edge) 62%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.v1-tool-button:active:not(:disabled) { transform: scale(.94); }
+.v1-tool-button[data-active='true'] {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--v1-accent) 26%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+.v1-context-panel {
+  background-image:
+    radial-gradient(120% 38% at 0% 0%, rgba(255, 255, 255, .16), transparent 58%),
+    linear-gradient(145deg, rgba(255, 255, 255, .12), transparent 42%, rgba(255, 255, 255, .025) 100%);
+  border-color: color-mix(in srgb, var(--v1-edge) 88%, transparent);
+  box-shadow:
+    0 26px 64px rgba(30, 24, 18, .18),
+    0 2px 8px rgba(30, 24, 18, .06),
+    inset 0 1px 0 var(--v1-edge-inner),
+    inset 0 0 0 1px color-mix(in srgb, var(--v1-edge) 24%, transparent),
+    inset 0 -1px 0 rgba(0, 0, 0, .05);
+}
+.dark .v1-context-panel {
+  background-image:
+    radial-gradient(120% 38% at 0% 0%, rgba(255, 255, 255, .075), transparent 58%),
+    linear-gradient(145deg, rgba(255, 255, 255, .055), transparent 44%, rgba(255, 255, 255, .012) 100%);
+  border-color: rgba(255, 255, 255, .18);
+  box-shadow:
+    0 28px 68px rgba(0, 0, 0, .32),
+    0 2px 8px rgba(0, 0, 0, .18),
+    inset 0 1px 0 rgba(255, 255, 255, .14),
+    inset 0 0 0 1px rgba(255, 255, 255, .05),
+    inset 0 -1px 0 rgba(0, 0, 0, .14);
+}
+.v1-context-panel.glass-v1[data-flat='true']::before {
+  display: block;
+  top: 1px;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .58) 18%, rgba(255, 255, 255, .82) 50%, rgba(255, 255, 255, .58) 82%, transparent);
+  opacity: .85;
+}
+.v1-context-panel.glass-v1[data-flat='true']::after {
+  display: block;
+  background: linear-gradient(140deg, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .12) 28%, rgba(255, 255, 255, .02) 62%, rgba(255, 255, 255, .20) 100%);
+  opacity: .72;
+}
+.dark .v1-context-panel.glass-v1[data-flat='true']::before {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .18) 18%, rgba(255, 255, 255, .34) 50%, rgba(255, 255, 255, .18) 82%, transparent);
+}
+.dark .v1-context-panel.glass-v1[data-flat='true']::after {
+  background: linear-gradient(140deg, rgba(255, 255, 255, .32) 0%, rgba(255, 255, 255, .08) 28%, rgba(255, 255, 255, .01) 62%, rgba(255, 255, 255, .13) 100%);
+}
+
+/* -------------------------------------------------------------------------
+   Existing overlays: menus, popovers, selects and dialogs.
+   ------------------------------------------------------------------------- */
+:is(
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='popover-content'],
+  [data-slot='select-content']
+) {
+  background:
+    radial-gradient(108% 72% at 0% 0%, rgba(255, 255, 255, .22), transparent 55%),
+    linear-gradient(145deg, rgba(255, 255, 255, .14), transparent 56%),
+    color-mix(in srgb, var(--v1-glass-solid) 84%, transparent);
+  border-color: color-mix(in srgb, var(--v1-edge-hover) 74%, var(--v1-edge));
+  box-shadow:
+    0 18px 44px rgba(30, 24, 18, .16),
+    0 2px 8px rgba(30, 24, 18, .06),
+    inset 0 1px 0 var(--v1-edge-inner),
+    inset 0 -1px 0 rgba(0, 0, 0, .06);
+  -webkit-backdrop-filter: blur(18px) saturate(168%);
+  backdrop-filter: blur(18px) saturate(168%);
+}
+.dark :is(
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='popover-content'],
+  [data-slot='select-content']
+) {
+  background:
+    radial-gradient(108% 72% at 0% 0%, rgba(255, 255, 255, .10), transparent 56%),
+    linear-gradient(145deg, rgba(255, 255, 255, .07), transparent 58%),
+    color-mix(in srgb, var(--v1-glass-solid) 86%, transparent);
+  border-color: color-mix(in srgb, var(--v1-edge-hover) 64%, var(--v1-edge));
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, .38),
+    0 2px 8px rgba(0, 0, 0, .22),
+    inset 0 1px 0 rgba(255, 255, 255, .13),
+    inset 0 -1px 0 rgba(0, 0, 0, .16);
+}
+:is(
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='popover-content'],
+  [data-slot='select-content']
+)[data-state='open'] {
+  animation-duration: 190ms;
+  animation-timing-function: var(--motion-spring);
+}
+:is(
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='popover-content'],
+  [data-slot='select-content']
+)[data-state='closed'] {
+  animation-duration: 150ms;
+  animation-timing-function: var(--motion-ease);
+}
+:is([data-slot='dropdown-menu-item'], [data-slot='select-item']) {
+  border-radius: 8px;
+  transition: background-color 150ms var(--motion-ease), box-shadow 150ms var(--motion-ease), color 150ms var(--motion-ease);
+}
+:is([data-slot='dropdown-menu-item'], [data-slot='select-item']):focus,
+:is([data-slot='dropdown-menu-item'], [data-slot='select-item'])[data-highlighted] {
+  background: color-mix(in srgb, var(--v1-accent-soft) 78%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+  color: var(--v1-text);
+}
+.dark :is([data-slot='dropdown-menu-item'], [data-slot='select-item']):focus,
+.dark :is([data-slot='dropdown-menu-item'], [data-slot='select-item'])[data-highlighted] {
+  background: color-mix(in srgb, var(--v1-accent-soft) 92%, transparent);
+}
+:is([data-slot='dropdown-menu-separator'], [data-slot='select-separator']) {
+  background-color: color-mix(in srgb, var(--v1-hairline) 82%, transparent);
+}
+[data-slot='popover-content'] [data-slot='command-item'] {
+  border-radius: 8px;
+  transition: background-color 150ms var(--motion-ease), box-shadow 150ms var(--motion-ease);
+}
+[data-slot='popover-content'] [data-slot='command-item'][data-selected='true'] {
+  background: color-mix(in srgb, var(--v1-accent-soft) 78%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+[data-slot='popover-content'] [data-slot='command-input-wrapper'] {
+  border-bottom-color: color-mix(in srgb, var(--v1-hairline) 82%, transparent);
+}
+
+[data-slot='dialog-content'] {
+  background:
+    radial-gradient(110% 70% at 0% 0%, rgba(255, 255, 255, .20), transparent 54%),
+    linear-gradient(145deg, rgba(255, 255, 255, .13), transparent 48%),
+    color-mix(in srgb, var(--v1-glass-solid) 90%, transparent);
+  border-color: color-mix(in srgb, var(--v1-edge-hover) 72%, var(--v1-edge));
+  box-shadow:
+    var(--v1-shadow),
+    inset 0 1px 0 var(--v1-edge-inner),
+    inset 0 -1px 0 rgba(0, 0, 0, .06);
+  -webkit-backdrop-filter: blur(22px) saturate(162%);
+  backdrop-filter: blur(22px) saturate(162%);
+}
+.dark [data-slot='dialog-content'] {
+  background:
+    radial-gradient(110% 70% at 0% 0%, rgba(255, 255, 255, .085), transparent 54%),
+    linear-gradient(145deg, rgba(255, 255, 255, .06), transparent 50%),
+    color-mix(in srgb, var(--v1-glass-solid) 90%, transparent);
+  border-color: color-mix(in srgb, var(--v1-edge-hover) 64%, var(--v1-edge));
+  box-shadow:
+    var(--v1-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, .14),
+    inset 0 -1px 0 rgba(0, 0, 0, .16);
+}
+
+/* -------------------------------------------------------------------------
+   Existing Settings controls and the Reader split toggle.
+   ------------------------------------------------------------------------- */
+main[data-page='settings'] [data-slot='select-trigger'],
+[data-slot='dialog-content'] [data-slot='select-trigger'] {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, .16), transparent 50%),
+    color-mix(in srgb, var(--v1-glass-strong) 78%, transparent);
+  border-color: color-mix(in srgb, var(--v1-text) 18%, var(--v1-edge));
+  box-shadow:
+    inset 0 1px 0 var(--v1-edge-inner),
+    0 2px 8px rgba(30, 24, 18, .05);
+  -webkit-backdrop-filter: blur(12px) saturate(158%);
+  backdrop-filter: blur(12px) saturate(158%);
+  transition: border-color 160ms var(--motion-ease), box-shadow 160ms var(--motion-ease), background-color 160ms var(--motion-ease);
+}
+main[data-page='settings'] [data-slot='select-trigger']:hover,
+[data-slot='dialog-content'] [data-slot='select-trigger']:hover {
+  border-color: var(--v1-edge-hover);
+  box-shadow:
+    inset 0 1px 0 var(--v1-edge-inner),
+    0 4px 12px rgba(30, 24, 18, .08);
+}
+.dark main[data-page='settings'] [data-slot='select-trigger'],
+[data-slot='dialog-content'] [data-slot='select-trigger'] {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, .08), transparent 50%),
+    color-mix(in srgb, var(--v1-glass-strong) 72%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .14),
+    0 2px 8px rgba(0, 0, 0, .16);
+}
+main[data-page='settings'] [data-slot='checkbox'] {
+  border-color: color-mix(in srgb, var(--v1-text) 34%, var(--v1-edge));
+  background: color-mix(in srgb, var(--v1-glass-strong) 82%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--v1-edge-inner),
+    0 1px 3px rgba(30, 24, 18, .08);
+  transition: background-color 180ms var(--motion-ease), border-color 180ms var(--motion-ease), box-shadow 180ms var(--motion-ease);
+}
+.dark main[data-page='settings'] [data-slot='checkbox'] { border-color: rgba(255, 255, 255, .28); }
+main[data-page='settings'] [data-slot='checkbox'][data-state='checked'] {
+  border-color: color-mix(in srgb, var(--v1-accent) 58%, var(--v1-edge));
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, .30), transparent 48%),
+    var(--v1-accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .38),
+    0 0 0 3px var(--v1-accent-soft);
+}
+main[data-page='settings'] [data-slot='button']:active:not(:disabled) {
+  transform: scale(.985);
+}
+main[data-page='settings'] [data-slot='button'][data-variant='default'] {
+  background-image: linear-gradient(150deg, rgba(255, 255, 255, .24), transparent 42%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .30),
+    inset 0 -6px 14px rgba(76, 35, 9, .08),
+    0 6px 16px color-mix(in srgb, var(--v1-accent) 22%, transparent);
+  transition: transform 150ms var(--motion-ease), filter 160ms var(--motion-ease), box-shadow 160ms var(--motion-ease);
+}
+main[data-page='settings'] [data-slot='button'][data-variant='default']:hover:not(:disabled) {
+  filter: brightness(1.035);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .38),
+    inset 0 -6px 14px rgba(76, 35, 9, .07),
+    0 9px 22px color-mix(in srgb, var(--v1-accent) 28%, transparent);
+}
+.dark main[data-page='settings'] [data-slot='button'][data-variant='default'] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .20),
+    inset 0 -6px 14px rgba(0, 0, 0, .18),
+    0 6px 16px rgba(0, 0, 0, .20);
+}
+main[data-page='settings'] [data-slot='button'][data-variant='outline'] {
+  background-color: color-mix(in srgb, var(--v1-glass-strong) 58%, transparent);
+  border-color: color-mix(in srgb, var(--v1-text) 16%, var(--v1-edge));
+  box-shadow:
+    inset 0 1px 0 var(--v1-edge-inner),
+    0 2px 8px rgba(30, 24, 18, .05);
+}
+main[data-page='settings'] [data-slot='button'][data-variant='outline']:hover:not(:disabled) {
+  border-color: var(--v1-edge-hover);
+  box-shadow:
+    inset 0 1px 0 var(--v1-edge-inner),
+    0 4px 12px rgba(30, 24, 18, .08);
+}
+.dark main[data-page='settings'] [data-slot='button'][data-variant='outline'] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .12),
+    0 2px 8px rgba(0, 0, 0, .14);
+}
+.reader-view-switch {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, .15), transparent 52%),
+    color-mix(in srgb, var(--v1-glass-quiet) 84%, transparent);
+  border-color: var(--v1-edge);
+  box-shadow:
+    inset 0 1px 0 var(--v1-edge-inner),
+    inset 0 -1px 0 rgba(0, 0, 0, .05),
+    0 2px 8px rgba(30, 24, 18, .05);
+  -webkit-backdrop-filter: blur(10px) saturate(155%);
+  backdrop-filter: blur(10px) saturate(155%);
+  transition: border-color 180ms var(--motion-ease), box-shadow 180ms var(--motion-ease);
+}
+.reader-view-switch-knob {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, .52), transparent 54%),
+    color-mix(in srgb, var(--v1-accent-soft) 76%, var(--v1-glass-strong));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .46),
+    0 2px 5px rgba(45, 36, 26, .12);
+  transition: transform 240ms var(--motion-spring), background-color 220ms var(--motion-ease), box-shadow 220ms var(--motion-ease);
+}
+.dark .reader-view-switch {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, .08), transparent 52%),
+    color-mix(in srgb, var(--v1-glass-quiet) 88%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .12),
+    inset 0 -1px 0 rgba(0, 0, 0, .2),
+    0 2px 8px rgba(0, 0, 0, .16);
+}
+.dark .reader-view-switch-knob {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, .20), transparent 54%),
+    color-mix(in srgb, var(--v1-accent-soft) 84%, var(--v1-glass-strong));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .20),
+    0 2px 5px rgba(0, 0, 0, .22);
+}
+
+/* -------------------------------------------------------------------------
+   Accessibility fallbacks must come last so this layer never undoes them.
+   ------------------------------------------------------------------------- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .v1-sidebar,
+  .dark .v1-sidebar,
+  .v1-pdf-toolbar,
+  .dark .v1-pdf-toolbar,
+  .v1-reader-top-actions,
+  .dark .v1-reader-top-actions,
+  .v1-context-panel,
+  .dark .v1-context-panel,
+  [data-slot='dialog-content'],
+  .dark [data-slot='dialog-content'],
+  main[data-page='settings'] [data-slot='select-trigger'],
+  [data-slot='dialog-content'] [data-slot='select-trigger'],
+  .dark main[data-page='settings'] [data-slot='select-trigger'],
+  .dark [data-slot='dialog-content'] [data-slot='select-trigger'],
+  main[data-page='settings'] [data-slot='checkbox'],
+  .dark main[data-page='settings'] [data-slot='checkbox'],
+  .reader-view-switch,
+  .dark .reader-view-switch,
+  :is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'], [data-slot='popover-content'], [data-slot='select-content']),
+  .dark :is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'], [data-slot='popover-content'], [data-slot='select-content']) {
+    background: var(--v1-glass-solid) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .v1-sidebar,
+  .dark .v1-sidebar,
+  .v1-pdf-toolbar,
+  .dark .v1-pdf-toolbar,
+  .v1-reader-top-actions,
+  .dark .v1-reader-top-actions,
+  .v1-context-panel,
+  .dark .v1-context-panel,
+  [data-slot='dialog-content'],
+  .dark [data-slot='dialog-content'],
+  main[data-page='settings'] [data-slot='select-trigger'],
+  [data-slot='dialog-content'] [data-slot='select-trigger'],
+  .dark main[data-page='settings'] [data-slot='select-trigger'],
+  .dark [data-slot='dialog-content'] [data-slot='select-trigger'],
+  main[data-page='settings'] [data-slot='checkbox'],
+  .reader-view-switch,
+  .dark .reader-view-switch,
+  :is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'], [data-slot='popover-content'], [data-slot='select-content']),
+  .dark :is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'], [data-slot='popover-content'], [data-slot='select-content']) {
+    background: var(--v1-glass-solid) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .v1-sidebar.glass-v1::before,
+  .v1-sidebar.glass-v1::after,
+  .v1-context-panel.glass-v1[data-flat='true']::before,
+  .v1-context-panel.glass-v1[data-flat='true']::after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v1-sidebar,
+  .v1-tool-button,
+  main[data-page='settings'] [data-slot='select-trigger'],
+  [data-slot='dialog-content'] [data-slot='select-trigger'],
+  main[data-page='settings'] [data-slot='checkbox'],
+  .reader-view-switch,
+  .reader-view-switch-knob,
+  :is([data-slot='dropdown-menu-item'], [data-slot='select-item']) {
+    transition: none !important;
+  }
+}
