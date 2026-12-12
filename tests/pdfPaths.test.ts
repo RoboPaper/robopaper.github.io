@@ -136,6 +136,18 @@ describe('PDF path normalization on commit', () => {
     expect(writes.filter(write => write.path === 'pdfs/VLA/Other.pdf')).toHaveLength(0);
   });
 
+  it('moves retained PDFs to Uncategorized when a collection is deleted', () => {
+    const p = paper('p1', 'Paper', ['vla'], 'pdfs/VLA/Paper.pdf');
+    const data = library([p]);
+    data.categories = [];
+    data.papers[0].category_ids = [];
+    const writes: Parameters<typeof normalizePdfPaths>[1] = [];
+    normalizePdfPaths(data, writes, 'RoboPaper/paper-library');
+    expect(data.papers[0].pdf.path).toBe('pdfs/Uncategorized/Paper.pdf');
+    expect(writes).toContainEqual({ path: 'pdfs/Uncategorized/Paper.pdf', data: null, from: 'pdfs/VLA/Paper.pdf' });
+    expect(writes).toContainEqual({ path: 'pdfs/VLA/Paper.pdf', data: null });
+  });
+
   it('does not overwrite a pending upload or another paper with the same title', () => {
     const first = paper('p1', 'Same title', ['vla'], 'pdfs/old/one.pdf');
     const second = paper('p2', 'Same title', ['vla'], 'pdfs/old/two.pdf');
