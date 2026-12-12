@@ -41,32 +41,6 @@ export type Status = Paper['status'];
 export type Library = { papers: Paper[]; categories: Category[]; tags: Tag[] };
 export const emptyLibrary: Library = { papers: [], categories: [], tags: [] };
 
-/** A readable, cross-platform filename segment while keeping Unicode titles. */
-export function pdfSlug(value: string, limit = 120) {
-  const cleaned = value.normalize('NFKC').trim()
-    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^[.\-_\s]+|[.\-_\s]+$/g, '');
-  return (Array.from(cleaned || 'paper').slice(0, limit).join('').replace(/[.\-_\s]+$/g, '')) || 'paper';
-}
-
-/** Use the first category as the folder and the paper title as the filename. */
-export function pdfPathFor(paper: Pick<Editable, 'title' | 'category_ids'>, categories: Category[]) {
-  const category = categories.find(item => item.id === paper.category_ids[0]);
-  const stem = paper.title.replace(/\.pdf$/i, '');
-  return `pdfs/${pdfSlug(category?.name ?? 'Uncategorized', 80)}/${pdfSlug(stem, 120)}.pdf`;
-}
-
-export function uniquePdfPath(desired: string, used: Set<string>) {
-  if (!used.has(desired.toLowerCase())) return desired;
-  const stem = desired.slice(0, -4);
-  for (let index = 2; ; index++) {
-    const candidate = `${stem}-${index}.pdf`;
-    if (!used.has(candidate.toLowerCase())) return candidate;
-  }
-}
-
 export function parseArxiv(value: string) {
   let raw = value.trim().replace(/^arxiv:\s*/i, '');
   if (/^(?:www\.|export\.)?arxiv\.org\//i.test(raw)) raw = 'https://' + raw;
@@ -132,3 +106,6 @@ export function download(blob: Blob, name: string) {
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// Backwards-compatible path API. New code imports these from services/pdfPaths.
+export { pdfPathFor, pdfSlug, resolvePdfStoragePath, uniquePdfPath } from './pdfPaths';

@@ -1,11 +1,12 @@
-import { indexes, pdfPathFor, uniquePdfPath, validateLibrary } from './model';
+import { indexes, validateLibrary } from './model';
+import { resolvePdfStoragePath, uniquePdfPath } from './pdfPaths';
 import type { Library, Paper } from './model';
 
 export type Target = { owner: string; repo: string; branch: string };
 export const defaultTarget: Target = { owner: 'RoboPaper', repo: 'paper-library', branch: 'main' };
 type SHA = { sha: string };
 type TreeEntry = { path: string; mode: '100644'; type: 'blob'; sha: string | null };
-type Write = { path: string; data: Uint8Array | null; from?: string };
+export type Write = { path: string; data: Uint8Array | null; from?: string };
 export type Change = (fresh: Library) => { library: Library; files?: Write[] };
 
 export class GitHubError extends Error {
@@ -20,20 +21,21 @@ export function base64(data: Uint8Array) {
   for (let i = 0; i < data.length; i += 8192) segments.push(String.fromCharCode(...data.subarray(i, i + 8192)));
   return btoa(segments.join(''));
 }
-const pathEncode = (path: string) => path.split('/').map(encodeURIComponent).join('/');
+/** Encode each POSIX path segment; never let a filename inject a URL separator. */
+export const encodeGitHubPath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
 const raw = 'application/vnd.github.raw+json';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/** Keep existing PDFs in sync with title/category changes and legacy paths. */
-function normalizePdfPaths(library: Library, writes: Write[], repository: string) {
+/** Keep existing PDFs in sync with title/collection changes and legacy flat paths. */
+export function normalizePdfPaths(library: Library, writes: Write[], repository: string) {
   const pending = new Set(writes.filter(write => write.data !== null).map(write => write.path.toLowerCase()));
   const reserved = new Set(library.papers.map(paper => paper.pdf.path.toLowerCase()));
   for (const paper of library.papers) {
     if (paper.pdf.repository.toLowerCase() !== repository.toLowerCase()) continue;
     const used = new Set(reserved);
     used.delete(paper.pdf.path.toLowerCase());
-    const desired = uniquePdfPath(pdfPathFor(paper, library.categories), used);
+    const desired = uniquePdfPath(resolvePdfStoragePath(paper, library.categories), used);
     if (desired === paper.pdf.path || pending.has(paper.pdf.path.toLowerCase())) continue;
     writes.push({ path: desired, data: null, from: paper.pdf.path });
     writes.push({ path: paper.pdf.path, data: null });
@@ -129,12 +131,12 @@ export class GitHub {
   }
 
   async head() {
-    const ref = await this.json<{ object: SHA }>(`${this.prefix}/git/ref/heads/${pathEncode(this.target.branch)}`);
+    const ref = await this.json<{ object: SHA }>(`${this.prefix}/git/ref/heads/${encodeGitHubPath(this.target.branch)}`);
     return ref.object.sha;
   }
 
   async content(path: string, ref: string, repo = this.repository, signal?: AbortSignal) {
-    return this.request(`/repos/${repo}/contents/${pathEncode(path)}?ref=${encodeURIComponent(ref)}`, { accept: raw, signal });
+    return this.request(`/repos/${repo}/contents/${encodeGitHubPath(path)}?ref=${encodeURIComponent(ref)}`, { accept: raw, signal });
   }
 
   async snapshot() {
@@ -216,7 +218,7 @@ export class GitHub {
       const commit = await this.json<SHA>(`${this.prefix}/git/commits`, { method: 'POST', payload: { message, tree: built.sha, parents: [head] } });
       let advanced = false;
       try {
-        const ref = await this.json<{ object: SHA }>(`${this.prefix}/git/refs/heads/${pathEncode(this.target.branch)}`, {
+        const ref = await this.json<{ object: SHA }>(`${this.prefix}/git/refs/heads/${encodeGitHubPath(this.target.branch)}`, {
           method: 'PATCH', payload: { sha: commit.sha, force: false },
         });
         advanced = ref.object.sha === commit.sha;
@@ -270,7 +272,7 @@ export class GitHub {
           if (run.conclusion !== 'success' || !out.ok) throw new Error(out.error || `Workflow finished with ${run.conclusion}.`);
           return out.value;
         } finally {
-          await this.request(`${this.prefix}/git/refs/heads/${pathEncode(resultRef)}`, { method: 'DELETE' }).catch(() => undefined);
+          await this.request(`${this.prefix}/git/refs/heads/${encodeGitHubPath(resultRef)}`, { method: 'DELETE' }).catch(() => undefined);
         }
       }
       onStatus(run?.status === 'in_progress'

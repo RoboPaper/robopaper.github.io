@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { base64, digest } from '../src/services/github';
 import { fixtureLibrary, makePdf } from './fixtures/library';
-import { bibtex, parseArxiv, pdfPathFor, uniquePdfPath, validateLibrary } from '../src/services/model';
+import { bibtex, parseArxiv, validateLibrary } from '../src/services/model';
+import { pdfPathFor, uniquePdfPath } from '../src/services/pdfPaths';
 import { paperPatch } from '../src/app/workspace';
 
 describe('Versioned library data', () => {

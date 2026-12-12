@@ -9,7 +9,7 @@
 
 ## Add and organize papers
 
-Choose **Add paper → Upload PDF**, select or drop a file up to 25 MiB, confirm the embedded metadata, and add a title if the PDF has none. Use **Preview** to inspect the local PDF and **Save paper** to commit it. One paper can belong to multiple categories. Fill **New root category** or **New tags** to create and assign them in the same commit. PDFs are committed as `pdfs/<primary category>/<paper title>.pdf`; duplicate names get a numeric suffix. Renaming a category or paper title, or changing its primary category, moves the PDF in the same commit.
+Choose **Add paper → Upload PDF**, select or drop a file up to 25 MiB, confirm the embedded metadata, and add a title if the PDF has none. Use **Preview** to inspect the local PDF and **Save paper** to commit it. One paper can belong to multiple categories. Fill **New root category** or **New tags** to create and assign them in the same commit. PDFs are committed below the complete primary collection chain, for example `pdfs/VLA/Memory-VLA/<paper title>.pdf`. The first collection is the primary collection; papers with no collection use `pdfs/Uncategorized/`. Duplicate filenames get a numeric suffix. Renaming a collection, changing its parent, or changing a paper's primary collection moves the affected PDFs in the same commit.
 
 Choose **Add paper → Import arXiv** and enter an abstract URL, PDF URL, identifier or versioned identifier. Select **Fetch metadata**, edit the resolved fields, then **Confirm import**. GitHub Actions downloads the confirmed version and commits the PDF and indexes. For a newer version of an existing paper, RoboPaper keeps its identifier, rating, reading status, notes, reading position and assigned categories/tags.
 
