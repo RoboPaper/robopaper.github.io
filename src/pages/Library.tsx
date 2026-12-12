@@ -57,9 +57,10 @@ export default function Library() {
     ['In Progress', papers.filter(p => p.status === 'reading').length, 'reading'],
     ['To Read', papers.filter(p => p.status === 'unread').length, 'unread'],
   ] as const;
+  // Collection and tag scope live in one place for the whole workspace (the
+  // explorer and the library rail). Keeping duplicate table facets here made
+  // the same two filters appear twice and let their states drift apart.
   const facets: Facet[] = [
-    {columnId:'Category', title:'Collection', options: categories.map(c => ({value:c.id, label:c.name}))},
-    {columnId:'Tags', title:'Tags', options: tags.map(t => ({value:t.id, label:t.name}))},
     {columnId:'Importance', title:'Importance', options: [0,1,2,3,4,5,'4+'].map(value => ({value:String(value), label:value === 0 ? 'Unrated' : value + (value === 1 ? ' star' : ' stars')}))},
     {columnId:'Status', title:'Status', options: statuses.map(s => ({value:s, label:statusLabel[s]}))},
   ];
@@ -92,7 +93,7 @@ export default function Library() {
       filterFn:(row, _, ids:string[]) => ids.some(id => row.original.category_ids.some(key => descendants.get(id)?.has(key))),
       cell:({row}) => <div className="grid gap-0.5">{row.original.category_ids.map(id => {
         const category = catMap.get(id);
-        return category && <button type="button" key={id} onClick={() => w.setScope(`category:${id}`)} title={category.name}
+        return category && <button type="button" key={id} onClick={() => { w.setScope(`category:${id}`); w.setTag(''); }} title={category.name}
           className="truncate text-start text-xs text-muted-foreground hover:text-foreground hover:underline">{category.name}</button>;
       })}</div>},
     {id:'Tags', size:widths.Tags, accessorFn:p => tagMap.get(p.tag_ids[0])?.name ?? '', getUniqueValues:p => p.tag_ids,
@@ -174,7 +175,7 @@ export default function Library() {
             {w.scope !== 'all' && <button type="button" className="glass-pill glass-pill--sm" onClick={() => w.setScope('all')}>Clear scope {w.scope.startsWith('category:') ? '· ' + catMap.get(w.scope.slice(9))?.name : ''}</button>}
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" className="glass-pill glass-pill--sm" onClick={() => w.add('arxiv')}><CloudDownload aria-hidden="true" />Import</button>
+            <button type="button" className="glass-pill glass-pill--sm" onClick={() => w.add('arxiv')}><CloudDownload aria-hidden="true" />Import arXiv</button>
             <button type="button" className="glass-pill glass-pill--sm" data-active={compact ? 'true' : undefined} aria-pressed={compact} onClick={() => setCompact(!compact)}>Compact</button>
           </div>
         </div>

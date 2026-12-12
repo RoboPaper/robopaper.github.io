@@ -144,7 +144,17 @@
   .v1-overview .v1-shortcuts { min-height: 210px; }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1040px) {
+  /* The two-column tablet layout is narrower than the desktop Bento cells.
+     Let long titles use their natural height instead of silently clipping. */
+  .v1-overview .v1-recent-copy strong {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+  }
+}
+
+@media (max-width: 900px) {
   .v1-overview { height: auto; min-height: 0; }
   .v1-overview .v1-overview-grid {
     display: grid;
@@ -167,4 +177,12 @@
   .v1-overview .v1-collections-card { padding: 22px; }
   .v1-overview .v1-collection-row { min-height: 36px; padding: 4px 6px; }
   .v1-overview .v1-recent-card { padding: 22px; }
+  /* On a narrow screen a two-line clamp silently cut longer paper titles.
+     Let the row grow instead: the card keeps its minimum height and adds the
+     lines it actually needs. */
+  .v1-overview .v1-recent-copy strong {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+  }
 }

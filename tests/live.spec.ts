@@ -201,7 +201,7 @@ test('dispatches arXiv Actions from the browser and verifies the resulting index
   test.skip(!source, 'Set an arXiv ID missing from the isolated branch, or a newer version.');
   await connect(page);
   await page.getByRole('link', {name:'Overview', exact:true}).click();
-  await page.getByRole('button',{name:'Import',exact:true}).click();
+  await page.getByRole('button',{name:'Import arXiv',exact:true}).click();
   const dialog = page.getByRole('dialog',{name:'Add paper'});
   await dialog.getByLabel('arXiv URL or identifier').fill(source!);
   await captureDialog(page, 'add-paper-arxiv');

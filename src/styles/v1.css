@@ -7,12 +7,16 @@
   --v1-text-secondary: #52595d;
   --v1-accent: #c8793e;
   --v1-accent-strong: #a85f2d;
+  --v1-accent-text: #a15a2a;
   --v1-accent-soft: rgba(200, 121, 62, .13);
   --v1-on-accent: #2a180c;
   --v1-glass: rgba(247, 245, 239, .64);
   --v1-glass-strong: rgba(251, 249, 244, .78);
   --v1-glass-quiet: rgba(247, 245, 239, .44);
   --v1-glass-solid: rgba(248, 247, 243, .95);
+  /* Content Surface: quiet, high-opacity material for dense reading and tables. */
+  --v1-content: rgba(248, 246, 241, .92);
+  --v1-content-blur: 10px;
   --v1-edge: rgba(255, 255, 255, .62);
   --v1-edge-inner: rgba(255, 255, 255, .50);
   --v1-edge-low: rgba(41, 45, 48, .10);
@@ -101,15 +105,18 @@
   --v1-bg: #0b0e10;
   --v1-bg-scrim: rgba(13, 17, 20, .34);
   --v1-text: #f5f4f0;
-  --v1-text-secondary: #bec5ca;
+  --v1-text-secondary: #cbd1d5;
   --v1-accent: #e7954f;
   --v1-accent-strong: #f0a765;
+  --v1-accent-text: #f0a765;
   --v1-accent-soft: rgba(231, 149, 79, .16);
   --v1-on-accent: #20160f;
-  --v1-glass: rgba(13, 17, 20, .56);
-  --v1-glass-strong: rgba(16, 20, 23, .72);
-  --v1-glass-quiet: rgba(13, 17, 20, .38);
-  --v1-glass-solid: rgba(18, 21, 24, .95);
+  --v1-glass: rgba(13, 17, 20, .74);
+  --v1-glass-strong: rgba(16, 20, 23, .86);
+  --v1-glass-quiet: rgba(13, 17, 20, .62);
+  --v1-glass-solid: rgba(18, 21, 24, .96);
+  --v1-content: rgba(14, 18, 21, .94);
+  --v1-content-blur: 10px;
   --v1-edge: rgba(255, 255, 255, .30);
   --v1-edge-inner: rgba(255, 255, 255, .18);
   --v1-edge-low: rgba(255, 255, 255, .08);
@@ -123,7 +130,7 @@
   --v1-photo-veil: none;
   --v1-vignette: none;
   --v1-progress: #e7954f;
-  --v1-sidebar-glass: rgba(11, 15, 18, .56);
+  --v1-sidebar-glass: rgba(11, 15, 18, .72);
   --v1-sheen: .13;
   --v1-sheen-low: .03;
   --v1-specular: rgba(255, 255, 255, .52);
@@ -194,6 +201,9 @@
   filter: none;
   transform: scale(1.01);
 }
+/* Dark surfaces are translucent by design; a deeper photograph keeps white
+   type and muted labels above 4.5:1 without turning the shell into a flat panel. */
+.dark .v1-scene-photo { filter: brightness(.62) saturate(.92) contrast(1.02); }
 
 /* ---------- Floating glass material ---------- */
 .glass-v1 {
@@ -211,7 +221,7 @@
     inset 0 0 46px rgba(255, 255, 255, .035);
   -webkit-backdrop-filter: blur(var(--v1-blur)) saturate(var(--v1-saturate));
   backdrop-filter: blur(var(--v1-blur)) saturate(var(--v1-saturate));
-  transition: transform 320ms var(--motion-ease), box-shadow 320ms var(--motion-ease), border-color 320ms var(--motion-ease);
+  transition: transform 220ms var(--motion-ease), box-shadow 220ms var(--motion-ease), border-color 220ms var(--motion-ease);
 }
 .glass-v1 > * { position: relative; z-index: 2; }
 /* A single crisp specular line along the top lip. */
@@ -257,6 +267,22 @@
   .glass-v1::before { opacity: .5; }
   .glass-v1::after { display: none; }
 }
+
+/* Content Surface. Dense paper tables and the PDF stage sit on the quietest
+   material: a warm, near-opaque fill with a shallow blur. It is deliberately
+   not another Glass Card, so the sidebar and Overview cards keep the optical
+   depth while reading keeps the contrast. */
+.v1-library-panel,
+.v1-pdf-panel {
+  background-color: var(--v1-content);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .10), transparent 42%);
+  -webkit-backdrop-filter: blur(var(--v1-content-blur)) saturate(118%);
+  backdrop-filter: blur(var(--v1-content-blur)) saturate(118%);
+}
+.v1-library-panel::before,
+.v1-library-panel::after,
+.v1-pdf-panel::before,
+.v1-pdf-panel::after { display: none; }
 
 /* ---------- Controls ---------- */
 .glass-pill, .primary-action { position: relative; overflow: hidden; }
@@ -514,7 +540,7 @@ html[data-reader-immersive='true'] .v1-mobile-bar { display: none; }
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--v1-text-secondary);
-  transition: background-color 160ms var(--motion-ease), border-color 160ms var(--motion-ease), color 160ms var(--motion-ease), transform 120ms var(--motion-ease);
+  transition: background-color 160ms var(--motion-ease), border-color 160ms var(--motion-ease), color 160ms var(--motion-ease), transform 140ms var(--motion-ease);
 }
 .v1-account-action:hover { background: var(--surface-hover); border-color: var(--v1-hairline); color: var(--v1-text); }
 .v1-account-action:active { transform: scale(.94); }
@@ -579,7 +605,7 @@ html[data-reader-immersive='true'] .v1-mobile-bar { display: none; }
 .v1-card-title { margin: 10px 0 0; color: var(--v1-text); font-size: 1.12rem; font-weight: 620; line-height: 1.24; letter-spacing: -.03em; }
 .v1-card-body { color: var(--v1-text-secondary); font-size: .78rem; line-height: 1.5; }
 .v1-card-link { display: inline-flex; align-items: center; gap: 5px; color: var(--v1-text-secondary); font-size: .70rem; font-weight: 600; transition: color 160ms var(--motion-ease); }
-.v1-card-link:hover { color: var(--v1-accent); }
+.v1-card-link:hover { color: var(--v1-accent-text); }
 .v1-card-link svg { width: 13px; height: 13px; }
 .v1-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--v1-text-secondary); font-size: .68rem; }
 
@@ -633,7 +659,7 @@ html[data-reader-immersive='true'] .v1-mobile-bar { display: none; }
 .v1-card-title { margin: 16px 0 0; color: var(--v1-text); font-size: 1.25rem; font-weight: 630; line-height: 1.22; letter-spacing: -.032em; }
 .v1-card-body { color: var(--v1-text-secondary); font-size: .84rem; line-height: 1.55; }
 .v1-card-link { display: inline-flex; align-items: center; gap: 5px; color: var(--v1-text-secondary); font-size: .74rem; font-weight: 610; transition: color 160ms var(--motion-ease); }
-.v1-card-link:hover { color: var(--v1-accent); }
+.v1-card-link:hover { color: var(--v1-accent-text); }
 .v1-card-link svg { width: 14px; height: 14px; }
 .v1-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--v1-text-secondary); font-size: .72rem; }
 
@@ -687,8 +713,10 @@ html[data-reader-immersive='true'] .v1-mobile-bar { display: none; }
   z-index: 0;
   inset: -22px -30px -24px -22px;
   border-radius: var(--radius-2xl);
-  background: radial-gradient(82% 132% at 24% 48%, rgba(7, 10, 12, .72), rgba(7, 10, 12, .34) 50%, transparent 77%);
-  filter: blur(22px);
+  background:
+    linear-gradient(180deg, rgba(7, 10, 12, .58), rgba(7, 10, 12, .34) 68%, transparent 100%),
+    radial-gradient(82% 132% at 24% 48%, rgba(7, 10, 12, .6), rgba(7, 10, 12, .24) 52%, transparent 80%);
+  filter: blur(18px);
   pointer-events: none;
 }
 
@@ -703,7 +731,12 @@ html[data-reader-immersive='true'] .v1-mobile-bar { display: none; }
   text-align: start; transition: background-color 160ms var(--motion-ease), border-color 160ms var(--motion-ease);
 }
 .v1-stat:hover { background: var(--v1-glass); border-color: var(--v1-edge); }
-.v1-stat[data-active='true'] { background: var(--v1-accent-soft); border-color: color-mix(in srgb, var(--v1-accent) 38%, var(--v1-hairline)); }
+.v1-stat[data-active='true'] {
+  background:
+    linear-gradient(145deg, var(--v1-accent-soft), var(--v1-accent-soft)),
+    var(--v1-glass);
+  border-color: color-mix(in srgb, var(--v1-accent) 38%, var(--v1-hairline));
+}
 .v1-stat-label { color: var(--v1-text-secondary); font-size: .67rem; font-weight: 560; }
 .v1-stat-value { color: var(--v1-text); font-size: 1.5rem; font-weight: 630; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .v1-library-body { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 18px; align-items: start; }
@@ -768,7 +801,7 @@ html[data-reader-immersive='true'] .v1-mobile-bar { display: none; }
 .v1-breadcrumb { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--v1-text-secondary); font-size: .70rem; }
 .v1-reader-title { color: var(--v1-text); font-size: 1.28rem; font-weight: 650; line-height: 1.1; letter-spacing: -.035em; }
 .v1-breadcrumb a { color: var(--v1-text-secondary); font-weight: 540; }
-.v1-breadcrumb a:hover { color: var(--v1-accent); }
+.v1-breadcrumb a:hover { color: var(--v1-accent-text); }
 .v1-breadcrumb svg { width: 12px; height: 12px; opacity: .55; }
 .v1-breadcrumb strong { color: var(--v1-text); font-weight: 600; }
 .v1-reader-top-actions { display: flex; align-items: center; gap: 6px; }
@@ -780,7 +813,7 @@ html[data-reader-immersive='true'] .v1-mobile-bar { display: none; }
   display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
   min-height: 48px; padding: 7px 10px;
   border-bottom: 1px solid var(--v1-hairline);
-  background: color-mix(in srgb, var(--v1-glass-strong) 72%, transparent);
+  background: color-mix(in srgb, var(--v1-glass-solid) 86%, transparent);
 }
 .v1-pdf-tabs { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; overflow: hidden; }
 .v1-pdf-tools { display: flex; align-items: center; gap: 3px; flex: none; }
@@ -810,7 +843,7 @@ html[data-reader-immersive='true'] .v1-mobile-bar { display: none; }
 .v1-context-authors { margin-top: 7px; color: var(--v1-text-secondary); font-size: .70rem; line-height: 1.42; }
 .v1-context-source { margin-top: 5px; color: var(--v1-text-secondary); font-size: .66rem; }
 .v1-context-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: var(--v1-text-secondary); font-size: .58rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
-.v1-context-label button { color: var(--v1-accent); font-size: .62rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.v1-context-label button { color: var(--v1-accent-text); font-size: .62rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .v1-abstract { color: color-mix(in srgb, var(--v1-text) 86%, transparent); font-size: .74rem; line-height: 1.58; }
 .v1-abstract[data-clamped='true'] { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .v1-outline { display: flex; flex-direction: column; gap: 1px; }
@@ -875,6 +908,7 @@ button.v1-tag:hover { color: var(--v1-text); border-color: var(--v1-edge); }
 }
 @media (max-width: 1040px) {
   .v1-page-heading { align-items: flex-start; flex-direction: column; gap: 16px; }
+  .v1-page-heading-main { flex-wrap: wrap; gap: 16px; }
   .v1-page-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
   .v1-reader-body { grid-template-columns: minmax(0, 1fr); }
   .v1-context-panel { display: none; }
@@ -882,7 +916,7 @@ button.v1-tag:hover { color: var(--v1-text); border-color: var(--v1-edge); }
   .v1-reader-body { flex: 0 0 auto; min-height: calc(100svh - 130px); }
   .v1-pdf-panel { min-height: calc(100svh - 160px); }
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   :root { --v1-page-gutter: 16px; --v1-sidebar-gap: 0px; --v1-sidebar-width: 0px; }
   .v1-sidebar { display: none; }
   .v1-workspace { margin-inline-start: 0; padding: 74px 16px 24px; }
@@ -935,6 +969,12 @@ button.v1-tag:hover { color: var(--v1-text); border-color: var(--v1-edge); }
 }
 
 /* Accessibility and material fallbacks */
+/* One visible keyboard focus treatment across the shell. Components may add
+   their own ring, but no interactive element is left with only a color change. */
+.v1-shell :is(button, a[href], input, textarea, select, [role='button'], [role='tab'], [role='switch'], [role='menuitem'], [role='option']):focus-visible {
+  outline: 2px solid var(--v1-accent-text);
+  outline-offset: 2px;
+}
 @media (prefers-reduced-motion: reduce) {
   .glass-pill, .primary-action, .v1-nav-item, .v1-collection-row, .v1-stat, .v1-overview-grid .v1-card { transition: none !important; }
   .glass-pill:hover, .primary-action:hover, .v1-nav-item:hover, .v1-overview-grid .v1-card:hover { transform: none !important; }
@@ -984,7 +1024,8 @@ button.v1-tag:hover { color: var(--v1-text); border-color: var(--v1-edge); }
 @media (max-width: 1240px) {
   .v1-pdf-panel .reader-tabs .reader-tab:nth-child(n+4) { display: none; }
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
+  .v1-pdf-tabs { min-height: 36px; }
   .v1-pdf-panel .reader-tabs .reader-tab:nth-child(n+3) { display: none; }
   .v1-reader-top-actions { gap: 1px; }
   .v1-reader-top-actions .reader-view-switch { transform: scale(.92); transform-origin: right center; }
@@ -1015,10 +1056,12 @@ button.v1-tag:hover { color: var(--v1-text); border-color: var(--v1-edge); }
 .v1-pdf-panel embedpdf-viewer::part(panel) { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 @media (min-width: 1800px) { .v1-pdf-toolbar .v1-tool-label { display: inline; } }
 
-/* Narrow PDF toolbar: keep every control reachable without crushing the tabs. */
-@media (max-width: 760px) {
+/* Narrow PDF toolbar: keep every control reachable without crushing the tabs.
+   This starts at tablet width because the fixed sidebar still claims space there. */
+@media (max-width: 1040px) {
+  .v1-pdf-tabs { min-height: 36px; }
   .v1-pdf-toolbar { flex-wrap: wrap; gap: 3px; padding: 6px 8px; }
-  .v1-pdf-tabs { order: 1; flex: 1 1 100%; min-width: 0; height: 32px; }
+  .v1-pdf-tabs { order: 1; flex: 1 1 100%; min-width: 0; height: 36px; }
   .v1-pdf-tools { order: 2; width: 100%; justify-content: space-between; gap: 0; }
   .v1-pdf-tools > .v1-tool-button[aria-label='Fit page'],
   .v1-pdf-tools > .v1-tool-button[aria-label='Fit width'],
@@ -1031,8 +1074,8 @@ button.v1-tag:hover { color: var(--v1-text); border-color: var(--v1-edge); }
   .v1-zoom-value { min-width: 32px; font-size: .62rem; }
 }
 .v1-shell { overflow-x: clip; }
-@media (max-width: 760px) { html, body { overflow-x: clip; } }
-@media (max-width: 760px) {
+@media (max-width: 900px) { html, body { overflow-x: clip; } }
+@media (max-width: 900px) {
   .v1-pagination { flex-direction: column; align-items: stretch; gap: 6px; overflow: visible; padding: 4px 2px; }
   .v1-pagination > div { width: 100%; flex-wrap: wrap; gap: 6px; }
   .v1-pagination .w-25 { display: none; }

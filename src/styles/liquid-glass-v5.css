@@ -34,9 +34,9 @@
 .dark .v1-sidebar {
   background-color: var(--v1-sidebar-glass);
   background-image:
-    radial-gradient(116% 60% at 0% 0%, rgba(255, 255, 255, .17), transparent 57%),
-    linear-gradient(146deg, rgba(255, 255, 255, .17), transparent 29%, transparent 64%, rgba(255, 255, 255, .035) 100%),
-    linear-gradient(90deg, rgba(255, 255, 255, .055), transparent 12%, transparent 88%, rgba(0, 0, 0, .06));
+    radial-gradient(116% 60% at 0% 0%, rgba(255, 255, 255, .09), transparent 57%),
+    linear-gradient(146deg, rgba(255, 255, 255, .09), transparent 29%, transparent 64%, rgba(255, 255, 255, .025) 100%),
+    linear-gradient(90deg, rgba(255, 255, 255, .035), transparent 12%, transparent 88%, rgba(0, 0, 0, .08));
   border-color: color-mix(in srgb, var(--v1-edge-hover) 88%, var(--v1-edge));
   box-shadow:
     0 38px 96px rgba(0, 0, 0, .48),
@@ -44,8 +44,8 @@
     inset 0 1px 0 rgba(255, 255, 255, .24),
     inset 0 -1px 0 rgba(0, 0, 0, .32),
     inset 18px 0 48px rgba(255, 255, 255, .025);
-  -webkit-backdrop-filter: blur(24px) saturate(156%) brightness(.99);
-  backdrop-filter: blur(24px) saturate(156%) brightness(.99);
+  -webkit-backdrop-filter: blur(24px) saturate(146%) brightness(.70);
+  backdrop-filter: blur(24px) saturate(146%) brightness(.70);
 }
 .v1-sidebar.glass-v1::before {
   top: 1px;

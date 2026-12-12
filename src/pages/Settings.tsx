@@ -76,7 +76,7 @@ function Connection() {
       <Label className="grid gap-2">Personal access token<Input type="password" autoComplete="off" spellCheck={false} value={token} placeholder="github_pat_…" onChange={e => setToken(e.target.value)} /></Label>
       <p className="text-sm text-muted-foreground">Set Contents and Actions to Read and write. Metadata needs Read access. A tab session reconnects after a refresh; enable “Remember this device” to keep it after the browser closes.</p>
       <Label className="flex items-start gap-3 rounded-md border p-3">
-        <Checkbox className="mt-0.5" checked={remember} onCheckedChange={checked => changeRemember(checked === true)} />
+        <Checkbox aria-label="Remember this device" className="mt-0.5" checked={remember} onCheckedChange={checked => changeRemember(checked === true)} />
         <span className="grid gap-1 text-sm">
           <span className="font-medium">Remember this device</span>
           <span className="text-muted-foreground">Stores the token in this browser so the private library reconnects automatically. Remembered tokens can be read by scripts on this site; use only on a trusted device.</span>
@@ -164,7 +164,7 @@ export default function Settings({ section }: {section?:string}) {
       <aside className="top-0 shrink-0 lg:sticky lg:w-1/5">
         <div className="p-1 md:hidden"><Choice label="Settings section" value={selected} options={[...sections]} onChange={value => {location.hash = href(value).slice(1);}} /></div>
         <ScrollArea orientation="horizontal" type="auto" className="hidden w-full min-w-40 bg-background px-1 py-2 md:block">
-          <nav aria-label="Settings sections" className="flex gap-1 py-1 lg:flex-col">
+          <nav aria-label="Settings sections" className="flex flex-wrap gap-1 py-1 lg:flex-nowrap lg:flex-col">
             {sections.map(({value,label,icon:Icon}) => <Button asChild variant={selected === value ? 'secondary' : 'ghost'} className="justify-start" key={value}>
               <a href={href(value)} aria-current={selected === value ? 'page' : undefined}><Icon />{label}</a>
             </Button>)}

@@ -1469,7 +1469,7 @@ test('audits Liquid Glass themes, controls, content contrast and responsive surf
     await expect(page.getByRole('option',{name:/Unread/})).toBeVisible(); await capture('filter-'+theme); await page.keyboard.press('Escape');
     await page.getByRole('button',{name:'Add paper',exact:true}).click();
     await expect(page.getByRole('dialog')).toBeVisible(); await capture('add-paper-'+theme); await page.keyboard.press('Escape');
-    await page.getByRole('button',{name:'Import',exact:true}).click();
+    await page.getByRole('button',{name:'Import arXiv',exact:true}).click();
     await expect(page.getByRole('dialog')).toBeVisible(); await capture('import-'+theme); await page.keyboard.press('Escape');
     await page.keyboard.press('Control+k'); await expect(page.getByRole('dialog',{name:'Search papers'})).toBeVisible();
     await capture('search-'+theme); await page.keyboard.press('Escape');
@@ -1522,7 +1522,7 @@ test('confirms an arXiv version update through the glass import form with mocked
   });
   await page.route('https://api.github.com/**/contents/result.json?*',route => route.fulfill({status:200,headers,
     body:JSON.stringify({ok:true,value:stage==='preview'?metadata:{paper_id:library.papers[0].id,commit:'c'.repeat(40)}})}));
-  await page.goto('/#/library'); await page.getByRole('button',{name:'Import',exact:true}).click();
+  await page.goto('/#/library'); await page.getByRole('button',{name:'Import arXiv',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
   await dialog.getByLabel('arXiv URL or identifier').fill('2401.00001v2');
   await dialog.getByRole('button',{name:'Fetch metadata',exact:true}).click();
@@ -1539,19 +1539,19 @@ test('opens both Import and Add paper on arXiv and retains optional PDF upload',
   let dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
   await expect(dialog.getByRole('tab',{name:'Import arXiv',exact:true})).toHaveAttribute('aria-selected','true');
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
-  await page.getByRole('button',{name:'Import',exact:true}).click();
+  await page.getByRole('button',{name:'Import arXiv',exact:true}).click();
   dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
   await expect(dialog.getByRole('tab',{name:'Import arXiv',exact:true})).toHaveAttribute('aria-selected','true');
   await dialog.getByRole('tab',{name:'Upload PDF',exact:true}).click();
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
-  await page.getByRole('button',{name:'Import',exact:true}).click();
+  await page.getByRole('button',{name:'Import arXiv',exact:true}).click();
   await expect(dialog.getByRole('tab',{name:'Import arXiv',exact:true})).toHaveAttribute('aria-selected','true');
 });
 
 test('imports multiple arXiv links into separate collections and retries only failed papers',async({page},testInfo)=>{
   const {mockArxivJobs}=await import('./mock-arxiv');
   const jobs=await mockArxivJobs(page,{failImportOnce:'2401.00002'});
-  await page.goto('/#/library');await page.getByRole('button',{name:'Import',exact:true}).click();
+  await page.goto('/#/library');await page.getByRole('button',{name:'Import arXiv',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
   await dialog.getByLabel('arXiv URL or identifier',{exact:true}).fill('https://arxiv.org/abs/2401.00001\n2401.00002\nnot-an-arxiv-link\n2401.00001v2');
   await dialog.getByRole('button',{name:'Fetch metadata',exact:true}).click();
@@ -1582,7 +1582,7 @@ test('imports multiple arXiv links into separate collections and retries only fa
 test('retries failed metadata without losing another papers selected collections',async({page})=>{
   const {mockArxivJobs}=await import('./mock-arxiv');
   const jobs=await mockArxivJobs(page,{failPreviewOnce:'2401.00001'});
-  await page.goto('/#/library');await page.getByRole('button',{name:'Import',exact:true}).click();
+  await page.goto('/#/library');await page.getByRole('button',{name:'Import arXiv',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
   await dialog.getByLabel('arXiv URL or identifier',{exact:true}).fill('2401.00001\n2401.00002');
   await dialog.getByRole('button',{name:'Fetch metadata',exact:true}).click();
@@ -1600,7 +1600,7 @@ test('retries failed metadata without losing another papers selected collections
 test('stops the arXiv queue after the current paper and resumes remaining imports',async({page})=>{
   const {mockArxivJobs}=await import('./mock-arxiv');
   const jobs=await mockArxivJobs(page,{holdFirstImport:true});
-  await page.goto('/#/library');await page.getByRole('button',{name:'Import',exact:true}).click();
+  await page.goto('/#/library');await page.getByRole('button',{name:'Import arXiv',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
   await dialog.getByLabel('arXiv URL or identifier',{exact:true}).fill('2401.00001\n2401.00002');
   await dialog.getByRole('button',{name:'Fetch metadata',exact:true}).click();

@@ -14,11 +14,8 @@ export const readerLayout = (layout: Layout) => layout.remove('menu:document', {
   .panel('thumbnails', {present:'dock',width:{initial:200,min:144,max:260}})
   .panel('outline', {present:'dock',width:{initial:220,min:144,max:280}})
   .remove('zoom', { from: 'main' })
-  .place('main', { float: 'bottom-start', hideWhenIdle: false })
-  .place('pager', { float: 'bottom-end', hideWhenIdle: false })
-  .add({ custom: 'zoom', command: 'menu:zoom', variants: ['inline', 'button'] }, { to: 'pager' })
-  .add('zoom:fit-width', { to: 'pager' })
-  .add('zoom:fit-page', { to: 'pager' });
+  .removeBar('pager')
+  .place('main', { float: 'bottom-start', hideWhenIdle: false });
 export const readerPlugins: ViewerConfig['plugins'] = {
   stage: {
     padding: { top: 22, bottom: 32, left: 28, right: 28 },

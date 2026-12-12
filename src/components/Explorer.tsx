@@ -17,7 +17,7 @@ const virtual = [
   ['all', 'All papers', Archive],
   ['inbox', 'Inbox', Inbox],
   ['added', 'Recently added', History],
-  ['read', 'Recently read', BookOpen],
+  ['read', 'Recently opened', BookOpen],
 ] as const;
 
 export function withinCategory(categories: Category[], id: string) {
@@ -204,7 +204,7 @@ export function Explorer({ selected, className, onActivate }: { selected?: strin
 
   return <aside className={cn('flex min-h-0 flex-col', className)} aria-label="Library explorer">
     <SidebarGroup>
-      <SidebarGroupLabel>Library</SidebarGroupLabel>
+      <SidebarGroupLabel>Library views</SidebarGroupLabel>
       <SidebarMenu>
         {virtual.map(([scope, label, Icon]) => <SidebarMenuItem key={scope}>
           <SidebarMenuButton isActive={location.hash.startsWith('#/library') && !w.tag && w.scope === scope} tooltip={label}

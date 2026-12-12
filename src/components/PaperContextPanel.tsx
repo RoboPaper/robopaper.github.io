@@ -35,7 +35,7 @@ export default function PaperContextPanel({ paper, page, pages, outline, onDetai
     </div>
     <div className="v1-context-scroll">
       <section className="v1-context-section">
-        <p className="v1-context-label">Paper details</p>
+        <p className="v1-context-label">Metadata</p>
         <h3 className="v1-context-title">{paper.title}</h3>
         <p className="v1-context-authors">{paper.authors.length ? paper.authors.join(', ') : 'Authors not set'}</p>
         <p className="v1-context-source">{[paper.year, paper.venue].filter(Boolean).join(' · ') || 'Publication details unavailable'}</p>

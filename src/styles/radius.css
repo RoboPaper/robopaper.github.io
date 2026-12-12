@@ -163,3 +163,24 @@
 :is([data-slot='dropdown-menu-item'], [data-slot='select-item']) {
   border-radius: var(--radius-sm);
 }
+
+/* WCAG 2.2 target size: preserve the compact visuals, enlarge the hit area.
+   Pseudo-elements belong to the button, so clicks and focus stay native. */
+button[aria-label^='Collapse '],
+button[aria-label^='Expand '],
+button[aria-label$=' star'],
+button[aria-label$=' stars'],
+.reader-tab-close,
+[data-slot='checkbox'] { position: relative; }
+button[aria-label^='Collapse ']::after,
+button[aria-label^='Expand ']::after,
+button[aria-label$=' star']::after,
+button[aria-label$=' stars']::after,
+.reader-tab-close::after,
+[data-slot='checkbox']::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.v1-tag { min-height: 24px; }
+.v1-context-label button { padding-block: 5px; margin-block: -5px; }

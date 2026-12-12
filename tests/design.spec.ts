@@ -50,7 +50,7 @@ for (const theme of ['dark', 'light'] as const) {
       expect(sidebar.width).toBeLessThanOrEqual(300);
       expect(sidebar.x).toBeLessThanOrEqual(32);
       expect(sidebar.y).toBeLessThanOrEqual(32);
-      expect(sidebar.alpha).toBeLessThan(0.6);
+      expect(sidebar.alpha).toBeLessThanOrEqual(0.75);
       expect(sidebar.opacity).toBe('1');
 
       if (item.name === 'reader') {
@@ -128,7 +128,7 @@ for (const theme of ['dark', 'light'] as const) {
           expect(Math.abs(edges.research - edges.sidebar)).toBeLessThanOrEqual(1);
           await expect(page.locator('.v1-now-card, .v1-now-shortcut, .v1-sidebar-reader-card')).toHaveCount(0);
           await expect(page.getByRole('region', { name: 'Continue reading' })).toHaveCount(0);
-          expect(await page.locator('.v1-sidebar .v1-side-label, .v1-sidebar [data-slot="sidebar-group-label"]').allTextContents()).toEqual(['Workspace', 'Library', 'Collections', 'Tags']);
+          expect(await page.locator('.v1-sidebar .v1-side-label, .v1-sidebar [data-slot="sidebar-group-label"]').allTextContents()).toEqual(['Workspace', 'Library views', 'Collections', 'Tags']);
           await expect(page.locator('.v1-research-link')).toHaveCount(4);
           await expect(page.locator('.v1-research-links-card .v1-card-label svg')).toHaveCount(1);
           const fill = await page.evaluate(() => ({ page: document.querySelector('.v1-overview')!.getBoundingClientRect().bottom, vh: innerHeight, scroll: document.documentElement.scrollHeight }));
@@ -138,11 +138,11 @@ for (const theme of ['dark', 'light'] as const) {
             const style = getComputedStyle(element);
             return { background: style.backgroundColor, border: style.borderColor, radius: style.borderRadius, filter: style.backdropFilter };
           });
-          expect(material.background).toBe(theme === 'light' ? 'rgba(247, 245, 239, 0.64)' : 'rgba(13, 17, 20, 0.56)');
+          expect(material.background).toBe(theme === 'light' ? 'rgba(247, 245, 239, 0.64)' : 'rgba(13, 17, 20, 0.74)');
           expect(material.border).toBe(theme === 'light' ? 'rgba(255, 255, 255, 0.62)' : 'rgba(255, 255, 255, 0.3)');
           expect(material.radius).toBe('20px');
           expect(material.filter).toContain('blur(24px)');
-          await expect(page.locator('.v1-scene-photo')).toHaveCSS('filter', 'none');
+          await expect(page.locator('.v1-scene-photo')).toHaveCSS('filter', theme === 'light' ? 'none' : /brightness\(0\.62\)/);
           await expect(page.locator('.v1-scene-grade, .v1-scene-vignette')).toHaveCount(0);
         } else {
           for (const header of ['Paper', 'Year', 'Status', 'Collection']) await expect(page.getByRole('columnheader', { name: header })).toBeVisible();
