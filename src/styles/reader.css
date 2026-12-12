@@ -58,8 +58,7 @@
   min-height: 0;
 }
 
-.pdf-shell.pdf-night,
-.dark .pdf-shell.pdf-auto {
+.pdf-shell.pdf-night {
   --rp-page-filter: invert(.88) hue-rotate(180deg);
 }
 

@@ -121,8 +121,8 @@ function ReaderPreferences() {
   return <ContentSection title="Reader preferences" description="Manage the PDF page palette and the document/details split.">
     <div className="space-y-5">
       <Label className="grid gap-2">Default PDF page colors<Choice label="Default PDF page colors" value={colors} onChange={setColors}
-        options={[{value:'auto',label:'Auto'},{value:'original',label:'Original'},{value:'night',label:'Night'},{value:'sepia',label:'Sepia'}]} /></Label>
-      <p className="text-sm text-muted-foreground">Saved panel widths: document {Math.round(100-width)}% / details {Math.round(width)}%</p>
+        options={[{value:'auto',label:'Auto · original pages'},{value:'original',label:'Original'},{value:'night',label:'Night · optional'},{value:'sepia',label:'Sepia'}]} /></Label>
+      <p className="text-sm text-muted-foreground">Auto keeps every PDF page in its original colours in both themes; Night is opt-in. Saved panel widths: document {Math.round(100-width)}% / details {Math.round(width)}%</p>
       <Button variant="outline" onClick={() => {setWidth(22); setRightOpen(true);}}>Restore default layout</Button>
     </div>
   </ContentSection>;
