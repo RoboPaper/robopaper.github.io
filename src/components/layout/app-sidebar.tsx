@@ -8,7 +8,6 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SidebarProvider, useSidebar } from '../ui/sidebar';
 import { ThemeSwitch } from '../theme-switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
-import { NowReadingCard } from '../v1/NowReading';
 import type { WorkspacePage } from './application-shell';
 
 function Brand() {
@@ -48,14 +47,10 @@ function SidebarContents({ page, selected, onNavigate }: { page: WorkspacePage; 
         <NavItem href="#/library" label="Library" icon={<LibraryBig />} active={page === 'library'} onClick={() => { w.setScope('all'); w.setTag(''); onNavigate?.(); }} badge={String(w.library.papers.length)} />
         <NavItem href={readerLink} label="Reader" icon={<BookOpen />} active={page === 'reader'} onClick={() => { if (readerId) w.open(readerId); onNavigate?.(); }} />
       </nav>
-      <p className="v1-side-label">Collections</p>
       <div className="v1-collections">
         <Explorer selected={page === 'reader' ? selected : undefined} onActivate={() => onNavigate?.()} />
       </div>
     </div>
-    {page === 'reader' && readerPaper && <div className="v1-sidebar-reader-card">
-      <NowReadingCard paperId={readerPaper.id} />
-    </div>}
     <div className="v1-sidebar-footer">
       <div className="v1-account-footer">
         <a className="v1-profile" href="#/settings" aria-label={w.account ? `Workspace profile: ${w.account}` : 'Workspace profile'} title={w.account ?? 'Workspace profile'} onClick={() => onNavigate?.()}>

@@ -5,32 +5,18 @@
 .v1-overview .v1-overview-grid {
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-areas:
-    "now now now now now now now rhythm rhythm rhythm rhythm rhythm"
-    "recent recent recent recent recent recent recent collections collections collections collections collections"
+    "rhythm rhythm rhythm rhythm rhythm rhythm rhythm collections collections collections collections collections"
     "recent recent recent recent recent recent recent shortcuts shortcuts shortcuts shortcuts shortcuts";
-  grid-template-rows: minmax(280px, 1.05fr) minmax(205px, .74fr) minmax(175px, .6fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+  align-items: stretch;
   gap: 18px;
 }
 
-.v1-overview .v1-continue { grid-area: now; }
 .v1-overview .v1-rhythm { grid-area: rhythm; }
 .v1-overview .v1-collections-card { grid-area: collections; }
 .v1-overview .v1-recent-card { grid-area: recent; }
 .v1-overview .v1-shortcuts { grid-area: shortcuts; }
-
-/* Continue reading: title and authors on the left, progress and resume on the right. */
-.v1-overview .v1-now-layout {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(196px, .85fr);
-  align-items: end;
-  gap: 22px;
-  margin-top: 12px;
-}
-.v1-overview .v1-now-copy { min-width: 0; align-self: start; }
-.v1-overview .v1-now-side { min-width: 0; justify-content: flex-end; }
-.v1-overview .v1-now-side .v1-meta-row { justify-content: space-between; }
 
 /* Reading rhythm: keep the four original numbers and the seven-day strip.
    Only the vertical rhythm is tightened so the card can take the 5/12 column. */
@@ -49,7 +35,7 @@
 .v1-overview .v1-collection-row { flex: 0 0 auto; min-height: 30px; padding: 2px 6px; gap: 8px; }
 
 /* Recently added: one list, five rows, title/author left and state right. */
-.v1-overview .v1-recent-card { padding: 24px 26px; }
+.v1-overview .v1-recent-card { align-self: stretch; padding: 24px 26px; }
 .v1-overview .v1-recent-list { flex: 0 1 auto; justify-content: flex-start; gap: 6px; margin-top: 10px; }
 .v1-overview .v1-recent-row { flex: 0 0 auto; gap: 10px; padding: 7px 2px; }
 .v1-overview .v1-recent-copy { gap: 3px; }
@@ -69,15 +55,15 @@
   line-height: 1.3;
 }
 
-/* Index and Research links: two adjacent shortcut cards in the existing footer area.
-   The other four Overview cards keep their grid areas and sizes. */
+/* Index and Research links: two stacked shortcut cards in the right-hand column.
+   The other three Overview cards keep their grid areas and sizes. */
 .v1-overview .v1-shortcuts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
-  align-self: start;
+  align-self: stretch;
   min-width: 0;
-  min-height: 100%;
+  min-height: 0;
   height: auto;
   grid-auto-rows: minmax(176px, 1fr);
 }
@@ -146,19 +132,15 @@
     flex: 0 0 auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
-      "now now"
-      "recent rhythm"
-      "recent collections"
-      "shortcuts shortcuts";
-    grid-template-rows: auto auto auto auto;
+      "rhythm collections"
+      "recent shortcuts";
+    grid-template-rows: auto auto;
     gap: 18px;
   }
-  .v1-overview .v1-continue { min-height: 300px; }
   .v1-overview .v1-rhythm { min-height: 265px; }
   .v1-overview .v1-collections-card { min-height: 255px; }
   .v1-overview .v1-recent-card { min-height: 475px; }
   .v1-overview .v1-shortcuts { min-height: 210px; }
-  .v1-overview .v1-now-layout { grid-template-columns: minmax(0, 1.2fr) minmax(180px, .8fr); }
 }
 
 @media (max-width: 760px) {
@@ -167,24 +149,19 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "now"
-      "recent"
       "rhythm"
       "collections"
+      "recent"
       "shortcuts";
     grid-template-rows: none;
     gap: 14px;
   }
   .v1-overview .v1-card { padding: 22px; }
-  .v1-overview .v1-continue { min-height: 340px; }
   .v1-overview .v1-rhythm { min-height: 330px; }
   .v1-overview .v1-collections-card { min-height: 300px; }
   .v1-overview .v1-recent-card { min-height: 350px; }
   .v1-overview .v1-shortcuts { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(150px, auto); gap: 12px; min-height: 0; }
   .v1-overview .v1-shortcut-card { min-height: 150px; }
-  .v1-overview .v1-now-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: stretch; }
-  .v1-overview .v1-now-copy { align-self: auto; }
-  .v1-overview .v1-now-side { justify-content: flex-end; }
   .v1-overview .v1-rhythm { padding: 22px; }
   .v1-overview .v1-collections-card { padding: 22px; }
   .v1-overview .v1-collection-row { min-height: 36px; padding: 4px 6px; }

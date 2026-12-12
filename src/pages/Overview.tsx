@@ -1,11 +1,10 @@
-import { AppWindow, ArrowRight, ArrowUpRight, BookOpen, FileText, Folder, Inbox, LibraryBig, MessageSquare, GitFork, Mail, Newspaper, Plus } from 'lucide-react';
+import { AppWindow, ArrowRight, ArrowUpRight, FileText, Folder, Inbox, LibraryBig, MessageSquare, GitFork, Mail, Newspaper, Plus } from 'lucide-react';
 import { useWorkspace } from '@/app/workspace';
 import { Main } from '@/components/layout/main';
 import { StatusPill } from '@/components/Controls';
 import { withinCategory } from '@/components/Explorer';
 import { CardHead, CardLink } from '@/components/v1/Glass';
 import { PageHeader } from '@/components/v1/PageHeader';
-import { readingProgress, savedPageCount } from '@/components/v1/reading';
 import { recentPapers, sortCollections } from '@/services/libraryPresentation';
 
 const researchLinks = [
@@ -14,49 +13,20 @@ const researchLinks = [
   { id: 'buaa-mail', name: '北航邮箱', href: 'https://mail.buaa.edu.cn/', Icon: Mail },
   { id: 'aihot', name: 'AIHOT', href: 'https://aihot.news/', Icon: Newspaper },
 ];
-const date = (value: string | null) => value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Ready when you are';
 
 export default function Overview() {
   const w = useWorkspace();
   const { papers, categories } = w.library;
   const read = recentPapers(papers);
-  const last = papers.find(p => p.id === w.lastPaper && p.status !== 'completed') ?? read.find(p => p.status !== 'completed');
   const collections = sortCollections(categories).slice(0, 5);
   const unfiled = papers.filter(p => !p.category_ids.length);
   const completed = papers.filter(p => p.status === 'completed').length;
   const recent = [...papers].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '')).slice(0, 5);
-  const totalPages = last ? savedPageCount(last) : 0;
-  const page = last ? Math.min(last.reading_progress.page, totalPages || last.reading_progress.page) : 0;
-  const percent = readingProgress(page, totalPages);
   const library = (scope: typeof w.scope = 'all') => { w.setScope(scope); w.setTag(''); location.hash = '/library'; };
 
   return <Main id="main" tabIndex={-1} className="v1-page v1-overview">
-    <PageHeader title="Overview" subtitle="A quiet research workspace for the papers, collections and threads you are following." showReaderShortcut={false} />
+    <PageHeader title="Overview" subtitle="A quiet research workspace for the papers, collections and threads you are following." />
     <div className="v1-overview-grid">
-      <section className="glass-v1 v1-card v1-continue" aria-label="Continue reading">
-        <CardHead label="Continue reading" icon={<BookOpen />} aside={<span className="v1-meta-row">{last ? date(last.last_read_at) : ''}</span>} />
-        {last ? <>
-          <div className="v1-now-layout">
-            <div className="v1-now-copy">
-              <h2 className="v1-card-title">{last.title}</h2>
-              <p className="v1-continue-authors">{last.authors.slice(0, 4).join(', ') || 'Authors not set'}{last.year ? ` · ${last.year}` : ''}</p>
-            </div>
-            <div className="v1-continue-foot v1-now-side">
-              <div className="v1-continue-progress">
-                <div className="v1-meta-row"><span>Page {page}{totalPages ? ` of ${totalPages}` : ''}</span><span>{percent}% read</span></div>
-                <div className="v1-progress" aria-hidden="true"><span style={{ width: percent + '%' }} /></div>
-              </div>
-              <button type="button" className="primary-action v1-resume" onClick={() => w.open(last.id)}>Resume reading <ArrowRight aria-hidden="true" /></button>
-            </div>
-          </div>
-        </> : <>
-          <h2 className="v1-card-title">Find your next moment of insight.</h2>
-          <p className="v1-card-body">Bring a paper. Keep your reading and research together.</p>
-          <div className="v1-continue-spacer" />
-          <button type="button" className="primary-action v1-resume" onClick={() => w.add()}><Plus aria-hidden="true" />Add your first paper</button>
-        </>}
-      </section>
-
       <section className="glass-v1 v1-card v1-rhythm" aria-label="Reading rhythm">
         <CardHead label="Reading rhythm" aside={<button type="button" className="v1-card-link" onClick={() => library('read')}>Library <ArrowUpRight /></button>} />
         <div className="v1-rhythm-total"><strong>{papers.length}</strong><span>papers in your library</span></div>

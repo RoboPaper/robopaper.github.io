@@ -54,7 +54,9 @@ for (const theme of ['dark', 'light'] as const) {
       expect(sidebar.opacity).toBe('1');
 
       if (item.name === 'reader') {
-        await expect(page.locator('.v1-breadcrumb')).toContainText('Reading view');
+        await expect(page.locator('.v1-breadcrumb')).toHaveText('Reader');
+        await expect(page.locator('.v1-breadcrumb')).not.toContainText('Library');
+        await expect(page.locator('.v1-breadcrumb')).not.toContainText('Reading view');
         await expect(page.locator('.reader-tabs-row')).toHaveCount(0);
         await expect(page.locator('.v1-context-panel')).toBeVisible();
         await expect(page.locator('.v1-pdf-panel')).toBeVisible();
@@ -93,26 +95,40 @@ for (const theme of ['dark', 'light'] as const) {
         });
         expect(Math.abs(alignment.heading - alignment.actions)).toBeLessThanOrEqual(2);
         if (item.name === 'overview') {
+          await expect(page.locator('.v1-recent-row')).toHaveCount(5);
+          await expect(page.locator('.v1-collection-row')).toHaveCount(5);
           const cards = await page.locator('.v1-overview-grid .v1-card').evaluateAll(elements => elements.map(element => {
             const box = element.getBoundingClientRect();
             return { label: element.getAttribute('aria-label'), x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height), bottom: Math.round(box.bottom) };
           }));
-          expect(cards.map(card => card.label)).toEqual(['Continue reading', 'Reading rhythm', 'Research collections', 'Recently added', 'Index', 'Research links']);
-          const now = cards[0], rhythm = cards[1], collections = cards[2], recent = cards[3], index = cards[4], research = cards[5];
-          expect(now.width).toBe(recent.width);
-          expect(rhythm.width).toBe(collections.width);
+          expect(cards.map(card => card.label)).toEqual(['Reading rhythm', 'Research collections', 'Recently added', 'Index', 'Research links']);
+          const rhythm = cards[0], collections = cards[1], recent = cards[2], index = cards[3], research = cards[4];
+          expect(rhythm.width).toBe(recent.width);
+          expect(collections.width).toBe(index.width);
           expect(index.width).toBe(research.width);
-          expect(index.width + research.width + 18).toBe(collections.width);
-          expect(now.width).toBeGreaterThan(rhythm.width);
-          expect(now.y).toBe(rhythm.y);
-          expect(recent.y).toBe(collections.y);
-          expect(recent.bottom).toBe(index.bottom);
-          expect(recent.bottom).toBe(research.bottom);
-          expect(now.height).toBeGreaterThanOrEqual(280);
-          expect(recent.height).toBeGreaterThanOrEqual(400);
-          expect(recent.height).toBeGreaterThan(now.height);
-          await expect(page.locator('.v1-recent-row')).toHaveCount(5);
-          await expect(page.locator('.v1-collection-row')).toHaveCount(5);
+          expect(rhythm.y).toBe(collections.y);
+          expect(recent.y).toBe(index.y);
+          expect(research.y).toBeGreaterThan(index.y);
+          expect(rhythm.height).toBeGreaterThanOrEqual(260);
+          expect(collections.height).toBeGreaterThanOrEqual(220);
+          expect(recent.height).toBeGreaterThanOrEqual(340);
+          expect(index.height).toBeGreaterThanOrEqual(170);
+          expect(research.height).toBeGreaterThanOrEqual(170);
+          const edges = await page.evaluate(() => ({
+            rhythm: document.querySelector('.v1-rhythm')!.getBoundingClientRect().bottom,
+            collections: document.querySelector('.v1-collections-card')!.getBoundingClientRect().bottom,
+            recent: document.querySelector('.v1-recent-card')!.getBoundingClientRect().bottom,
+            research: document.querySelector('.v1-research-links-card')!.getBoundingClientRect().bottom,
+            shortcuts: document.querySelector('.v1-shortcuts')!.getBoundingClientRect().bottom,
+            sidebar: document.querySelector('.v1-sidebar')!.getBoundingClientRect().bottom,
+          }));
+          expect(Math.abs(edges.rhythm - edges.collections)).toBeLessThanOrEqual(1);
+          expect(Math.abs(edges.recent - edges.research)).toBeLessThanOrEqual(1);
+          expect(Math.abs(edges.recent - edges.shortcuts)).toBeLessThanOrEqual(1);
+          expect(Math.abs(edges.research - edges.sidebar)).toBeLessThanOrEqual(1);
+          await expect(page.locator('.v1-now-card, .v1-now-shortcut, .v1-sidebar-reader-card')).toHaveCount(0);
+          await expect(page.getByRole('region', { name: 'Continue reading' })).toHaveCount(0);
+          expect(await page.locator('.v1-sidebar .v1-side-label, .v1-sidebar [data-slot="sidebar-group-label"]').allTextContents()).toEqual(['Workspace', 'Library', 'Collections', 'Tags']);
           await expect(page.locator('.v1-research-link')).toHaveCount(4);
           await expect(page.locator('.v1-research-links-card .v1-card-label svg')).toHaveCount(1);
           const fill = await page.evaluate(() => ({ page: document.querySelector('.v1-overview')!.getBoundingClientRect().bottom, vh: innerHeight, scroll: document.documentElement.scrollHeight }));
@@ -130,6 +146,9 @@ for (const theme of ['dark', 'light'] as const) {
           await expect(page.locator('.v1-scene-grade, .v1-scene-vignette')).toHaveCount(0);
         } else {
           for (const header of ['Paper', 'Year', 'Status', 'Collection']) await expect(page.getByRole('columnheader', { name: header })).toBeVisible();
+          await expect(page.getByRole('button', { name: 'Add paper' })).toBeVisible();
+          await expect(page.getByText(/now reading/i)).toHaveCount(0);
+          await expect(page.getByText('New Reading', { exact: true })).toHaveCount(0);
           await expect(page.getByText('Total Papers', { exact: true })).toBeVisible();
           await expect(page.getByText('Read', { exact: true }).first()).toBeVisible();
           await expect(page.getByText('In Progress', { exact: true })).toBeVisible();

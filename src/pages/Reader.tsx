@@ -1,4 +1,4 @@
-import { ChevronRight, FileText, Maximize2, Minimize2, PanelRight, Search } from 'lucide-react';
+import { FileText, Maximize2, Minimize2, PanelRight, Search } from 'lucide-react';
 import { lazy, Suspense, Fragment, useEffect, useRef, useState } from 'react';
 import type { DragEvent, ReactNode } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
@@ -415,9 +415,9 @@ export default function Reader({ id }: { id?: string }) {
   const contextPaperPages = paper ? (w.readerView?.id === paper.id ? w.readerView.pages : savedPageCount(paper)) : 0;
   const contextOutline = paper && outline.paperId === paper.id ? outline.entries : [];
 
-  return <Main ref={readerRoot} id="main" tabIndex={-1} fixed fluid className="v1-page v1-reader" data-mode={immersive ? 'immersive' : 'spatial'} data-chrome-hidden={chromeHidden}>
+  return <Main ref={readerRoot} id="main" tabIndex={-1} fixed fluid className="v1-page v1-reader" data-mode={immersive ? 'immersive' : 'spatial'} data-split={splitActive ? 'true' : undefined} data-chrome-hidden={chromeHidden}>
     <div className="v1-reader-top">
-      <nav className="v1-breadcrumb" aria-label="Breadcrumb"><a href="#/library">Library</a><ChevronRight aria-hidden="true" /><span className="v1-reader-title" aria-current="page">Reading view</span></nav>
+      <nav className="v1-breadcrumb" aria-label="Breadcrumb"><span className="v1-reader-title" aria-current="page">Reader</span></nav>
       <div className="v1-reader-top-actions">{readerTools}</div>
     </div>
     <div className={splitActive ? 'v1-reader-body v1-reader-split' : 'v1-reader-body'} data-context={!splitActive && contextCollapsed ? 'collapsed' : undefined}>
