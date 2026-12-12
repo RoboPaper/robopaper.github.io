@@ -9,7 +9,7 @@ const pages = [
   { name: 'reader', route: '/#/reader/demo-1' },
 ] as const;
 const sizes = [
-  { name: '1920', width: 1920, height: 1200 },
+  { name: '1920', width: 1920, height: 1080 },
   { name: '1280', width: 1280, height: 800 },
   { name: '390', width: 390, height: 844 },
 ] as const;
@@ -37,6 +37,9 @@ for (const theme of ['dark', 'light'] as const) {
         } else await page.waitForTimeout(500);
         await page.waitForTimeout(350);
         expect(await page.evaluate(() => document.documentElement.scrollWidth), `${item.name} horizontal overflow`).toBe(size.width);
+        if (item.name === 'overview' && size.width >= 1440) {
+          expect(await page.evaluate(() => document.documentElement.scrollHeight), `${item.name} should fill the viewport`).toBeLessThanOrEqual(size.height);
+        }
         if (size.width === 390) {
           await expect(page.locator('.v1-mobile-bar')).toBeVisible();
           await expect(page.locator('.v1-sidebar')).toBeHidden();

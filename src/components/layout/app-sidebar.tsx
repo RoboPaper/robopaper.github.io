@@ -1,6 +1,6 @@
 import { BookOpen, ChevronRight, LayoutDashboard, LibraryBig, Menu, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
-import { useEffect } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { usePref } from '@/app/preferences';
 import { useWorkspace } from '@/app/workspace';
 import { Explorer } from '../Explorer';
@@ -81,8 +81,38 @@ function MobileSidebar({ page, selected }: { page: WorkspacePage; selected?: str
   </Sheet>;
 }
 
+const SIDEBAR_MIN = 248;
+const SIDEBAR_MAX = 380;
+const clampSidebar = (value: number) => Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, value));
+
 export function FloatingSidebar({ page, selected, children }: { page: WorkspacePage; selected?: string; children: ReactNode }) {
   const [collapsed, setCollapsed] = usePref('v1-sidebar-collapsed', false);
+  const [storedWidth, setStoredWidth] = usePref('v1-sidebar-width', 292);
+  const [resizing, setResizing] = useState(false);
+  const dragStart = useRef<{ x: number; width: number } | null>(null);
+  const width = clampSidebar(Number.isFinite(storedWidth) ? storedWidth : 292);
+  const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (collapsed || event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragStart.current = { x: event.clientX, width };
+    setResizing(true);
+  };
+  const moveResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStart.current) return;
+    setStoredWidth(clampSidebar(dragStart.current.width + event.clientX - dragStart.current.x));
+  };
+  const endResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStart.current) return;
+    dragStart.current = null;
+    setResizing(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  };
+  const resizeWithKeyboard = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    setStoredWidth(clampSidebar(width + (event.key === 'ArrowRight' ? 8 : -8)));
+  };
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b') {
@@ -94,10 +124,12 @@ export function FloatingSidebar({ page, selected, children }: { page: WorkspaceP
     return () => removeEventListener('keydown', listener);
   }, [collapsed, setCollapsed]);
   return <SidebarProvider className="v1-provider" defaultOpen>
-    <div className="v1-shell" data-collapsed={collapsed ? 'true' : undefined}>
+    <div className="v1-shell" data-collapsed={collapsed ? 'true' : undefined} data-resizing={resizing ? 'true' : undefined} style={{ '--v1-sidebar-width': `${width}px` } as CSSProperties}>
       <aside className="v1-sidebar glass-v1" aria-label="Workspace navigation" data-collapsed={collapsed ? 'true' : undefined} data-slot="sidebar" data-state={collapsed ? 'collapsed' : 'expanded'}>
         <SidebarContents page={page} selected={selected} collapsed={Boolean(collapsed)} onToggle={() => setCollapsed(!collapsed)} />
         <button type="button" className="v1-sidebar-expand" aria-label="Expand sidebar" title="Expand sidebar · ⌘B" onClick={() => setCollapsed(false)}><PanelLeftOpen /></button>
+        <div className="v1-sidebar-resize" role="separator" aria-label="Resize navigation" aria-orientation="vertical" aria-valuemin={SIDEBAR_MIN} aria-valuemax={SIDEBAR_MAX} aria-valuenow={width} tabIndex={collapsed ? -1 : 0} title="Drag to resize · double-click to reset"
+          onPointerDown={startResize} onPointerMove={moveResize} onPointerUp={endResize} onPointerCancel={endResize} onDoubleClick={() => setStoredWidth(292)} onKeyDown={resizeWithKeyboard} />
       </aside>
       <MobileSidebar page={page} selected={selected} />
       <MobileBar />

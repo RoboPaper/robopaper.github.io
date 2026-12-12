@@ -93,10 +93,17 @@ for (const theme of ['dark', 'light'] as const) {
         expect(Math.abs(alignment.heading - alignment.actions)).toBeLessThanOrEqual(2);
         if (item.name === 'overview') {
           const heights = await page.locator('.v1-overview-row--primary .v1-card').evaluateAll(cards => cards.map(card => Math.round(card.getBoundingClientRect().height)));
-          expect(heights).toHaveLength(2);
-          expect(Math.abs(heights[0] - heights[1])).toBeLessThanOrEqual(1);
+          expect(heights).toHaveLength(3);
+          expect(new Set(heights).size).toBe(1);
+          expect(heights[0]).toBeGreaterThanOrEqual(330);
           const lower = await page.locator('.v1-overview-row--secondary .v1-card').evaluateAll(cards => cards.map(card => Math.round(card.getBoundingClientRect().height)));
+          expect(lower).toHaveLength(2);
           expect(new Set(lower).size).toBe(1);
+          const fill = await page.evaluate(() => ({ page: document.querySelector('.v1-overview')!.getBoundingClientRect().bottom, vh: innerHeight, scroll: document.documentElement.scrollHeight }));
+          expect(fill.page).toBeLessThanOrEqual(fill.vh);
+          expect(fill.scroll).toBe(fill.vh);
+          await expect(page.locator('.v1-scene-photo')).toHaveCSS('filter', 'none');
+          await expect(page.locator('.v1-scene-grade, .v1-scene-vignette')).toHaveCount(0);
         } else {
           for (const header of ['Paper', 'Year', 'Status', 'Collection']) await expect(page.getByRole('columnheader', { name: header })).toBeVisible();
           await expect(page.getByText('Total Papers', { exact: true })).toBeVisible();
