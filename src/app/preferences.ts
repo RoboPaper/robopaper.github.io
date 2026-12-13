@@ -2,9 +2,29 @@ import { useCallback, useEffect, useState } from 'react';
 
 const updated = 'robopaper:preference';
 
+/** Old preference names are read once and copied to their semantic key. */
+const legacyPreferenceKeys: Record<string, string> = {
+  'app-sidebar-width': 'v1-sidebar-width',
+};
+
+function storedPreference(key: string): string | null {
+  try {
+    const current = localStorage.getItem('rp:' + key);
+    if (current !== null) return current;
+    const legacy = legacyPreferenceKeys[key];
+    if (!legacy) return null;
+    const previous = localStorage.getItem('rp:' + legacy);
+    if (previous === null) return null;
+    localStorage.setItem('rp:' + key, previous);
+    return previous;
+  } catch { return null; }
+}
+
 export function readPref<T>(key: string, fallback: T): T {
-  try { return JSON.parse(localStorage.getItem('rp:' + key) ?? 'null') as T ?? fallback; }
-  catch { return fallback; }
+  try {
+    const value = storedPreference(key);
+    return value === null ? fallback : JSON.parse(value) as T ?? fallback;
+  } catch { return fallback; }
 }
 
 export function usePref<T>(key: string, fallback: T) {

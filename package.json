@@ -9,14 +9,12 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "pnpm build:original && pnpm build:new-web",
+    "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "check": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "e2e": "playwright test",
-    "build:original": "vite build",
-    "build:new-web": "pnpm --filter @robopaper/new-web build"
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

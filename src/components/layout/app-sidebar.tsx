@@ -12,21 +12,21 @@ import type { WorkspacePage } from './application-shell';
 
 function Brand() {
   const base = import.meta.env.BASE_URL;
-  return <a href="#/" className="v1-brand-link" aria-label="RoboPaper home">
-    <span className="v1-brand-mark" aria-hidden="true">
-      <img className="v1-brand-icon v1-brand-icon-light" src={`${base}robopaper-icon.svg`} alt="" width="38" height="38" />
-      <img className="v1-brand-icon v1-brand-icon-dark" src={`${base}robopaper-icon-dark.svg`} alt="" width="38" height="38" />
+  return <a href="#/" className="app-brand-link" aria-label="RoboPaper home">
+    <span className="app-brand-mark" aria-hidden="true">
+      <img className="app-brand-icon app-brand-icon-light" src={`${base}robopaper-icon.svg`} alt="" width="38" height="38" />
+      <img className="app-brand-icon app-brand-icon-dark" src={`${base}robopaper-icon-dark.svg`} alt="" width="38" height="38" />
     </span>
-    <span className="v1-brand-copy">
-      <span className="v1-brand-name">RoboPaper</span>
-      <span className="v1-brand-workspace">Research workspace</span>
+    <span className="app-brand-copy">
+      <span className="app-brand-name">RoboPaper</span>
+      <span className="app-brand-workspace">Research workspace</span>
     </span>
   </a>;
 }
 
 function NavItem({ href, label, active, icon, onClick, badge }: { href: string; label: string; active: boolean; icon: ReactNode; onClick?: () => void; badge?: string }) {
-  return <a className="v1-nav-item" href={href} aria-label={label} aria-current={active ? 'page' : undefined} data-active={active ? 'true' : undefined} onClick={onClick} title={label}>
-    {icon}<span className="v1-nav-label">{label}</span>{badge && <span className="v1-nav-badge">{badge}</span>}
+  return <a className="app-nav-item" href={href} aria-label={label} aria-current={active ? 'page' : undefined} data-active={active ? 'true' : undefined} onClick={onClick} title={label}>
+    {icon}<span className="app-nav-label">{label}</span>{badge && <span className="app-nav-badge">{badge}</span>}
   </a>;
 }
 
@@ -36,32 +36,32 @@ function SidebarContents({ page, selected, onNavigate }: { page: WorkspacePage; 
   const readerPaper = w.library.papers.find(p => p.id === readerId);
   const readerLink = readerPaper ? '#/reader/' + encodeURIComponent(readerPaper.id) : '#/reader';
   const openOverview = () => { w.setScope('all'); w.setTag(''); onNavigate?.(); };
-  return <div className="v1-sidebar-inner">
-    <div className="v1-brand">
+  return <div className="app-sidebar-inner">
+    <div className="app-brand">
       <Brand />
     </div>
-    <div className="v1-sidebar-scroll">
-      <p className="v1-side-label">Workspace</p>
-      <nav className="v1-nav" aria-label="Main workspace">
+    <div className="app-sidebar-scroll">
+      <p className="app-side-label">Workspace</p>
+      <nav className="app-nav" aria-label="Main workspace">
         <NavItem href="#/" label="Overview" icon={<LayoutDashboard />} active={page === 'overview'} onClick={openOverview} />
         <NavItem href="#/library" label="Library" icon={<LibraryBig />} active={page === 'library'} onClick={() => { w.setScope('all'); w.setTag(''); onNavigate?.(); }} badge={String(w.library.papers.length)} />
         <NavItem href={readerLink} label="Reader" icon={<BookOpen />} active={page === 'reader'} onClick={() => { if (readerId) w.open(readerId); onNavigate?.(); }} />
       </nav>
-      <div className="v1-collections">
+      <div className="app-collections">
         <Explorer selected={page === 'reader' ? selected : undefined} onActivate={() => onNavigate?.()} />
       </div>
     </div>
-    <div className="v1-sidebar-footer">
-      <div className="v1-account-footer">
-        <a className="v1-profile" href="#/settings" aria-label={w.account ? `Workspace profile: ${w.account}` : 'Workspace profile'} title={w.account ?? 'Workspace profile'} onClick={() => onNavigate?.()}>
-          <span className="v1-avatar" aria-hidden="true">{(w.account ?? 'RP').replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'RP'}</span>
-          <span className="v1-profile-copy"><span className="v1-profile-name">{w.account ?? 'Workspace profile'}</span><span className="v1-profile-status">{w.client ? 'Private library connected' : 'GitHub disconnected'}</span></span>
+    <div className="app-sidebar-footer">
+      <div className="app-account-footer">
+        <a className="app-profile" href="#/settings" aria-label={w.account ? `Workspace profile: ${w.account}` : 'Workspace profile'} title={w.account ?? 'Workspace profile'} onClick={() => onNavigate?.()}>
+          <span className="app-avatar" aria-hidden="true">{(w.account ?? 'RP').replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'RP'}</span>
+          <span className="app-profile-copy"><span className="app-profile-name">{w.account ?? 'Workspace profile'}</span><span className="app-profile-status">{w.client ? 'Private library connected' : 'GitHub disconnected'}</span></span>
         </a>
-        <div className="v1-account-actions" role="group" aria-label="Account actions">
+        <div className="app-account-actions" role="group" aria-label="Account actions">
           <ThemeSwitch />
           <Tooltip>
             <TooltipTrigger asChild>
-              <a className="v1-account-action" href="#/settings" aria-label="Settings" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => onNavigate?.()}>
+              <a className="app-account-action" href="#/settings" aria-label="Settings" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => onNavigate?.()}>
                 <Settings aria-hidden="true" />
               </a>
             </TooltipTrigger>
@@ -75,16 +75,16 @@ function SidebarContents({ page, selected, onNavigate }: { page: WorkspacePage; 
 
 function MobileBar() {
   const { setOpenMobile } = useSidebar();
-  return <div className="v1-mobile-bar surface-panel" data-flat="true">
+  return <div className="app-mobile-bar surface-panel">
     <Brand />
-    <button type="button" className="v1-mobile-menu" aria-label="Open workspace navigation" onClick={() => setOpenMobile(true)}><Menu /></button>
+    <button type="button" className="app-mobile-menu" aria-label="Open workspace navigation" onClick={() => setOpenMobile(true)}><Menu /></button>
   </div>;
 }
 
 function MobileSidebar({ page, selected }: { page: WorkspacePage; selected?: string }) {
   const { openMobile, setOpenMobile } = useSidebar();
   return <Sheet open={openMobile} onOpenChange={setOpenMobile}>
-    <SheetContent side="left" className="v1-mobile-sidebar" data-slot="sidebar">
+    <SheetContent side="left" className="app-mobile-sidebar" data-slot="sidebar">
       <SheetHeader className="sr-only"><SheetTitle>Workspace navigation</SheetTitle><SheetDescription>Overview, Library, Reader and collections.</SheetDescription></SheetHeader>
       <SidebarContents page={page} selected={selected} onNavigate={() => setOpenMobile(false)} />
     </SheetContent>
@@ -96,7 +96,7 @@ const SIDEBAR_MAX = 380;
 const clampSidebar = (value: number) => Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, value));
 
 export function FloatingSidebar({ page, selected, children }: { page: WorkspacePage; selected?: string; children: ReactNode }) {
-  const [storedWidth, setStoredWidth] = usePref('v1-sidebar-width', 292);
+  const [storedWidth, setStoredWidth] = usePref('app-sidebar-width', 292);
   const [resizing, setResizing] = useState(false);
   const dragStart = useRef<{ x: number; width: number } | null>(null);
   const width = clampSidebar(Number.isFinite(storedWidth) ? storedWidth : 292);
@@ -122,16 +122,16 @@ export function FloatingSidebar({ page, selected, children }: { page: WorkspaceP
     event.preventDefault();
     setStoredWidth(clampSidebar(width + (event.key === 'ArrowRight' ? 8 : -8)));
   };
-  return <SidebarProvider className="v1-provider" defaultOpen>
-    <div className="v1-shell" data-resizing={resizing ? 'true' : undefined} style={{ '--v1-sidebar-width': `${width}px` } as CSSProperties}>
-      <aside className="v1-sidebar surface-panel" aria-label="Workspace navigation" data-slot="sidebar" data-state="expanded">
+  return <SidebarProvider className="app-provider" defaultOpen>
+    <div className="app-shell" data-resizing={resizing ? 'true' : undefined} style={{ '--app-sidebar-width': `${width}px` } as CSSProperties}>
+      <aside className="app-sidebar surface-panel" aria-label="Workspace navigation" data-slot="sidebar" data-state="expanded">
         <SidebarContents page={page} selected={selected} />
-        <div className="v1-sidebar-resize" role="separator" aria-label="Resize navigation" aria-orientation="vertical" aria-valuemin={SIDEBAR_MIN} aria-valuemax={SIDEBAR_MAX} aria-valuenow={width} tabIndex={0} title="Drag to resize · double-click to reset"
+        <div className="app-sidebar-resize" role="separator" aria-label="Resize navigation" aria-orientation="vertical" aria-valuemin={SIDEBAR_MIN} aria-valuemax={SIDEBAR_MAX} aria-valuenow={width} tabIndex={0} title="Drag to resize · double-click to reset"
           onPointerDown={startResize} onPointerMove={moveResize} onPointerUp={endResize} onPointerCancel={endResize} onDoubleClick={() => setStoredWidth(292)} onKeyDown={resizeWithKeyboard} />
       </aside>
       <MobileSidebar page={page} selected={selected} />
       <MobileBar />
-      <div className="v1-workspace">{children}</div>
+      <div className="app-workspace">{children}</div>
     </div>
   </SidebarProvider>;
 }

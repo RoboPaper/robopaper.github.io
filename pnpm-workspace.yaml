@@ -1,6 +1,3 @@
-packages:
-  - apps/new-web
-
 minimumReleaseAgeExclude:
   - react-arborist@5.0.0
 

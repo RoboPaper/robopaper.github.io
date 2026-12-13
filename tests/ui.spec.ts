@@ -1,7 +1,5 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { fixtureLibrary } from './fixtures/library';
 import { connectedPage, mockGitHub } from './mock-github';
 
@@ -10,7 +8,7 @@ const raster = (page: Page) => pdf(page).locator('div[style*="--epdf-page-backgr
 const pdfToolbar = (page: Page) => page.getByRole('toolbar', { name: /PDF controls/ });
 const navNames: Record<string, string> = { 'Next Page': 'Next page', 'Previous Page': 'Previous page', 'Zoom In': 'Zoom in', 'Zoom Out': 'Zoom out', 'Fit to Page': 'Fit page', 'Fit to Width': 'Fit width' };
 const nav = (page: Page, name: string) => pdfToolbar(page).getByRole('button', { name: navNames[name] ?? name, exact: true });
-const pageField = (page: Page) => page.locator('.v1-page-field input');
+const pageField = (page: Page) => page.locator('.app-page-field input');
 const pdfCommand = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'PDF options' }).click();
   await page.getByRole('menuitem', { name, exact: true }).click();
@@ -162,7 +160,7 @@ test('keeps open reading tabs when returning to the overview and opening another
 
   await page.getByRole('link', {name:'RoboPaper home'}).click();
   await expect(page.getByRole('heading', {name:'Overview'})).toBeVisible();
-  await page.locator('.v1-sidebar').getByRole('link',{name:'Library',exact:true}).click();
+  await page.locator('.app-sidebar').getByRole('link',{name:'Library',exact:true}).click();
   await page.getByRole('table').getByRole('button', {name:/^DexBench: Evaluating/}).click();
   await expect(page).toHaveURL(/#\/reader\/demo-4$/);
   await expect(tabs.getByRole('tab')).toHaveCount(3);
@@ -190,7 +188,7 @@ test('stays responsive after a burst of sidebar clicks', async ({ page }) => {
 test('keeps the floating sidebar width consistent across pages', async ({ page }) => {
   await page.goto('/#/library');
   await expect(page.getByText('Private library connected')).toBeVisible();
-  const sidebar = page.locator('.v1-sidebar');
+  const sidebar = page.locator('.app-sidebar');
   let width = (await sidebar.boundingBox())!.width;
   expect(width).toBeGreaterThanOrEqual(280);
   expect(width).toBeLessThanOrEqual(300);
@@ -222,7 +220,7 @@ test('keeps the floating sidebar width consistent across pages', async ({ page }
   expect((await sidebar.boundingBox())!.width).toBe(width);
 
   await page.setViewportSize({width:390,height:844});
-  await expect(page.locator('.v1-mobile-bar')).toBeVisible();
+  await expect(page.locator('.app-mobile-bar')).toBeVisible();
   await expect(sidebar).toBeHidden();
   await page.getByRole('button',{name:'Open workspace navigation'}).click();
   await expect(page.getByRole('dialog',{name:'Workspace navigation'})).toBeVisible();
@@ -316,45 +314,6 @@ test('reads PDFium pages, navigates and preserves the viewer across layout chang
   await expect(page.getByRole('complementary', {name:'Library explorer'})).toBeVisible();
 });
 
-test('captures light and dark overview, reader and settings states', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'chromium' || !process.env.ROBOPAPER_SCREENSHOTS);
-  test.setTimeout(60_000);
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await page.setViewportSize({width: 1440, height: 900});
-  const output = resolve(process.env.ROBOPAPER_SCREENSHOTS!);
-  mkdirSync(output, { recursive: true });
-  for (const theme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: theme });
-    await page.goto('/#/library');
-    await expect(page.getByRole('heading', {name:'Library'})).toBeVisible();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    await page.screenshot({path: resolve(output, `overview-${theme}.png`), fullPage: true});
-    await page.goto('/#/reader/demo-1');
-    await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
-    await page.screenshot({path: resolve(output, `reader-${theme}.png`)});
-    await page.getByRole('link', {name:'Settings', exact:true}).click();
-    await expect(page.getByRole('heading', {name:'GitHub connection'})).toBeVisible();
-    await page.screenshot({path: resolve(output, `settings-${theme}.png`), fullPage: true});
-  }
-  await page.emulateMedia({colorScheme:'light'});
-  await page.goto('/#/library');
-  await page.getByRole('tab', {name:'Folders',exact:true}).click();
-  await expect(page.locator('.folder-paper')).toHaveCount(8);
-  await page.screenshot({path:resolve(output,'folder-view.png'),fullPage:true});
-  await page.getByRole('tab', {name:'Table',exact:true}).click();
-  await page.setViewportSize({width:1920,height:1080});
-  await page.screenshot({path:resolve(output,'overview-wide.png')});
-  await page.goto('/#/reader/demo-1');
-  await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
-  await page.screenshot({path:resolve(output,'reader-wide.png')});
-  await pdfCommand(page, 'Night page colors');
-  await expect(raster(page)).toHaveCSS('filter',/invert/);
-  await page.screenshot({path:resolve(output,'pdf-night.png')});
-  await page.setViewportSize({width:430,height:900});
-  await page.screenshot({path:resolve(output,'reader-narrow.png')});
-
-});
-
 test('applies and remembers manual and system theme settings', async ({ page }) => {
   await page.emulateMedia({colorScheme:'light'});
   await page.goto('/#/settings/appearance');
@@ -403,7 +362,7 @@ test('remembers a GitHub connection across reloads and forgets it on disconnect'
   expect(await page.evaluate(() => localStorage.getItem('rp:github-connection'))).toContain('"version":1');
 
   await page.reload();
-  await expect(page.locator('.v1-profile-status')).toContainText('connected');
+  await expect(page.locator('.app-profile-status')).toContainText('connected');
   await page.goto('/#/library');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
 
@@ -412,7 +371,7 @@ test('remembers a GitHub connection across reloads and forgets it on disconnect'
   expect(await page.evaluate(() => localStorage.getItem('rp:github-connection'))).toBeNull();
   expect(await page.evaluate(() => sessionStorage.getItem('rp:github-connection'))).not.toBeNull();
   await page.reload();
-  await expect(page.locator('.v1-profile-status')).toContainText('connected');
+  await expect(page.locator('.app-profile-status')).toContainText('connected');
 
   await page.goto('/#/settings');
   await page.getByRole('button', {name: 'Disconnect'}).click();
@@ -879,10 +838,10 @@ test('splits reading into two independent tabbed panes', async ({ page }) => {
   await expect(left).toHaveAttribute('data-active', 'false');
   await expect(right.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible();
   await expect(left.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/})).toBeVisible();
-  await expect(left.locator('.v1-page-field input')).toHaveValue('1');
+  await expect(left.locator('.app-page-field input')).toHaveValue('1');
   await right.getByRole('button', {name:'Next page', exact:true}).click();
-  await expect(right.locator('.v1-page-field input')).toHaveValue('2');
-  await expect(left.locator('.v1-page-field input')).toHaveValue('1');
+  await expect(right.locator('.app-page-field input')).toHaveValue('2');
+  await expect(left.locator('.app-page-field input')).toHaveValue('1');
 
   await rightTabs.getByRole('button', {name:/^Close Touch before Motion/}).click();
   await expect(rightTabs.getByRole('tab')).toHaveCount(0);
@@ -926,7 +885,7 @@ test('drags a paper tab from the left pane to the right pane', async ({ page }) 
   await expect(right.getByRole('tabpanel', {name:/^Fieldnotes: A Generalist Policy/})).toBeVisible();
   await expect(left.getByRole('tabpanel', {name:/^Touch before Motion/})).toBeVisible();
   await expect(page.locator('embedpdf-viewer')).toHaveCount(2);
-  await expect(right.locator('.v1-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
+  await expect(right.locator('.app-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
 
   await page.reload();
   await expect(page.getByRole('switch', {name:'Split view'})).toHaveAttribute('aria-checked', 'true');
@@ -1014,19 +973,19 @@ test('keeps the two-pane arrangement and position when toggling single and split
   const rightTabs = right.getByRole('tablist', {name:'Open papers (right)'});
   await leftTabs.getByRole('tab', {name:/^Fieldnotes: A Generalist Policy/}).dragTo(right);
   await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
-  await expect(right.locator('.v1-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
+  await expect(right.locator('.app-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByRole('tablist', {name:'Open papers'}).getByRole('tab')).toHaveCount(2);
-  await expect(page.locator('.v1-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
+  await expect(page.locator('.app-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect(leftTabs.getByRole('tab')).toHaveCount(1);
   await expect(rightTabs.getByRole('tab')).toHaveCount(1);
   await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
-  await expect(right.locator('.v1-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
+  await expect(right.locator('.app-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
 });
 
 test('closing a split pane tab resets its next open', async ({ page }) => {
@@ -1043,14 +1002,14 @@ test('closing a split pane tab resets its next open', async ({ page }) => {
   const rightTabs = right.getByRole('tablist', {name:'Open papers (right)'});
   await left.getByRole('tablist', {name:'Open papers (left)'}).getByRole('tab', {name:/^Fieldnotes/}).dragTo(right);
   await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
-  await expect(right.locator('.v1-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
+  await expect(right.locator('.app-page-field input')).toHaveValue('3', {timeout:firstRasterTimeout});
 
   await rightTabs.getByRole('button', {name:/^Close Fieldnotes/}).click();
   await expect(page).toHaveURL(/#\/reader$/);
   await expect(rightTabs.getByRole('tab')).toHaveCount(0);
   await page.getByRole('complementary', {name:'Library explorer'}).getByRole('button', {name:/^Fieldnotes: A Generalist Policy/}).click();
   await expect(rightTabs.getByRole('tab', {name:/^Fieldnotes/})).toHaveAttribute('aria-selected', 'true');
-  await expect(right.locator('.v1-page-field input')).toHaveValue('1', {timeout:firstRasterTimeout});
+  await expect(right.locator('.app-page-field input')).toHaveValue('1', {timeout:firstRasterTimeout});
 });
 
 test('keeps PDF actions inside the PDF toolbar', async ({ page }) => {
@@ -1072,7 +1031,7 @@ test('keeps PDF actions inside the PDF toolbar', async ({ page }) => {
   const right = page.getByRole('region', {name:'Reading pane 2'});
   await right.getByText('Click this pane, then open a paper from the library').click();
   await page.getByRole('complementary',{name:'Library explorer'}).getByRole('button',{name:/^Touch before Motion/}).click();
-  await expect(right.locator('.v1-page-field')).toContainText('/ 5', {timeout:firstRasterTimeout});
+  await expect(right.locator('.app-page-field')).toContainText('/ 5', {timeout:firstRasterTimeout});
   for (const pane of [left, right]) {
     const paneBar = pane.getByRole('toolbar',{name:/PDF controls/});
     const paneDownload = paneBar.getByRole('button',{name:'Download PDF (original)'});
@@ -1086,7 +1045,7 @@ test('keeps PDF actions inside the PDF toolbar', async ({ page }) => {
   }
 });
 test('serves the brand identity and keeps theme-color in sync', async ({ page, request }) => {
-  const assets = ['/favicon.ico', '/robopaper-icon.svg', '/robopaper-icon-dark.svg', '/robopaper-horizontal-editable.svg', '/robopaper-horizontal-dark.svg'];
+  const assets = ['/favicon.ico', '/robopaper-icon.svg', '/robopaper-icon-dark.svg'];
   for (const src of assets) {
     const response = await request.get(src);
     expect(response.ok(), `${src} should be served`).toBeTruthy();
@@ -1104,7 +1063,7 @@ test('serves the brand identity and keeps theme-color in sync', async ({ page, r
   await expect(page.locator('html')).toHaveClass(/(^|\s)dark(\s|$)/);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0f1011');
   await page.setViewportSize({width:410, height:900});
-  await expect(page.locator('.v1-mobile-bar').getByRole('link', {name:'RoboPaper home'})).toBeVisible();
+  await expect(page.locator('.app-mobile-bar').getByRole('link', {name:'RoboPaper home'})).toBeVisible();
 });
 test('aligns the full-height sidebar and workspace panels', async ({ page }) => {
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -1112,9 +1071,9 @@ test('aligns the full-height sidebar and workspace panels', async ({ page }) => 
     await page.goto('/#/library');
     await expect(page.getByRole('heading', {name:'Library',exact:true})).toBeVisible();
     const geometry = await page.evaluate(() => {
-      const sidebar = document.querySelector('.v1-sidebar')!.getBoundingClientRect();
-      const workspace = document.querySelector('.v1-workspace')!.getBoundingClientRect();
-      return { sidebar: {top:sidebar.top,bottom:sidebar.bottom,width:sidebar.width}, workspace:{top:workspace.top,paddingTop:getComputedStyle(document.querySelector('.v1-workspace')!).paddingTop,right:workspace.right}, scrollWidth:document.documentElement.scrollWidth, height:innerHeight, innerWidth };
+      const sidebar = document.querySelector('.app-sidebar')!.getBoundingClientRect();
+      const workspace = document.querySelector('.app-workspace')!.getBoundingClientRect();
+      return { sidebar: {top:sidebar.top,bottom:sidebar.bottom,width:sidebar.width}, workspace:{top:workspace.top,paddingTop:getComputedStyle(document.querySelector('.app-workspace')!).paddingTop,right:workspace.right}, scrollWidth:document.documentElement.scrollWidth, height:innerHeight, innerWidth };
     });
     expect(geometry.sidebar.top).toBe(0);
     expect(geometry.sidebar.bottom).toBe(geometry.height);
@@ -1130,7 +1089,7 @@ test('uses a static neutral canvas without wallpaper requests', async ({page}) =
   for (const colorScheme of ['light','dark'] as const) {
     await page.emulateMedia({colorScheme});
     await page.goto('/#/library');
-    await expect(page.locator('.v1-scene-photo')).toHaveCount(0);
+    await expect(page.locator('.app-scene-photo')).toHaveCount(0);
     await expect(page.locator('.app-background')).toHaveCSS('background-image','none');
     await expect(page.locator('.app-background')).toHaveCSS('background-color', colorScheme === 'light' ? 'rgb(246, 246, 247)' : 'rgb(15, 16, 17)');
   }
@@ -1168,13 +1127,13 @@ test('keeps one PDF session while toggling paper details and split reading', asy
   await expect(right.locator('embedpdf-viewer').locator('img[src]').first()).toBeVisible({timeout:firstRasterTimeout});
   await expect(left.getByRole('toolbar',{name:/PDF controls/})).toBeVisible();
   await expect(right.getByRole('toolbar',{name:/PDF controls/})).toBeVisible();
-  await expect(left.locator('.v1-page-field input')).toHaveValue('2');
+  await expect(left.locator('.app-page-field input')).toHaveValue('2');
 });
 test('immersive controls wait for focus, menus and inspectors before hiding', async ({page}) => {
   test.setTimeout(45_000);
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
-  const root = page.locator('.v1-reader');
+  const root = page.locator('.app-reader');
   await page.getByRole('button',{name:'Enter immersive reading'}).click();
   await page.locator('main').focus();
   await page.mouse.move(8,500);
@@ -1227,48 +1186,9 @@ test('edits core details fields on the active split document and syncs with the 
   await info.getByRole('button',{name:'3 stars',exact:true}).click();
   await expect.poll(() => server.library.papers.find(p => p.id === 'demo-2')!.importance).toBe(3);
   await info.getByRole('button',{name:'Close',exact:true}).click();
-  await page.locator('.v1-sidebar').getByRole('link',{name:'Library',exact:true}).click();
+  await page.locator('.app-sidebar').getByRole('link',{name:'Library',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Library',exact:true})).toBeVisible();
 });
-test('captures minimal themes and responsive material audit', async ({page},testInfo) => {
-  test.skip(testInfo.project.name !== 'chromium' || !process.env.ROBOPAPER_SCREENSHOTS);
-  test.setTimeout(90_000);
-  const output = resolve(process.env.ROBOPAPER_SCREENSHOTS!,'audit'); mkdirSync(output,{recursive:true});
-  await page.setViewportSize({width:1440,height:1000});
-  await page.goto('/#/reader/demo-1');
-  await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
-  await nav(page,'Fit to Page').click();
-  await page.locator('.v1-pdf-toolbar').screenshot({path:resolve(output,'controls-detail.png'),animations:'disabled'});
-  const info = page.getByRole('button',{name:'Open full paper details'});
-  const capture = async (name:string) => page.screenshot({path:resolve(output,name+'.png'),animations:'disabled'});
-  for (const theme of ['light','dark'] as const) {
-    await page.emulateMedia({colorScheme:theme});
-    await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
-    await capture(`spatial-fit-page-${theme}`);
-    await info.click();
-    await capture(`inspector-${theme}`);
-    await page.keyboard.press('Escape');
-    await page.getByRole('button',{name:'Enter immersive reading'}).click();
-    await capture(`immersive-fit-page-${theme}`);
-    await page.getByRole('button',{name:'Exit immersive reading'}).click();
-  }
-  await page.emulateMedia({colorScheme:'light'});
-  for (const width of [1920,1024,390]) {
-    await page.setViewportSize({width,height:1000});
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    await capture(`reader-${width}`);
-  }
-  await page.setViewportSize({width:1440,height:1000});
-  await page.emulateMedia({contrast:'more',reducedMotion:'reduce'});
-  await capture('increased-contrast');
-  await expect(page.locator('.app-background')).toHaveCSS('background-image','none');
-  await page.emulateMedia({contrast:'no-preference'});
-  await page.evaluate(() => {document.documentElement.style.fontSize='200%';});
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1440);
-  await capture('text-200-percent');
-});
-
-
 test('renders solid materials under native Firefox forced colors', async ({playwright,browserName}) => {
   test.skip(browserName !== 'firefox');
   const browser = await playwright.firefox.launch({firefoxUserPrefs:{'browser.display.document_color_use':2,'browser.display.use_system_colors':false,'browser.display.background_color':'#ffffff','browser.display.foreground_color':'#000000'}});
@@ -1297,12 +1217,12 @@ test('keeps inspector and menus available in browser fullscreen', async ({page,b
   await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Enter immersive reading'}).click();
   await page.evaluate(() => document.exitFullscreen());
-  await expect(page.locator('.v1-reader')).toHaveAttribute('data-mode','immersive');
+  await expect(page.locator('.app-reader')).toHaveAttribute('data-mode','immersive');
   expect(await page.locator('.pdf-shell').getAttribute('data-viewer-session')).toBe(session);
 });
 
 
-test('compacts reader chrome and restores PDF theme following after manual page colors', async ({page},testInfo) => {
+test('compacts reader chrome and restores PDF theme following after manual page colors', async ({page}) => {
   await page.addInitScript(() => localStorage.setItem('rp:pdf-theme',JSON.stringify('original')));
   await page.emulateMedia({colorScheme:'light'});
   await page.goto('/#/reader/demo-1');
@@ -1323,44 +1243,7 @@ test('compacts reader chrome and restores PDF theme following after manual page 
   await expect(page.getByRole('menu')).not.toBeVisible();
   await expect(raster(page)).toHaveCSS('filter','none');
   expect(await page.locator('.pdf-shell').getAttribute('data-viewer-session')).toBe(viewerSession);
-  const output=process.env.ROBOPAPER_SCREENSHOTS;
-  if(output && testInfo.project.name==='chromium') {
-    mkdirSync(resolve(output),{recursive:true});
-    await page.screenshot({path:resolve(output,'compact-reader-light.png'),animations:'disabled'});
-    await pdfCommand(page, 'Outline');
-    await pdf(page).getByRole('treeitem',{name:'Introduction'}).click();
-    await expect(pdf(page).getByRole('region',{name:'Outline',exact:true})).toBeVisible();
-    await page.getByRole('button',{name:'Open full paper details'}).click();
-    await page.screenshot({path:resolve(output,'compact-reader-outline-info.png'),animations:'disabled'});
-    await page.keyboard.press('Escape');
-    await page.getByRole('button',{name:'Toggle theme'}).click();
-    await page.getByRole('menuitem',{name:'Dark',exact:true}).click();
-  await expect(page.getByRole('menu')).not.toBeVisible();
-    await expect(raster(page)).toHaveCSS('filter',/invert/);
-    await page.screenshot({path:resolve(output,'compact-reader-dark.png'),animations:'disabled'});
-    await pdfCommand(page, 'Outline');
-    await page.getByRole('switch',{name:'Split view'}).click();
-    const right=page.getByRole('region',{name:'Reading pane 2'});
-    await right.getByText('Click this pane, then open a paper from the library').click();
-    await page.getByRole('complementary',{name:'Library explorer'}).getByRole('button',{name:/^Touch before Motion/}).click();
-    await expect(right.locator('embedpdf-viewer').locator('img[src]').first()).toBeVisible({timeout:firstRasterTimeout});
-    await expect(page.locator('.pdf-loading')).toHaveCount(0);
-    for (const pane of [page.getByRole('region',{name:'Reading pane 1'}),right]) {
-      const viewer=pane.locator('embedpdf-viewer');
-      await expect(viewer.locator('[data-bar="main"]')).toHaveCount(0);
-      await expect(pane.getByRole('button',{name:'Next page',exact:true})).toBeVisible();
-      await expect(pane.getByRole('button',{name:'Zoom in',exact:true})).toBeVisible();
-    }
-    await page.screenshot({path:resolve(output,'compact-reader-split-dark.png'),animations:'disabled'});
-    await page.setViewportSize({width:390,height:844});
-    await expect(page.locator('.reader-split')).toHaveCount(0);
-    await expect(page.locator('.pdf-shell')).toHaveCount(1);
-    await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
-    await expect(page.locator('.pdf-loading')).toHaveCount(0);
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
-    await page.screenshot({path:resolve(output,'compact-reader-mobile.png'),animations:'disabled'});
 
-  }
 });
 
 
@@ -1409,7 +1292,7 @@ test('defaults new visits to dark and preserves saved light and system appearanc
 test('keeps motion optional and navigation usable with reduced motion', async ({ page }) => {
   const errors:string[] = []; page.on('pageerror',error => errors.push(error.message));
   await page.goto('/#/library');
-  const surface = page.locator('.v1-sidebar');
+  const surface = page.locator('.app-sidebar');
   await expect(surface).toHaveCSS('border-radius','0px');
   await expect(surface).toHaveCSS('backdrop-filter','none');
   await page.getByRole('link',{name:'Reader',exact:true}).click();
@@ -1421,53 +1304,113 @@ test('keeps motion optional and navigation usable with reduced motion', async ({
   await expect(search.getByRole('combobox')).toBeFocused();
   await search.getByRole('combobox').press('Escape');
   await expect(search).toHaveCount(0);
-  await page.locator('.v1-sidebar').getByRole('link',{name:'Overview',exact:true}).click();
+  await page.locator('.app-sidebar').getByRole('link',{name:'Overview',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Overview'})).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('audits minimal themes, controls, content contrast and responsive surfaces', async ({page,browserName},testInfo) => {
-  test.skip(testInfo.project.name !== 'chromium' || !process.env.ROBOPAPER_SCREENSHOTS);
+test('keeps the semantic shell scale and responsive surfaces intact', async ({ page }) => {
   test.setTimeout(90_000);
-  const output = resolve(process.env.ROBOPAPER_SCREENSHOTS!,'minimal-audit'); mkdirSync(output,{recursive:true});
-  await page.setViewportSize({width:1440,height:1000});
-  const errors:string[]=[]; page.on('pageerror',error => errors.push(error.message));
-  const capture = async (name:string) => {
-    await page.screenshot({path:resolve(output,name+'.png'),animations:'disabled'});
-  };
-  const themes:Record<string,unknown>={};
-  for (const theme of ['dark','light'] as const) {
-    await page.emulateMedia({colorScheme:theme}); await page.goto('/#/library');
-    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
-    await capture('overview-'+theme);
-    themes[theme] = await page.evaluate(() => {
-      const root = getComputedStyle(document.documentElement);
-      const rgb = (name:string) => {const probe=document.createElement('span');probe.style.color=root.getPropertyValue(name);document.body.append(probe);const value=getComputedStyle(probe).color;probe.remove();return value;};
-      const luminance=(value:string) => value.match(/[\d.]+/g)!.slice(0,3).map(Number).map(n=>{const v=n/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
-      const ratio=(a:string,b:string) => {const x=luminance(rgb(a)),y=luminance(rgb(b));return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
-      return {primary:ratio('--foreground','--card'),secondary:ratio('--muted-foreground','--card'),button:ratio('--primary-foreground','--primary'),panelRadius:getComputedStyle(document.querySelector('.v1-sidebar')!).borderRadius};
-    });
-    const stats=themes[theme] as {primary:number;secondary:number;button:number};
-    for (const value of [stats.primary,stats.secondary,stats.button]) expect(value).toBeGreaterThanOrEqual(4.5);
-    await page.getByRole('button',{name:'Status filter',exact:true}).click();
-    await expect(page.getByRole('option',{name:/Unread/})).toBeVisible(); await capture('filter-'+theme); await page.keyboard.press('Escape');
-    await page.getByRole('button',{name:'Add paper',exact:true}).click();
-    await expect(page.getByRole('dialog')).toBeVisible(); await capture('add-paper-'+theme); await page.keyboard.press('Escape');
-    await page.getByRole('button',{name:'Import arXiv',exact:true}).click();
-    await expect(page.getByRole('dialog')).toBeVisible(); await capture('import-'+theme); await page.keyboard.press('Escape');
-    await page.keyboard.press('Control+k'); await expect(page.getByRole('dialog',{name:'Search papers'})).toBeVisible();
-    await capture('search-'+theme); await page.keyboard.press('Escape');
-    await page.goto('/#/reader/demo-1'); await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout}); await capture('reader-'+theme);
-    await page.getByRole('link',{name:'Settings',exact:true}).click(); await expect(page.getByRole('heading',{name:'GitHub connection',exact:true})).toBeVisible(); await capture('settings-'+theme);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#/');
+  await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+
+  const overview = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    const sidebar = document.querySelector<HTMLElement>('.app-sidebar')!;
+    const rect = sidebar.getBoundingClientRect();
+    return {
+      radius: ['xs', 'sm', 'md', 'lg', 'xl'].map(name => root.getPropertyValue(`--radius-${name}`).trim()),
+      pageTitle: getComputedStyle(document.querySelector('.app-page-title')!).fontSize,
+      sidebar: {
+        x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+        radius: getComputedStyle(sidebar).borderRadius,
+        blur: getComputedStyle(sidebar).backdropFilter,
+      },
+      blur: [...document.querySelectorAll<HTMLElement>('*')]
+        .map(element => getComputedStyle(element).backdropFilter)
+        .filter(value => value && value !== 'none'),
+      doc: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+  expect(overview.radius).toEqual(['6px', '8px', '10px', '12px', '14px']);
+  expect(Number.parseFloat(overview.pageTitle)).toBeGreaterThanOrEqual(26);
+  expect(Number.parseFloat(overview.pageTitle)).toBeLessThanOrEqual(30);
+  expect(overview.sidebar).toMatchObject({ x: 0, y: 0, height: 900, radius: '0px', blur: 'none' });
+  expect(overview.sidebar.width).toBeGreaterThanOrEqual(280);
+  expect(overview.sidebar.width).toBeLessThanOrEqual(300);
+  expect(overview.blur).toEqual([]);
+  expect(overview.doc).toBe(0);
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto('/#/library');
+  await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible();
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
+  await expect(page.locator('.app-sidebar')).toBeHidden();
+  await expect(page.locator('.app-mobile-bar')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/');
+  const title = page.locator('.app-recent-copy strong').filter({ hasText: 'DexBench' });
+  await expect(title).toHaveCount(1);
+  const titleMetrics = await title.evaluate(element => ({
+    scroll: element.scrollHeight,
+    client: element.clientHeight,
+    overflow: getComputedStyle(element).overflow,
+  }));
+  expect(titleMetrics.scroll).toBeLessThanOrEqual(titleMetrics.client + 1);
+  expect(titleMetrics.overflow).toBe('visible');
+
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
+  const reader = await page.evaluate(() => {
+    const tools = document.querySelector<HTMLElement>('.app-pdf-tools')!;
+    return {
+      context: getComputedStyle(document.querySelector<HTMLElement>('.app-context-panel')!).display,
+      toggle: getComputedStyle(document.querySelector<HTMLElement>('.app-context-mobile-toggle')!).display,
+      overflow: tools.scrollWidth - tools.clientWidth,
+      doc: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+  expect(reader.context).toBe('none');
+  expect(reader.toggle).not.toBe('none');
+  expect(reader.overflow).toBeLessThanOrEqual(1);
+  expect(reader.doc).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('loads every production route on desktop and mobile without missing assets', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  const missing: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', response => {
+    if (response.url().startsWith('http://127.0.0.1:4173/') && response.status() >= 400) missing.push(`${response.status()} ${response.url()}`);
+  });
+  page.on('requestfailed', request => {
+    if (request.url().startsWith('http://127.0.0.1:4173/')) missing.push(`failed ${request.url()}`);
+  });
+  const routes = [
+    ['/#/', 'Overview'],
+    ['/#/library', 'Library'],
+    ['/#/settings', 'Settings'],
+  ] as const;
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const [route, heading] of routes) {
+      await page.goto(route);
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    }
+    await page.goto('/#/reader/demo-1');
+    await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
+    await expect(page.locator('.app-reader')).toBeVisible();
+    await expect(page.locator('.app-pdf-panel')).toBeVisible();
   }
-  for (const width of [1920,1280,1024,390]) {
-    await page.setViewportSize({width,height:900}); await page.goto('/#/library'); await expect(page.getByRole('heading',{name:'Library',exact:true})).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    await capture('overview-'+width);
-  }
-  await page.setViewportSize({width:1440,height:1000}); await page.emulateMedia({contrast:'more',reducedMotion:'reduce'}); await page.goto('/#/library');
-  await expect(page.locator('.v1-sidebar')).toHaveCSS('backdrop-filter','none'); await capture('increased-contrast');
-  const {writeFileSync}=await import('node:fs'); writeFileSync(resolve(output,'audit.json'),JSON.stringify({browser:browserName,themes,errors},null,2));
+  expect(missing).toEqual([]);
   expect(errors).toEqual([]);
 });
 
@@ -1532,7 +1475,7 @@ test('opens both Import and Add paper on arXiv and retains optional PDF upload',
   await expect(dialog.getByRole('tab',{name:'Import arXiv',exact:true})).toHaveAttribute('aria-selected','true');
 });
 
-test('imports multiple arXiv links into separate collections and retries only failed papers',async({page},testInfo)=>{
+test('imports multiple arXiv links into separate collections and retries only failed papers',async({page})=>{
   const {mockArxivJobs}=await import('./mock-arxiv');
   const jobs=await mockArxivJobs(page,{failImportOnce:'2401.00002'});
   await page.goto('/#/library');await page.getByRole('button',{name:'Import arXiv',exact:true}).click();
@@ -1547,10 +1490,6 @@ test('imports multiple arXiv links into separate collections and retries only fa
     await expect(page.getByRole('option')).toHaveCount(0);
   };
   await choose(1,'World Models');await choose(2,'Dexterous Manipulation');
-  if(testInfo.project.name==='chromium' && process.env.ROBOPAPER_SCREENSHOTS) {
-    mkdirSync(resolve(process.env.ROBOPAPER_SCREENSHOTS),{recursive:true});
-    await dialog.screenshot({path:resolve(process.env.ROBOPAPER_SCREENSHOTS,'arxiv-batch-collections.png'),animations:'disabled'});
-  }
   await dialog.getByRole('button',{name:'Import 2 papers',exact:true}).click();
   await expect(dialog.getByRole('listitem',{name:'Paper on line 1'}).getByRole('status')).toHaveText('Imported');
   await expect(dialog.getByRole('button',{name:'Retry remaining imports',exact:true})).toBeEnabled();
@@ -1600,28 +1539,48 @@ test('stops the arXiv queue after the current paper and resumes remaining import
   expect(jobs.calls.filter(call=>call.stage==='import')).toHaveLength(2);
 });
 
+test('migrates the legacy sidebar preference without clearing the user value', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.removeItem('rp:app-sidebar-width');
+    localStorage.setItem('rp:v1-sidebar-width', JSON.stringify(320));
+  });
+  await page.goto('/#/library');
+  await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible();
+  const migrated = await page.evaluate(() => {
+    const sidebar = document.querySelector<HTMLElement>('.app-sidebar')!;
+    return {
+      width: sidebar.getBoundingClientRect().width,
+      current: localStorage.getItem('rp:app-sidebar-width'),
+      shadowWidth: getComputedStyle(document.querySelector<HTMLElement>('.app-shell')!).getPropertyValue('--app-sidebar-width').trim(),
+    };
+  });
+  expect(migrated.width).toBe(320);
+  expect(JSON.parse(migrated.current!)).toBe(320);
+  expect(migrated.shadowWidth).toBe('320px');
+});
+
 test('keeps the Reader header compact and frames the PDF workspace', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
-  await expect(page.locator('.v1-page-field')).toContainText('/ 5', { timeout: 15_000 });
+  await expect(page.locator('.app-page-field')).toContainText('/ 5', { timeout: 15_000 });
   await expect(page.locator('.reader-status')).toHaveCount(1);
 
   const single = await page.evaluate(() => {
     const rect = (selector: string) => document.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
     const style = (selector: string) => getComputedStyle(document.querySelector<HTMLElement>(selector)!);
-    const header = rect('.v1-reader-top');
-    const title = rect('.v1-reader-title');
-    const actions = rect('.v1-reader-top-actions');
-    const panel = rect('.v1-pdf-panel');
-    const reader = rect('.v1-reader');
-    const toolbar = rect('.v1-pdf-toolbar');
+    const header = rect('.app-reader-top');
+    const title = rect('.app-reader-title');
+    const actions = rect('.app-reader-top-actions');
+    const panel = rect('.app-pdf-panel');
+    const reader = rect('.app-reader');
+    const toolbar = rect('.app-pdf-toolbar');
     const status = rect('.reader-status');
     const stage = rect('.embedpdf-stage');
     const statusElement = document.querySelector<HTMLElement>('.reader-status')!;
-    const panelStyle = style('.v1-pdf-panel');
-    const toolbarStyle = style('.v1-pdf-toolbar');
+    const panelStyle = style('.app-pdf-panel');
+    const toolbarStyle = style('.app-pdf-toolbar');
     const statusStyle = style('.reader-status');
     return {
       header: { top: header.top, height: header.height },
@@ -1631,7 +1590,7 @@ test('keeps the Reader header compact and frames the PDF workspace', async ({ pa
       readerRight: reader.right,
       panel: { top: panel.top, left: panel.left, right: panel.right, bottom: panel.bottom, radius: panelStyle.borderRadius, border: panelStyle.borderTopWidth, shadow: panelStyle.boxShadow, background: panelStyle.backgroundColor, overflow: panelStyle.overflow },
       toolbar: { top: toolbar.top, left: toolbar.left, right: toolbar.right, radius: toolbarStyle.borderRadius, shadow: toolbarStyle.boxShadow, borderBottom: toolbarStyle.borderBottomWidth },
-      status: { top: status.top, bottom: status.bottom, left: status.left, right: status.right, height: status.height, radius: statusStyle.borderRadius, position: statusStyle.position, parent: statusElement.parentElement?.className ?? '', inShell: Boolean(statusElement.closest('.pdf-shell')), inCenter: Boolean(statusElement.closest('.reader-center')), inStage: Boolean(statusElement.closest('.embedpdf-stage')), inWorkspace: Boolean(statusElement.closest('.v1-pdf-panel')) },
+      status: { top: status.top, bottom: status.bottom, left: status.left, right: status.right, height: status.height, radius: statusStyle.borderRadius, position: statusStyle.position, parent: statusElement.parentElement?.className ?? '', inShell: Boolean(statusElement.closest('.pdf-shell')), inCenter: Boolean(statusElement.closest('.reader-center')), inStage: Boolean(statusElement.closest('.embedpdf-stage')), inWorkspace: Boolean(statusElement.closest('.app-pdf-panel')) },
       stage: { top: stage.top, bottom: stage.bottom, radius: style('.embedpdf-stage').borderRadius },
       stageBottom: stage.bottom,
       panelBottom: panel.bottom,
@@ -1658,7 +1617,7 @@ test('keeps the Reader header compact and frames the PDF workspace', async ({ pa
   expect(single.status.height).toBeLessThanOrEqual(32);
   expect(single.status.radius).toBe('0px');
   expect(single.status.position).toBe('static');
-  expect(single.status.parent).toContain('v1-pane');
+  expect(single.status.parent).toContain('app-pane');
   expect(single.status.inShell).toBe(false);
   expect(single.status.inCenter).toBe(false);
   expect(single.status.inStage).toBe(false);
@@ -1708,19 +1667,19 @@ test('keeps the Reader header compact and frames the PDF workspace', async ({ pa
     const panes = [...document.querySelectorAll<HTMLElement>('.reader-split-pane')];
     return {
       statuses: statuses.map(status => {
-        const panel = status.closest<HTMLElement>('.v1-pdf-panel')!;
+        const panel = status.closest<HTMLElement>('.app-pdf-panel')!;
         const stage = panel.querySelector<HTMLElement>('.embedpdf-stage')!;
-        const pane = status.closest<HTMLElement>('.v1-pane')!;
+        const pane = status.closest<HTMLElement>('.app-pane')!;
         return { parent: status.parentElement?.className ?? '', stageBottom: stage.getBoundingClientRect().bottom, top: status.getBoundingClientRect().top, inPdf: Boolean(status.closest('.pdf-shell, .reader-center, .embedpdf-stage')), paneId: pane.id };
       }),
       panes: panes.map(pane => ({ radius: getComputedStyle(pane).borderRadius, border: getComputedStyle(pane).borderTopWidth })),
-      frame: (() => { const panel = document.querySelector<HTMLElement>('.v1-pdf-panel')!; const divider = document.querySelector<HTMLElement>('.reader-split-divider')!; return { radius: getComputedStyle(panel).borderRadius, border: getComputedStyle(panel).borderTopWidth, dividerWidth: divider.getBoundingClientRect().width, dividerBackground: getComputedStyle(divider).backgroundColor }; })(),
+      frame: (() => { const panel = document.querySelector<HTMLElement>('.app-pdf-panel')!; const divider = document.querySelector<HTMLElement>('.reader-split-divider')!; return { radius: getComputedStyle(panel).borderRadius, border: getComputedStyle(panel).borderTopWidth, dividerWidth: divider.getBoundingClientRect().width, dividerBackground: getComputedStyle(divider).backgroundColor }; })(),
       doc: document.documentElement.scrollWidth - innerWidth,
     };
   });
   expect(split.statuses).toHaveLength(2);
   for (const status of split.statuses) {
-    expect(status.parent).toContain('v1-pane');
+    expect(status.parent).toContain('app-pane');
     expect(status.inPdf).toBe(false);
     expect(status.top).toBeGreaterThanOrEqual(status.stageBottom - 0.5);
     expect(status.paneId).toMatch(/reader-pane-[01]-panel/);
@@ -1733,12 +1692,12 @@ test('keeps the Reader header compact and frames the PDF workspace', async ({ pa
   for (const [width, height] of [[1280, 800], [1920, 1080], [2560, 1440]] as const) {
     await page.setViewportSize({ width, height });
     const resized = await page.evaluate(() => {
-      const header = document.querySelector<HTMLElement>('.v1-reader-top')!.getBoundingClientRect();
+      const header = document.querySelector<HTMLElement>('.app-reader-top')!.getBoundingClientRect();
       const statuses = [...document.querySelectorAll<HTMLElement>('.reader-status')];
       return {
         header: { top: header.top, height: header.height },
         statuses: statuses.map(status => {
-          const panel = status.closest<HTMLElement>('.v1-pdf-panel')!;
+          const panel = status.closest<HTMLElement>('.app-pdf-panel')!;
           const stage = panel.querySelector<HTMLElement>('.embedpdf-stage')!;
           return { top: status.getBoundingClientRect().top, stageBottom: stage.getBoundingClientRect().bottom, parent: status.parentElement?.className ?? '', inPdf: Boolean(status.closest('.pdf-shell, .reader-center, .embedpdf-stage')) };
         }),
@@ -1748,7 +1707,7 @@ test('keeps the Reader header compact and frames the PDF workspace', async ({ pa
     expect(resized.header).toEqual({ top: 16, height: 44 });
     expect(resized.statuses).toHaveLength(2);
     for (const status of resized.statuses) {
-      expect(status.parent).toContain('v1-pane');
+      expect(status.parent).toContain('app-pane');
       expect(status.inPdf).toBe(false);
       expect(status.top).toBeGreaterThanOrEqual(status.stageBottom - 0.5);
     }
@@ -1765,7 +1724,7 @@ test('keeps PDF paper white on the dark framed canvas', async ({ page }) => {
   const dark = await page.evaluate(() => {
     const shell = document.querySelector<HTMLElement>('.pdf-shell')!;
     const canvas = document.querySelector<HTMLElement>('.reader-center')!;
-    const panel = document.querySelector<HTMLElement>('.v1-pdf-panel')!;
+    const panel = document.querySelector<HTMLElement>('.app-pdf-panel')!;
     return {
       shellClass: shell.className,
       canvas: getComputedStyle(canvas).backgroundColor,

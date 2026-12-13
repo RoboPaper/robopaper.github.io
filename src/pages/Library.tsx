@@ -16,7 +16,7 @@ import { DataTableFacetedFilter } from '@/components/data-table/faceted-filter';
 import { DataTableToolbar } from '@/components/data-table/toolbar';
 import type { Facet } from '@/components/data-table/toolbar';
 import { Main } from '@/components/layout/main';
-import { PageHeader } from '@/components/v1/PageHeader';
+import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -173,28 +173,28 @@ export default function Library() {
     </Collapsible>;
   }
 
-  return <Main id="main" tabIndex={-1} className="v1-page v1-library">
+  return <Main id="main" tabIndex={-1} className="app-page app-library">
     <PageHeader title="Library" subtitle="Manage, filter and explore every paper in your research library." />
-    <div className="v1-stat-bar" aria-label="Library statistics">{stats.map(([label, count, key]) => {
+    <div className="app-stat-bar" aria-label="Library statistics">{stats.map(([label, count, key]) => {
       const active = key === 'all' ? w.scope === 'all' && !filters.some(f => f.id === 'Status') : filters.some(f => f.id === 'Status' && Array.isArray(f.value) && f.value.includes(key));
-      return <button type="button" className="v1-stat" key={key} data-active={active ? 'true' : undefined} aria-pressed={active} onClick={() => {
+      return <button type="button" className="app-stat" key={key} data-active={active ? 'true' : undefined} aria-pressed={active} onClick={() => {
         w.setTag('');
         if (key === 'all') { w.setScope('all'); setFilters([]); }
         else { w.setScope('all'); setFilters([{ id: 'Status', value: [key] }]); }
-      }}><span className="v1-stat-label">{label}</span><span className="v1-stat-value">{count}</span></button>;
+      }}><span className="app-stat-label">{label}</span><span className="app-stat-value">{count}</span></button>;
     })}</div>
-    <div className="v1-library-body">
-      <Tabs value={view} onValueChange={value => setView(value as typeof view)} className="v1-library-main">
-        <div className="v1-library-toolbar-row">
+    <div className="app-library-body">
+      <Tabs value={view} onValueChange={value => setView(value as typeof view)} className="app-library-main">
+        <div className="app-library-toolbar-row">
           <div className="flex items-center gap-2">
             <TabsList aria-label="View mode"><TabsTrigger value="table"><LayoutList />Table</TabsTrigger><TabsTrigger value="folders"><FolderTree />Folders</TabsTrigger></TabsList>
-            {w.scope !== 'all' && <button type="button" className="v1-filter-chip" onClick={() => w.setScope('all')} aria-label={`Clear collection filter ${scopeName}`}>
+            {w.scope !== 'all' && <button type="button" className="app-filter-chip" onClick={() => w.setScope('all')} aria-label={`Clear collection filter ${scopeName}`}>
               <span>{w.scope.startsWith('category:') ? 'Collection' : 'Scope'}: {scopeName}</span><X aria-hidden="true" />
             </button>}
-            {w.tag && <button type="button" className="v1-filter-chip" onClick={() => w.setTag('')} aria-label={`Clear tag filter ${tagName}`}>
+            {w.tag && <button type="button" className="app-filter-chip" onClick={() => w.setTag('')} aria-label={`Clear tag filter ${tagName}`}>
               <span>Tag: {tagName}</span><X aria-hidden="true" />
             </button>}
-            {hasExternalFilters && <span className="v1-filter-count" aria-live="polite">{resultCount} {resultCount === 1 ? 'paper' : 'papers'}</span>}
+            {hasExternalFilters && <span className="app-filter-count" aria-live="polite">{resultCount} {resultCount === 1 ? 'paper' : 'papers'}</span>}
           </div>
           <div className="flex items-center gap-2">
             <button type="button" className="action-button action-button--sm" onClick={() => w.add('arxiv')}><CloudDownload aria-hidden="true" />Import arXiv</button>
@@ -202,7 +202,7 @@ export default function Library() {
           </div>
         </div>
         <DataTableToolbar table={table} filters={facets.filter(filter => filter.columnId !== 'Status')} tableView={view === 'table'} onReset={reset} showFacets externalFilters={hasExternalFilters} />
-        <div className="v1-facets-mobile" aria-label="Filters">
+        <div className="app-facets-mobile" aria-label="Filters">
           {facets.map(filter => <DataTableFacetedFilter key={filter.columnId} column={table.getColumn(filter.columnId)} title={filter.title} options={filter.options} />)}
           {(filters.length > 0 || hasExternalFilters) && <button type="button" className="action-button action-button--sm" onClick={reset}>Clear filters</button>}
         </div>
@@ -211,8 +211,8 @@ export default function Library() {
           <Button variant="ghost" size="sm" onClick={() => setSelection({})}>Clear selection</Button>
         </div>}
         <TabsContent value="table" className="flex flex-col gap-3">
-          <div className="surface-panel v1-library-panel" data-flat="true">
-            <div ref={tableScrollRef} className="v1-table-scroll" data-overflow={tableOverflow ? 'true' : undefined} role="region" aria-label="Library papers table" tabIndex={0}>
+          <div className="surface-panel app-library-panel">
+            <div ref={tableScrollRef} className="app-table-scroll" data-overflow={tableOverflow ? 'true' : undefined} role="region" aria-label="Library papers table" tabIndex={0}>
             <Table className="table-fixed" style={{minWidth:table.getVisibleLeafColumns().reduce((sum,col) => sum + (col.id === 'Title' && !sizing.Title ? 255 : col.getSize()),0)}}>
               <colgroup>{table.getVisibleLeafColumns().map(col => <col key={col.id} style={{width:col.id === 'Title' && !sizing.Title ? undefined : col.getSize()}} />)}</colgroup>
               <TableHeader>{table.getHeaderGroups().map(group => <TableRow key={group.id}>
@@ -229,42 +229,42 @@ export default function Library() {
               </TableRow>) : <TableRow><TableCell colSpan={table.getVisibleLeafColumns().length} className="h-24 text-center text-muted-foreground">{papers.length ? 'No matching papers.' : 'Your library is empty.'}</TableCell></TableRow>}</TableBody>
             </Table>
             </div>
-            {tableOverflow && <p className="v1-table-overflow-hint" role="status">Scroll horizontally for more columns</p>}
+            {tableOverflow && <p className="app-table-overflow-hint" role="status">Scroll horizontally for more columns</p>}
           </div>
-          <DataTablePagination table={table} className="v1-pagination" />
+          <DataTablePagination table={table} className="app-pagination" />
         </TabsContent>
         <TabsContent value="folders" className="min-w-0 space-y-2">
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => setFolders(Object.fromEntries(categories.map(c => [c.id,true])))}>Expand all</Button>
             <Button variant="outline" size="sm" onClick={() => setFolders(Object.fromEntries(categories.map(c => [c.id,false])))}>Collapse all</Button>
           </div>
-          <div className="surface-panel v1-library-panel" data-flat="true">
+          <div className="surface-panel app-library-panel">
             {sortCollections(categories.filter(c => !c.parent_id)).map(folder)}
             {catalogue.filter(p => !p.category_ids.length).map(folderPaper)}
             {!catalogue.length && <p className="px-3 py-8 text-center text-sm text-muted-foreground">No papers in this view.</p>}
           </div>
         </TabsContent>
       </Tabs>
-      <aside className="surface-panel v1-rail" aria-label="Library filters">
-        <div className="v1-rail-section">
-          <p className="v1-rail-title">Reading status</p>
+      <aside className="surface-panel app-rail" aria-label="Library filters">
+        <div className="app-rail-section">
+          <p className="app-rail-title">Reading status</p>
           <DataTableFacetedFilter column={table.getColumn('Status')} title="Status" options={facets.find(f => f.columnId === 'Status')!.options} />
         </div>
-        <div className="v1-rail-section">
-          <p className="v1-rail-title">Collections</p>
-          <div className="v1-rail-list">
-            <button type="button" className="v1-rail-item" data-active={w.scope === 'all' ? 'true' : undefined} aria-pressed={w.scope === 'all'} onClick={() => { w.setScope('all'); w.setTag(''); }}><Folder /><span>All library papers</span><small>{papers.length}</small></button>
-            {sortCollections(categories).map(category => <button type="button" key={category.id} className="v1-rail-item" data-active={w.scope === `category:${category.id}` ? 'true' : undefined} aria-pressed={w.scope === `category:${category.id}`}
+        <div className="app-rail-section">
+          <p className="app-rail-title">Collections</p>
+          <div className="app-rail-list">
+            <button type="button" className="app-rail-item" data-active={w.scope === 'all' ? 'true' : undefined} aria-pressed={w.scope === 'all'} onClick={() => { w.setScope('all'); w.setTag(''); }}><Folder /><span>All library papers</span><small>{papers.length}</small></button>
+            {sortCollections(categories).map(category => <button type="button" key={category.id} className="app-rail-item" data-active={w.scope === `category:${category.id}` ? 'true' : undefined} aria-pressed={w.scope === `category:${category.id}`}
               onClick={() => { w.setScope(`category:${category.id}`); w.setTag(''); }}>
               <Folder /><span className="truncate">{category.name}</span><small>{papers.filter(p => p.category_ids.some(id => descendants.get(category.id)?.has(id))).length}</small>
             </button>)}
           </div>
         </div>
-        <div className="v1-rail-section">
-          <p className="v1-rail-title">Quick filters</p>
-          <div className="v1-rail-list">
-            <button type="button" className="v1-rail-item" data-active={w.scope === 'important' ? 'true' : undefined} aria-pressed={w.scope === 'important'} onClick={() => w.setScope('important')}><Star /><span>Important</span><small>{papers.filter(p => p.importance >= 4).length}</small></button>
-            <button type="button" className="v1-rail-item" data-active={w.scope === 'inbox' ? 'true' : undefined} aria-pressed={w.scope === 'inbox'} onClick={() => w.setScope('inbox')}><Inbox /><span>Inbox</span><small>{papers.filter(p => !p.category_ids.length).length}</small></button>
+        <div className="app-rail-section">
+          <p className="app-rail-title">Quick filters</p>
+          <div className="app-rail-list">
+            <button type="button" className="app-rail-item" data-active={w.scope === 'important' ? 'true' : undefined} aria-pressed={w.scope === 'important'} onClick={() => w.setScope('important')}><Star /><span>Important</span><small>{papers.filter(p => p.importance >= 4).length}</small></button>
+            <button type="button" className="app-rail-item" data-active={w.scope === 'inbox' ? 'true' : undefined} aria-pressed={w.scope === 'inbox'} onClick={() => w.setScope('inbox')}><Inbox /><span>Inbox</span><small>{papers.filter(p => !p.category_ids.length).length}</small></button>
           </div>
         </div>
       </aside>

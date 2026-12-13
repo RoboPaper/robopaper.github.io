@@ -18,10 +18,10 @@ export function ThemeSwitch({ className }: { className?: string }) {
       <DropdownMenu modal={false}>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
-            <button type="button" className={cn('v1-account-action', className)} aria-label="Toggle theme">
-              <span className="v1-theme-icon" aria-hidden="true">
-                <Sun className="v1-theme-sun" />
-                <Moon className="v1-theme-moon" />
+            <button type="button" className={cn('app-account-action', className)} aria-label="Toggle theme">
+              <span className="app-theme-icon" aria-hidden="true">
+                <Sun className="app-theme-sun" />
+                <Moon className="app-theme-moon" />
               </span>
             </button>
           </DropdownMenuTrigger>

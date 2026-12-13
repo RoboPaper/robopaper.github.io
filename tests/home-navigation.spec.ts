@@ -1,28 +1,16 @@
 import { test, expect } from "@playwright/test";
 import { connectedPage, mockGitHub, seedConnection } from "./mock-github";
 import { fixtureLibrary } from "./fixtures/library";
-const shots = "docs/qa/v1/e2e";
-test("captures previous original home baseline", async ({ page }) => {
-  test.skip(!process.env.ROBOPAPER_HOME_BASELINE);
-  await connectedPage(page);
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Papers", exact: true }),
-  ).toBeVisible();
-  await page.screenshot({ path: `${shots}/before.png`, fullPage: true });
-});
-
 test("opens a real overview with six collections, useful links and arXiv add", async ({
   page,
-}, info) => {
+}) => {
   await connectedPage(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(
     page.getByRole("heading", { name: "Overview", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".v1-collection-row")).toHaveCount(5);
+  await expect(page.locator(".app-collection-row")).toHaveCount(5);
   await expect(
     page.getByRole("heading", { name: "Rising Scholars" }),
   ).toHaveCount(0);
@@ -33,27 +21,20 @@ test("opens a real overview with six collections, useful links and arXiv add", a
     ["AIHOT", "https://aihot.news/"],
   ])
     await expect(
-      page.locator(".v1-research-links-card").getByRole("link", { name }),
+      page.locator(".app-research-links-card").getByRole("link", { name }),
     ).toHaveAttribute("href", url);
-  await expect(page.locator(".v1-scene-photo")).toHaveCount(0);
+  await expect(page.locator(".app-scene-photo")).toHaveCount(0);
   await expect(page.locator(".app-background")).toHaveCSS(
     "background-image",
     "none",
   );
-  await page.screenshot({
-    path: `${shots}/${info.project.name}-overview-dark.png`,
-    fullPage: true,
-  });
-  await page.locator(".v1-research-links-card").scrollIntoViewIfNeeded();
-  await page.screenshot({
-    path: `${shots}/${info.project.name}-quick-links.png`,
-  });
+  await page.locator(".app-research-links-card").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: "Add paper", exact: true }).click();
   await expect(
     page.getByRole("tab", { name: "Import arXiv", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.locator(".v1-sidebar").getByRole("link", { name: "Library", exact: true }).click();
+  await page.locator(".app-sidebar").getByRole("link", { name: "Library", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Library", exact: true }),
   ).toBeVisible();
@@ -61,7 +42,7 @@ test("opens a real overview with six collections, useful links and arXiv add", a
 });
 test("naturally sorts folders, nests papers and remembers disclosure state", async ({
   page,
-}, info) => {
+}) => {
   await connectedPage(page);
   const source = structuredClone(fixtureLibrary);
   source.categories = [
@@ -109,13 +90,10 @@ test("naturally sorts folders, nests papers and remembers disclosure state", asy
       .getByRole("complementary", { name: "Library explorer" })
       .getByText("Papers", { exact: true }),
   ).toHaveCount(0);
-  await page.screenshot({
-    path: `${shots}/${info.project.name}-nested-reader.png`,
-  });
 });
 test("keeps Inbox and tag facets alongside folders without duplicating loose papers", async ({
   page,
-}, info) => {
+}) => {
   const source = structuredClone(fixtureLibrary);
   source.papers[0].category_ids = [];
   await mockGitHub(page, source, { writable: true });
@@ -136,10 +114,6 @@ test("keeps Inbox and tag facets alongside folders without duplicating loose pap
   const sidebar = page.getByRole("complementary", { name: "Library explorer" });
   await sidebar.getByRole("button", { name: /^Tactile\b/ }).click();
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(3);
-  await page.screenshot({
-    path: `${shots}/${info.project.name}-library-tags.png`,
-    fullPage: true,
-  });
   await sidebar.getByRole("button", { name: /^Inbox\b/ }).click();
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(1);
   await page
@@ -169,17 +143,13 @@ test("keeps Inbox and tag facets alongside folders without duplicating loose pap
 });
 test("keeps overview and sidebar usable in light, small and reduced-motion layouts", async ({
   page,
-}, info) => {
+}) => {
   await connectedPage(page);
   await page.addInitScript(() =>
     localStorage.setItem("rp:theme", JSON.stringify("light")),
   );
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.screenshot({
-    path: `${shots}/${info.project.name}-overview-light.png`,
-    fullPage: true,
-  });
   for (const width of [1920, 1280, 768, 390]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
@@ -190,10 +160,6 @@ test("keeps overview and sidebar usable in light, small and reduced-motion layou
     await expect(
       page.getByRole("heading", { name: "Overview", exact: true }),
     ).toBeVisible();
-    await page.screenshot({
-      path: `${shots}/${info.project.name}-${width}.png`,
-      fullPage: true,
-    });
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(

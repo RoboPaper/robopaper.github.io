@@ -15,7 +15,7 @@ import { SearchButton } from '../components/Controls';
 import type { Paper } from '../services/model';
 import { forgetView } from '../components/pdfViewState';
 import PaperContextPanel from '../components/PaperContextPanel';
-import { rememberPageCount, savedPageCount } from '../components/v1/reading';
+import { rememberPageCount, savedPageCount } from '../lib/reading';
 
 const PdfWorkspace = lazy(() => import('../components/PdfWorkspace'));
 
@@ -403,29 +403,29 @@ export default function Reader({ id }: { id?: string }) {
   };
   const readerTools = <>
     {!splitActive && paper && <>
-      <button type="button" className="v1-tool-button v1-context-desktop-toggle" aria-label={contextCollapsed ? 'Show paper details' : 'Hide paper details'} title={contextCollapsed ? 'Show paper details' : 'Hide paper details'} onClick={() => setContextCollapsed(!contextCollapsed)}><PanelRight /></button>
-      <button type="button" className="v1-tool-button v1-context-mobile-toggle" aria-label="Paper details" title="Paper details" onClick={() => setContextSheet(true)}><PanelRight /></button>
+      <button type="button" className="app-tool-button app-context-desktop-toggle" aria-label={contextCollapsed ? 'Show paper details' : 'Hide paper details'} title={contextCollapsed ? 'Show paper details' : 'Hide paper details'} onClick={() => setContextCollapsed(!contextCollapsed)}><PanelRight /></button>
+      <button type="button" className="app-tool-button app-context-mobile-toggle" aria-label="Paper details" title="Paper details" onClick={() => setContextSheet(true)}><PanelRight /></button>
     </>}
-    {splitActive && paper && <button type="button" className="v1-tool-button" aria-label="Open paper details" title="Paper details" onClick={() => setDetailsOpen(true)}><PanelRight /></button>}
+    {splitActive && paper && <button type="button" className="app-tool-button" aria-label="Open paper details" title="Paper details" onClick={() => setDetailsOpen(true)}><PanelRight /></button>}
     <ViewSwitch split={splitActive} disabled={narrow} onChange={setReadMode} />
-    <button type="button" className="v1-tool-button" aria-label={immersive ? 'Exit immersive reading' : 'Enter immersive reading'} title={immersive ? 'Exit immersive reading · Esc' : 'Immersive reading'} aria-pressed={immersive} onClick={() => setImmersive(!immersive)}>{immersive ? <Minimize2 /> : <Maximize2 />}</button>
-    <button type="button" className="v1-tool-button" aria-label="Search papers" title="Search papers · ⌘K / Ctrl+K" onClick={() => w.setDialog({type:'search'})}><Search /></button>
+    <button type="button" className="app-tool-button" aria-label={immersive ? 'Exit immersive reading' : 'Enter immersive reading'} title={immersive ? 'Exit immersive reading · Esc' : 'Immersive reading'} aria-pressed={immersive} onClick={() => setImmersive(!immersive)}>{immersive ? <Minimize2 /> : <Maximize2 />}</button>
+    <button type="button" className="app-tool-button" aria-label="Search papers" title="Search papers · ⌘K / Ctrl+K" onClick={() => w.setDialog({type:'search'})}><Search /></button>
   </>;
-  const paneContent = (active: Paper, papers: Paper[], panelId: string, toolbar: ReactNode, toolbarLabel: string, tabId: string) => <div id={panelId} role="tabpanel" aria-labelledby={tabId} className="reader-tab-pane v1-pane">
+  const paneContent = (active: Paper, papers: Paper[], panelId: string, toolbar: ReactNode, toolbarLabel: string, tabId: string) => <div id={panelId} role="tabpanel" aria-labelledby={tabId} className="reader-tab-pane app-pane">
     <ReaderPaneContent paper={active} papers={papers} toolbar={toolbar} toolbarLabel={toolbarLabel} onFullscreen={toggleFullscreen} onView={handleView} keyFor={keyFor} initialFor={initialFor}
       load={(item, signal, progress) => w.pdf(item, signal, progress)} />
   </div>;
   const contextPaperPage = paper ? (w.readerView?.id === paper.id ? w.readerView.page : paper.reading_progress.page) : 1;
   const contextPaperPages = paper ? (w.readerView?.id === paper.id ? w.readerView.pages : savedPageCount(paper)) : 0;
 
-  return <Main ref={readerRoot} id="main" tabIndex={-1} fixed fluid className="v1-page v1-reader" data-page="reader" data-mode={immersive ? 'immersive' : 'spatial'} data-split={splitActive ? 'true' : undefined} data-chrome-hidden={chromeHidden}>
+  return <Main ref={readerRoot} id="main" tabIndex={-1} fixed fluid className="app-page app-reader" data-page="reader" data-mode={immersive ? 'immersive' : 'spatial'} data-split={splitActive ? 'true' : undefined} data-chrome-hidden={chromeHidden}>
     <h1 className="sr-only">{paper ? paper.title : 'Reader'}</h1>
-    <div className="v1-reader-top">
-      <nav className="v1-breadcrumb" aria-label="Breadcrumb"><span className="v1-reader-title" aria-current="page">Reader</span></nav>
-      <div className="v1-reader-top-actions">{readerTools}</div>
+    <div className="app-reader-top">
+      <nav className="app-breadcrumb" aria-label="Breadcrumb"><span className="app-reader-title" aria-current="page">Reader</span></nav>
+      <div className="app-reader-top-actions">{readerTools}</div>
     </div>
-    <div className={splitActive ? 'v1-reader-body v1-reader-split' : 'v1-reader-body'} data-context={!splitActive && contextCollapsed ? 'collapsed' : undefined}>
-      {splitActive ? <section className="surface-panel v1-pdf-panel v1-pdf-split" data-flat="true" aria-label="Split reading workspace">
+    <div className={splitActive ? 'app-reader-body app-reader-split' : 'app-reader-body'} data-context={!splitActive && contextCollapsed ? 'collapsed' : undefined}>
+      {splitActive ? <section className="surface-panel app-pdf-panel app-pdf-split" data-flat="true" aria-label="Split reading workspace">
         <Group className="reader-split" id="reader-documents" orientation="horizontal"
           defaultLayout={{'reading-pane-0':safeSplitRatio,'reading-pane-1':100-safeSplitRatio}}
           onLayoutChanged={(layout, meta) => { if (meta.isUserInteraction) setSplitRatio(layout['reading-pane-0']); }}>
@@ -436,7 +436,7 @@ export default function Reader({ id }: { id?: string }) {
             const tabs = <ReaderTabs papers={panePapers[index]} active={active?.id} label={`Open papers (${index === 0 ? 'left' : 'right'})`}
               idPrefix={paneId} panelId={`${paneId}-panel`} autoFocus={focused === index} onSelect={tabId => selectPaneTab(index, tabId)}
               onClose={tabId => closeSplitTab(index, tabId)} onDragStart={startDrag} onDragEnd={() => { setDragged(null); setDropTarget(null); }} />;
-            return <Fragment key={index}><Panel id={`reading-pane-${index}`} minSize="25%"><section role="region" aria-label={`Reading pane ${index + 1}`} className="reader-split-pane v1-split-pane"
+            return <Fragment key={index}><Panel id={`reading-pane-${index}`} minSize="25%"><section role="region" aria-label={`Reading pane ${index + 1}`} className="reader-split-pane app-split-pane"
               data-active={focused === index} data-drop-target={dropTarget === index}
               onPointerDownCapture={() => focusPane(index)}
               onFocusCapture={() => focusPane(index)}
@@ -450,20 +450,20 @@ export default function Reader({ id }: { id?: string }) {
               }}
               onDrop={event => dropTab(event, index)}>
               {active ? paneContent(active, panePapers[index], `${paneId}-panel`, tabs, `PDF controls — ${index === 0 ? 'left' : 'right'} pane`, `${paneId}-tab-${active.id}`)
-                : <div className="v1-split-empty"><FileText size={24} /><p>{index === 0 ? 'Drop a paper here' : 'Click this pane, then open a paper from the library'}</p>{index === 1 && <span>or drag a paper tab here</span>}</div>}
+                : <div className="app-split-empty"><FileText size={24} /><p>{index === 0 ? 'Drop a paper here' : 'Click this pane, then open a paper from the library'}</p>{index === 1 && <span>or drag a paper tab here</span>}</div>}
             </section></Panel>{index === 0 && <Separator className="reader-split-divider" aria-label="Resize reading panes" />}</Fragment>;
           })}
         </Group>
       </section>
         : paper ? <>
-          <section className="surface-panel v1-pdf-panel" data-flat="true">
+          <section className="surface-panel app-pdf-panel" data-flat="true">
             {paneContent(paper, singleTabs, 'reader-single-panel', <ReaderTabs papers={singleTabs} active={paper.id} idPrefix="reader-single" panelId="reader-single-panel" onSelect={w.open} onClose={closeSingleTab} />, 'PDF controls', `reader-single-tab-${paper.id}`)}
           </section>
           {!contextCollapsed && <PaperContextPanel paper={paper} page={contextPaperPage} pages={contextPaperPages}
             onDetails={() => setDetailsOpen(true)} onCollapse={() => setContextCollapsed(true)} />}
         </>
-          : <section className="surface-panel v1-pdf-panel" data-flat="true">
-            <div className="v1-reader-empty"><FileText /><h2>{id ? 'Paper unavailable' : 'Open a paper'}</h2><p>{!w.client ? 'Connect your library in Settings to read private papers.' : 'Select a paper from the library to start reading.'}</p><SearchButton /></div>
+          : <section className="surface-panel app-pdf-panel" data-flat="true">
+            <div className="app-reader-empty"><FileText /><h2>{id ? 'Paper unavailable' : 'Open a paper'}</h2><p>{!w.client ? 'Connect your library in Settings to read private papers.' : 'Select a paper from the library to start reading.'}</p><SearchButton /></div>
           </section>}
     </div>
     <Sheet open={detailsOpen} onOpenChange={setDetailsOpen}>
@@ -474,7 +474,7 @@ export default function Reader({ id }: { id?: string }) {
       </SheetContent>
     </Sheet>
     <Sheet open={contextSheet} onOpenChange={setContextSheet}>
-      <SheetContent side="right" className="paper-details-sheet gap-0 v1-context-sheet">
+      <SheetContent side="right" className="paper-details-sheet gap-0 app-context-sheet">
         <SheetHeader className="sr-only"><SheetTitle>Paper details</SheetTitle><SheetDescription>Paper metadata, abstract, tags and reading progress.</SheetDescription></SheetHeader>
         {paper && <PaperContextPanel embedded paper={paper} page={contextPaperPage} pages={contextPaperPages}
           onDetails={() => { setContextSheet(false); setDetailsOpen(true); }} />}

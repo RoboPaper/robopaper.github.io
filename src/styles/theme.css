@@ -93,45 +93,44 @@
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
   --motion-spring: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Compatibility aliases: existing class names remain, the visual language
-     changes underneath them so business components keep working. */
-  --v1-font: var(--font-ui);
-  --v1-bg: var(--background);
-  --v1-text: var(--text-primary);
-  --v1-text-secondary: var(--text-secondary);
-  --v1-accent: var(--accent);
-  --v1-accent-strong: var(--accent-hover);
-  --v1-accent-text: var(--accent-text);
-  --v1-accent-soft: var(--accent-subtle);
-  --v1-on-accent: var(--accent-foreground);
-  --v1-content: var(--surface);
-  --v1-edge: var(--border);
-  --v1-edge-inner: var(--border-subtle);
-  --v1-edge-low: var(--border-subtle);
-  --v1-hairline: var(--border-subtle);
-  --v1-shadow: var(--shadow-lg);
-  --v1-shadow-soft: var(--shadow-sm);
-  --v1-sidebar-width: var(--sidebar-width);
-  --v1-sidebar-gap: 0px;
-  --v1-page-gutter: var(--page-gutter);
-  --v1-page-title: var(--text-page-title);
-  --v1-card-radius: var(--radius-card);
-  --v1-sidebar-radius: 0px;
-  --v1-panel-radius: var(--radius-panel);
-  --v1-control-radius: var(--radius-control);
-  --v1-scrollbar: var(--border-strong);
-  --v1-progress: var(--accent);
-  --v1-overlay: var(--overlay);
-  --v1-blur: 0px;
-  --v1-content-blur: 0px;
-  --v1-sheen: 0;
-  --v1-specular: transparent;
-  --v1-rim: transparent;
-  --v1-ribbon: transparent;
-  --v1-ribbon-soft: transparent;
-  --v1-photo-filter: none;
-  --v1-photo-veil: none;
-  --v1-vignette: none;
+  /* Semantic aliases used by the production app. */
+  --app-font: var(--font-ui);
+  --app-bg: var(--background);
+  --app-text: var(--text-primary);
+  --app-text-secondary: var(--text-secondary);
+  --app-accent: var(--accent);
+  --app-accent-strong: var(--accent-hover);
+  --app-accent-text: var(--accent-text);
+  --app-accent-soft: var(--accent-subtle);
+  --app-on-accent: var(--accent-foreground);
+  --app-content: var(--surface);
+  --app-edge: var(--border);
+  --app-edge-inner: var(--border-subtle);
+  --app-edge-low: var(--border-subtle);
+  --app-hairline: var(--border-subtle);
+  --app-shadow: var(--shadow-lg);
+  --app-shadow-soft: var(--shadow-sm);
+  --app-sidebar-width: var(--sidebar-width);
+  --app-sidebar-gap: 0px;
+  --app-page-gutter: var(--page-gutter);
+  --app-page-title: var(--text-page-title);
+  --app-card-radius: var(--radius-card);
+  --app-sidebar-radius: 0px;
+  --app-panel-radius: var(--radius-panel);
+  --app-control-radius: var(--radius-control);
+  --app-scrollbar: var(--border-strong);
+  --app-progress: var(--accent);
+  --app-overlay: var(--overlay);
+  --app-blur: 0px;
+  --app-content-blur: 0px;
+  --app-sheen: 0;
+  --app-specular: transparent;
+  --app-rim: transparent;
+  --app-ribbon: transparent;
+  --app-ribbon-soft: transparent;
+  --app-photo-filter: none;
+  --app-photo-veil: none;
+  --app-vignette: none;
 
   --workspace: var(--background);
   --surface-hover: color-mix(in oklab, var(--text-primary) 5%, transparent);
@@ -217,7 +216,7 @@
   --pdf-page-shadow: 0 1px 3px rgb(0 0 0 / 0.35), 0 10px 24px rgb(0 0 0 / 0.3);
   --input: #60656c;
 
-  --v1-content: var(--surface);
+  --app-content: var(--surface);
   --reader-surface: var(--surface-secondary);
 }
 
