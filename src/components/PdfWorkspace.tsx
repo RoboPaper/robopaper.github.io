@@ -2,7 +2,7 @@ import { PDFViewer } from '@embedpdf/viewer-react';
 import type { EmbedPdfViewerElement, Viewer } from '@embedpdf/viewer-react';
 import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Download, Loader2, Maximize, Minus, MoveHorizontal, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { usePref } from '../app/preferences';
 import { useTheme } from '../context/theme-provider';
 import { download } from '../services/model';
@@ -11,7 +11,8 @@ import { ErrorText } from './Controls';
 import { baseProgress, engine, pageRasters, sameView, pdfFeatures, readerLayout, readerPlugins, pdfTokens, validRotation, viewerStyle } from './pdfViewerConfig';
 import type { Progress, Stage } from './pdfViewerConfig';
 import { Button } from './ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { documentIdFor, evictionVictim, MAX_OPEN_DOCUMENTS } from './pdfWorkspacePolicy';
 import { consumeViewReset, flushSavedViews, rememberView, resumeView, savedViewFor } from './pdfViewState';
 const BOOKMARK_KEY = 'rp:pdf-bookmark:';
@@ -26,6 +27,10 @@ function storeBookmark(paper: Paper, page: number | null) {
     if (page) localStorage.setItem(BOOKMARK_KEY + paper.pdf.sha256, JSON.stringify(page));
     else localStorage.removeItem(BOOKMARK_KEY + paper.pdf.sha256);
   } catch { /* Optional preference. */ }
+}
+function zoomStateOf(stage: Stage) {
+  const mode = stage.getZoomMode();
+  return mode === 'fit-width' ? 'page-width' : mode === 'fit-page' ? 'page-fit' : mode;
 }
 function progressOf(stage: Stage): Progress {
   const mode = stage.getZoomMode();
@@ -52,10 +57,20 @@ type OpenDoc = {
 };
 export type OutlineEntry = { key: number; title: string; depth: number; page?: number; activate: () => void };
 
+function PdfToolButton({ label, active, className, children, ...props }: ComponentProps<'button'> & { label: string; active?: boolean }) {
+  return <Tooltip>
+    <TooltipTrigger asChild>
+      <button type="button" className={className ?? 'v1-tool-button'} aria-label={label} data-active={active ? 'true' : undefined} {...props}>{children}</button>
+    </TooltipTrigger>
+    <TooltipContent>{label}</TooltipContent>
+  </Tooltip>;
+}
+
 type Props = {
   papers: Paper[];
   active: Paper;
   toolbar?: ReactNode;
+  toolbarLabel?: string;
   onFullscreen: () => void;
   onView?: (paper: Paper, page: number, pages: number) => void;
   onOutline?: (paperId: string, entries: OutlineEntry[]) => void;
@@ -65,7 +80,7 @@ type Props = {
   onProgress: (paper: Paper, value: Progress) => void;
 };
 
-export default function PdfWorkspace({ papers, active, toolbar, onFullscreen, onView, onOutline, keyFor, initialFor, load, onProgress }: Props) {
+export default function PdfWorkspace({ papers, active, toolbar, toolbarLabel = 'PDF controls', onFullscreen, onView, onOutline, keyFor, initialFor, load, onProgress }: Props) {
   const session = useRef(`viewer-${Math.random().toString(36).slice(2)}`);
   const element = useRef<EmbedPdfViewerElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
@@ -179,10 +194,15 @@ export default function PdfWorkspace({ papers, active, toolbar, onFullscreen, on
       });
     } else {
       const initial = doc.resetView ? baseProgress : callbacks.current.initialFor(doc.paper);
+      // Wide reading columns open at Fit page so the whole paper is visible;
+      // Split panes and laptop widths keep the existing Fit width default.
+      const fitPageOnWide = initial.zoom === 'page-width' && window.innerWidth >= 2200 && (element.current?.clientWidth ?? 0) >= 1150;
       const applyInitial = () => {
         stage.setViewRotation(validRotation(initial.rotation));
-        if (initial.zoom === 'page-width') stage.fitWidth();
-        else if (initial.zoom === 'page-fit') stage.fitPage();
+        if (fitPageOnWide || initial.zoom === 'page-fit') {
+          stage.fitPage();
+          if (fitPageOnWide) setZoomMode('page-fit');
+        } else if (initial.zoom === 'page-width') stage.fitWidth();
         else stage.zoomTo(initial.zoom);
         stage.goToPage(initial.page - 1, { behavior: 'instant' });
       };
@@ -203,6 +223,8 @@ export default function PdfWorkspace({ papers, active, toolbar, onFullscreen, on
       } else await nextFrame();
     }
     if (doc.closed) return;
+    setZoom(stage.getZoomLevel());
+    setZoomMode(zoomStateOf(stage));
     remember(doc);
     attach(doc);
     doc.needsRestore = false;
@@ -310,7 +332,7 @@ export default function PdfWorkspace({ papers, active, toolbar, onFullscreen, on
       setPage(current);
       setPageField(String(current));
       setZoom(stage.getZoomLevel());
-      setZoomMode(stage.getZoomMode());
+      setZoomMode(zoomStateOf(stage));
       viewCallback.current?.(active, current, stage.getPageCount());
     };
     const offs = [stage.onPageChanged(sync), stage.onZoomChanged(sync)];
@@ -379,10 +401,10 @@ export default function PdfWorkspace({ papers, active, toolbar, onFullscreen, on
     else { setBookmark(page); storeBookmark(active, page); }
   }
   return <section className={`pdf-shell pdf-${bodyTheme}`} aria-label="PDF reader" data-open-documents={openCount} data-document-opens={documentOpens} data-viewer-session={session.current}>
-    <div className="v1-pdf-toolbar" role="toolbar" aria-label="PDF controls">
+    <div className="v1-pdf-toolbar" role="toolbar" aria-label={toolbarLabel}>
       <div className="v1-pdf-tabs">{toolbar}</div>
       <div className="v1-pdf-tools">
-        <button type="button" className="v1-tool-button" aria-label="Previous page" title="Previous page" disabled={page <= 1} onClick={() => goToPage(page - 1)}><ChevronLeft /></button>
+        <PdfToolButton label="Previous page" disabled={page <= 1} onClick={() => goToPage(page - 1)}><ChevronLeft /></PdfToolButton>
         <label className="v1-page-field" title="Current page">
           <span className="sr-only">Page number</span>
           <input ref={pageInput} aria-label="Page number" inputMode="numeric" value={pageField} onChange={event => setPageField(event.target.value.replace(/[^0-9]/g, ''))}
@@ -391,34 +413,45 @@ export default function PdfWorkspace({ papers, active, toolbar, onFullscreen, on
               if (event.key === 'Enter') { event.preventDefault(); goToPage(Number(pageField)); }
             }} />
           <span>/ {pages || '—'}</span>
-          <button type="button" className="v1-page-jump" aria-label={`${page} / ${pages || '—'}`} onClick={() => { pageInput.current?.focus(); pageInput.current?.select(); }}>{page} / {pages || '—'}</button>
+          <button type="button" className="v1-page-jump" aria-label={`${page} / ${pages || '—'}`} title="Edit page number" onClick={() => { pageInput.current?.focus(); pageInput.current?.select(); }}>{page} / {pages || '—'}</button>
         </label>
-        <button type="button" className="v1-tool-button" aria-label="Next page" title="Next page" disabled={!pages || page >= pages} onClick={() => goToPage(page + 1)}><ChevronRight /></button>
-        <span className="v1-tool-sep" />
-        <button type="button" className="v1-tool-button" aria-label="Zoom out" title="Zoom out" onClick={() => stage?.zoomOut()}><Minus /></button>
+        <PdfToolButton label="Next page" disabled={!pages || page >= pages} onClick={() => goToPage(page + 1)}><ChevronRight /></PdfToolButton>
+        <span className="v1-tool-sep" aria-hidden="true" />
+        <PdfToolButton label="Zoom out" onClick={() => stage?.zoomOut()}><Minus /></PdfToolButton>
         <span className="v1-zoom-value" aria-label={`Zoom ${Math.round(zoom * 100)} percent`}>{Math.round(zoom * 100)}%</span>
-        <button type="button" className="v1-tool-button" aria-label="Zoom in" title="Zoom in" onClick={() => stage?.zoomIn()}><Plus /></button>
-        <button type="button" className="v1-tool-button" aria-label="Fit page" title="Fit page" data-active={zoomMode === 'page-fit' ? 'true' : undefined} onClick={() => stage?.fitPage()}><Maximize /><span className="v1-tool-label">Fit page</span></button>
-        <button type="button" className="v1-tool-button" aria-label="Fit width" title="Fit width" data-active={zoomMode === 'page-width' ? 'true' : undefined} onClick={() => stage?.fitWidth()}><MoveHorizontal /><span className="v1-tool-label">Fit width</span></button>
-        <span className="v1-tool-sep" />
-        <button type="button" className="v1-tool-button" aria-label={bookmark === page ? 'Remove bookmark' : 'Bookmark page'} title={bookmark ? `Bookmarked page ${bookmark}` : 'Bookmark this page'} data-active={bookmark ? 'true' : undefined} onClick={toggleBookmark}>{bookmark === page ? <BookmarkCheck /> : <Bookmark />}</button>
-        <button type="button" className="v1-tool-button" aria-label="Download PDF" title="Download original" disabled={!activeBytes} onClick={() => { if (activeBytes) download(new File([activeBytes.slice().buffer], activeName, { type: 'application/pdf' }), activeName); }}><Download /></button>
-        <button type="button" className="v1-tool-button" aria-label="Fullscreen" title="Fullscreen" onClick={onFullscreen}><Maximize /></button>
+        <PdfToolButton label="Zoom in" onClick={() => stage?.zoomIn()}><Plus /></PdfToolButton>
+        <PdfToolButton label="Fit page" active={zoomMode === 'page-fit'} onClick={() => stage?.fitPage()}><Maximize /><span className="v1-tool-label">Fit page</span></PdfToolButton>
+        <PdfToolButton label="Fit width" active={zoomMode === 'page-width'} onClick={() => stage?.fitWidth()}><MoveHorizontal /><span className="v1-tool-label">Fit width</span></PdfToolButton>
+        <span className="v1-tool-sep" aria-hidden="true" />
+        <PdfToolButton label={bookmark === page ? 'Remove bookmark' : 'Bookmark page'} active={Boolean(bookmark)} onClick={toggleBookmark}>{bookmark === page ? <BookmarkCheck /> : <Bookmark />}</PdfToolButton>
+        <PdfToolButton label="Download PDF (original)" disabled={!activeBytes} onClick={() => { if (activeBytes) download(new File([activeBytes.slice().buffer], activeName, { type: 'application/pdf' }), activeName); }}><Download /></PdfToolButton>
+        <PdfToolButton label="Fullscreen" onClick={onFullscreen}><Maximize /></PdfToolButton>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild><button type="button" className="v1-tool-button" aria-label="PDF options" title="PDF options"><span aria-hidden="true">⋯</span></button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild><button type="button" className="v1-tool-button" aria-label="PDF options"><span aria-hidden="true">⋯</span></button></DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent>PDF options</TooltipContent>
+          </Tooltip>
+          <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuItem disabled={!bookmark} onClick={() => bookmark && goToPage(bookmark)}>Go to bookmarked page {bookmark ? `(${bookmark})` : ''}</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => stage?.fitPage()}>Fit page</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => stage?.fitWidth()}>Fit width</DropdownMenuItem>
-            <DropdownMenuItem disabled={!activeBytes} onClick={() => { if (activeBytes) download(new File([activeBytes.slice().buffer], activeName, { type: 'application/pdf' }), activeName); }}>Download PDF</DropdownMenuItem>
-            <DropdownMenuItem onClick={onFullscreen}>Fullscreen</DropdownMenuItem>
-            <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => void viewer?.commands.execute('panel:search')}>Search in paper</DropdownMenuItem>
             <DropdownMenuItem onClick={() => void viewer?.commands.execute('panel:outline')}>Outline</DropdownMenuItem>
             <DropdownMenuItem onClick={() => void viewer?.commands.execute('panel:thumbnails')}>Thumbnails</DropdownMenuItem>
             <DropdownMenuItem onClick={() => void viewer?.commands.execute('page:rotate-clockwise')}>Rotate clockwise</DropdownMenuItem>
             <DropdownMenuItem onClick={() => void viewer?.commands.execute('page:rotate-counterclockwise')}>Rotate counterclockwise</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => void viewer?.commands.execute('menu:view')}>View controls</DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>View controls</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem onClick={() => void viewer?.commands.execute('view:single-page')}>Single page</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void viewer?.commands.execute('view:two-pages')}>Two pages</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void viewer?.commands.execute('view:cover-page')}>Cover page</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => void viewer?.commands.execute('view:scroll-vertical')}>Vertical scroll</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void viewer?.commands.execute('view:scroll-horizontal')}>Horizontal scroll</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void viewer?.commands.execute('view:scroll-paged')}>Paged scroll</DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => setBodyTheme('original')}>Original page colors</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setBodyTheme('night')}>Night page colors</DropdownMenuItem>

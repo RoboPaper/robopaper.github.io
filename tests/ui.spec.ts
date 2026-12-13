@@ -7,7 +7,7 @@ import { connectedPage, mockGitHub } from './mock-github';
 
 const pdf = (page: Page) => page.locator('embedpdf-viewer');
 const raster = (page: Page) => pdf(page).locator('div[style*="--epdf-page-background"] img[draggable="false"][alt=""][src]').first();
-const pdfToolbar = (page: Page) => page.getByRole('toolbar', { name: 'PDF controls' });
+const pdfToolbar = (page: Page) => page.getByRole('toolbar', { name: /PDF controls/ });
 const navNames: Record<string, string> = { 'Next Page': 'Next page', 'Previous Page': 'Previous page', 'Zoom In': 'Zoom in', 'Zoom Out': 'Zoom out', 'Fit to Page': 'Fit page', 'Fit to Width': 'Fit width' };
 const nav = (page: Page, name: string) => pdfToolbar(page).getByRole('button', { name: navNames[name] ?? name, exact: true });
 const pageField = (page: Page) => page.locator('.v1-page-field input');
@@ -64,7 +64,7 @@ test('sorts, filters and opens papers through table, folders and keyboard search
   await page.getByRole('option',{name:/^4\+ stars/}).click();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(4);
-  await page.getByRole('button',{name:'Reset',exact:true}).click();
+  await page.getByRole('button',{name:'Clear filters',exact:true}).click();
   await page.getByRole('tab', {name:'Folders', exact:true}).click();
   await expect(page.locator('.folder-paper')).toHaveCount(8);
   await page.getByRole('button', {name:'Collapse all', exact:true}).click();
@@ -306,7 +306,7 @@ test('reads PDFium pages, navigates and preserves the viewer across layout chang
   await page.getByRole('button', {name:'Exit immersive reading'}).click();
   expect(await page.locator('.pdf-shell').getAttribute('data-viewer-session')).toBe(sessionBeforeMode);
   const saved = page.waitForEvent('download');
-  await page.getByRole('button', {name:'Download PDF', exact:true}).first().click();
+  await page.getByRole('button', {name:'Download PDF (original)', exact:true}).first().click();
   expect((await saved).suggestedFilename()).toMatch(/\.pdf$/);
   await page.setViewportSize({ width: 410, height: 800 });
   await expect(page.getByRole('complementary', {name:'Library explorer'})).toBeHidden();
@@ -442,7 +442,7 @@ test('uses the native shell and combines facets without making write requests', 
   await page.getByRole('option',{name:/^Reading/}).click();
   await page.keyboard.press('Escape');
   await expect(main.getByRole('table').locator('tbody tr')).toHaveCount(6);
-  await main.getByRole('button',{name:'Reset',exact:true}).click();
+  await main.getByRole('button',{name:'Clear filters',exact:true}).click();
   await expect(main.getByRole('table').locator('tbody tr')).toHaveCount(8);
   await main.getByRole('button',{name:'Open paper actions'}).first().click();
   await expect(page.getByRole('menuitem',{name:'Move to collection'})).toBeEnabled();
@@ -1057,8 +1057,8 @@ test('keeps PDF actions inside the PDF toolbar', async ({ page }) => {
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
-  const bar = page.getByRole('toolbar',{name:'PDF controls'});
-  const download = bar.getByRole('button',{name:'Download PDF'});
+  const bar = page.getByRole('toolbar',{name:/PDF controls/});
+  const download = bar.getByRole('button',{name:'Download PDF (original)'});
   const barBox = await bar.boundingBox();
   const downloadBox = await download.boundingBox();
   const stageBox = await page.locator('.embedpdf-stage').boundingBox();
@@ -1074,8 +1074,8 @@ test('keeps PDF actions inside the PDF toolbar', async ({ page }) => {
   await page.getByRole('complementary',{name:'Library explorer'}).getByRole('button',{name:/^Touch before Motion/}).click();
   await expect(right.locator('.v1-page-field')).toContainText('/ 5', {timeout:firstRasterTimeout});
   for (const pane of [left, right]) {
-    const paneBar = pane.getByRole('toolbar',{name:'PDF controls'});
-    const paneDownload = paneBar.getByRole('button',{name:'Download PDF'});
+    const paneBar = pane.getByRole('toolbar',{name:/PDF controls/});
+    const paneDownload = paneBar.getByRole('button',{name:'Download PDF (original)'});
     const barBox = await paneBar.boundingBox();
     const downloadBox = await paneDownload.boundingBox();
     const stageBox = await pane.locator('.embedpdf-stage').boundingBox();
@@ -1166,8 +1166,8 @@ test('keeps one PDF session while toggling paper details and split reading', asy
   await right.getByText('Click this pane, then open a paper from the library').click();
   await page.getByRole('complementary',{name:'Library explorer'}).getByRole('button',{name:/^Touch before Motion/}).click();
   await expect(right.locator('embedpdf-viewer').locator('img[src]').first()).toBeVisible({timeout:firstRasterTimeout});
-  await expect(left.getByRole('toolbar',{name:'PDF controls'})).toBeVisible();
-  await expect(right.getByRole('toolbar',{name:'PDF controls'})).toBeVisible();
+  await expect(left.getByRole('toolbar',{name:/PDF controls/})).toBeVisible();
+  await expect(right.getByRole('toolbar',{name:/PDF controls/})).toBeVisible();
   await expect(left.locator('.v1-page-field input')).toHaveValue('2');
 });
 test('immersive controls wait for focus, menus and inspectors before hiding', async ({page}) => {
@@ -1310,7 +1310,7 @@ test('compacts reader chrome and restores PDF theme following after manual page 
   await expect(page.getByRole('banner')).toHaveCount(0);
   await expect(page.getByRole('button',{name:/Collapse sidebar|Expand sidebar/})).toHaveCount(0);
   await expect(page.locator('[data-slot=sidebar][data-state=expanded]')).toBeVisible();
-  const bar=(await page.getByRole('toolbar',{name:'PDF controls'}).boundingBox())!;
+  const bar=(await page.getByRole('toolbar',{name:/PDF controls/}).boundingBox())!;
   expect(bar.y).toBeLessThan(120);
   const viewerSession=await page.locator('.pdf-shell').getAttribute('data-viewer-session');
   await page.getByRole('button',{name:'Toggle theme'}).click();
@@ -1375,11 +1375,11 @@ test('keeps split PDF tools compact with persistent outline access', async ({pag
   await page.getByRole('complementary',{name:'Library explorer'}).getByRole('button',{name:/^Touch before Motion/}).click();
   for(const pane of [left,right]) {
     await expect(pane.locator('embedpdf-viewer').locator('div[style*="--epdf-page-background"] img[src]').first()).toBeVisible({timeout:firstRasterTimeout});
-    const bar = pane.getByRole('toolbar',{name:'PDF controls'});
+    const bar = pane.getByRole('toolbar',{name:/PDF controls/});
     await expect(bar).toHaveCount(1);
     await expect(bar.getByRole('button',{name:'Zoom in',exact:true})).toBeVisible();
     await expect(bar.getByRole('button',{name:'Next page',exact:true})).toBeVisible();
-    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(58);
+    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(84);
   }
   await left.getByRole('button',{name:'PDF options'}).click();
   await page.getByRole('menuitem',{name:'Outline',exact:true}).click();

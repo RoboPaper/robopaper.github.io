@@ -237,7 +237,7 @@ export function Explorer({ selected, className, onActivate }: { selected?: strin
       <div>
         <SidebarMenu>
           {tags.map(tag => <SidebarMenuItem key={tag.id}>
-            <SidebarMenuButton isActive={w.tag === tag.id} tooltip={tag.name} onClick={() => choose('all', w.tag === tag.id ? '' : tag.id)}>
+            <SidebarMenuButton isActive={w.tag === tag.id} tooltip={tag.name} onClick={() => choose(w.scope, w.tag === tag.id ? '' : tag.id)}>
               <span className="size-2.5 shrink-0 rounded-full" style={{background: tag.color}} />
               <span className="truncate">{tag.name}</span>
               <small className="ms-auto text-xs tabular-nums text-muted-foreground">

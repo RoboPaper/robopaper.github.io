@@ -12,7 +12,6 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { isPersistentConnection, readSavedConnection, saveConnection } from '@/services/connectionStore';
 import { defaultTarget } from '@/services/github';
@@ -163,13 +162,13 @@ export default function Settings({ section }: {section?:string}) {
     <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:gap-8">
       <aside className="top-0 shrink-0 lg:sticky lg:w-1/5">
         <div className="p-1 md:hidden"><Choice label="Settings section" value={selected} options={[...sections]} onChange={value => {location.hash = href(value).slice(1);}} /></div>
-        <ScrollArea orientation="horizontal" type="auto" className="hidden w-full min-w-40 bg-background px-1 py-2 md:block">
+        <div className="hidden w-full min-w-0 bg-background px-1 py-2 md:block">
           <nav aria-label="Settings sections" className="flex flex-wrap gap-1 py-1 lg:flex-nowrap lg:flex-col">
             {sections.map(({value,label,icon:Icon}) => <Button asChild variant={selected === value ? 'secondary' : 'ghost'} className="justify-start" key={value}>
               <a href={href(value)} aria-current={selected === value ? 'page' : undefined}><Icon />{label}</a>
             </Button>)}
           </nav>
-        </ScrollArea>
+        </div>
       </aside>
       <div className="flex min-w-0 flex-1 px-1">
         {selected === 'connection' ? <Connection /> : selected === 'appearance' ? <Appearance /> :

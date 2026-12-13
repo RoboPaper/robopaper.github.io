@@ -8,14 +8,14 @@ export type SavedView = ReturnType<Stage['getViewState']>;
 export const baseProgress: Progress = { page: 1, zoom: 'page-width', rotation: 0 };
 export const engine = { wasmUrl };
 export const pdfFeatures: ViewerConfig['features'] = { 'documents.open': false, 'documents.tabs': false, 'documents.download': false, 'documents.print': false, attachments: false, comments: false };
-export const readerLayout = (layout: Layout) => layout.remove('menu:document', { from: 'main' })
-  .add('panel:outline', { to: 'main', after: 'panel:thumbnails' })
-  .panels({ present: { compact: 'sheet', medium: 'overlay', expanded: 'overlay' }, width: {initial:260,min:220,max:320} })
+// RoboPaper owns the visible PDF chrome. Removing the native `main` bar (and
+// the mode bars that ride along with it) is the supported EmbedPDF layout API.
+// The panel commands still work from the custom toolbar's PDF options menu.
+export const readerLayout = (layout: Layout) => layout.panels({ present: { compact: 'sheet', medium: 'overlay', expanded: 'overlay' }, width: {initial:260,min:220,max:320} })
   .panel('thumbnails', {present:'dock',width:{initial:200,min:144,max:260}})
   .panel('outline', {present:'dock',width:{initial:220,min:144,max:280}})
-  .remove('zoom', { from: 'main' })
-  .removeBar('pager')
-  .place('main', { float: 'bottom-start', hideWhenIdle: false });
+  .tabs('never')
+  .removeBar(['pager', 'main']);
 export const readerPlugins: ViewerConfig['plugins'] = {
   stage: {
     padding: { top: 22, bottom: 32, left: 28, right: 28 },

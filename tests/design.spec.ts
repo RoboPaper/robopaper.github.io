@@ -82,14 +82,14 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(page.locator('embedpdf-viewer img[src]').first()).toBeVisible({ timeout: 60_000 });
     await expect(page.locator('.v1-page-field')).toContainText('/ 5', { timeout: 15_000 });
     await expect(page.locator('.v1-context-panel')).toBeVisible();
-    await expect(page.locator('.v1-context-section')).toHaveCount(6);
+    await expect(page.locator('.v1-context-section')).toHaveCount(5);
     await expect(page.getByRole('button', { name: 'Previous page' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Next page' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Zoom out' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Fit page' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Fit width' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Download PDF (original)' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Fullscreen' })).toBeVisible();
     await expect.poll(() => page.locator('embedpdf-viewer').evaluate(element => element.shadowRoot?.querySelectorAll('img').length ?? 0)).toBeGreaterThan(0);
     expect((await materialAudit(page)).blur).toEqual([]);

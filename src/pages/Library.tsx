@@ -1,5 +1,5 @@
-import { ChevronRight, CloudDownload, Folder, FolderTree, Inbox, LayoutList, Star } from 'lucide-react';
-import { startTransition, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { ChevronRight, CloudDownload, Folder, FolderTree, Inbox, LayoutList, Star, X } from 'lucide-react';
+import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   flexRender, functionalUpdate, getCoreRowModel, getFacetedRowModel, getFacetedUniqueValues,
   getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
@@ -45,6 +45,8 @@ export default function Library() {
   const [sorting, setSorting] = useState<SortingState>(initialSort);
   const [selection, setSelection] = useState<RowSelectionState>({});
   const [pagination, setPagination] = useState<PaginationState>({pageIndex:0, pageSize:20});
+  const tableScrollRef = useRef<HTMLDivElement>(null);
+  const [tableOverflow, setTableOverflow] = useState(false);
 
   const data = useMemo(() => scopePapers(papers, deferredScope, categories).filter(p => !deferredTag || p.tag_ids.includes(deferredTag)), [papers, deferredScope, categories, deferredTag]);
   const matched = useMemo(() => new Set(w.search(query).map(p => p.id)), [w.search, query]);
@@ -128,9 +130,23 @@ export default function Library() {
   const catalogue = table.getPrePaginationRowModel().rows.map(row => row.original);
   const selected = table.getSelectedRowModel().rows.map(row => row.id);
   const totalPages = Math.max(1, table.getPageCount());
+  const resultCount = table.getFilteredRowModel().rows.length;
+  const tagName = w.tag ? tagMap.get(w.tag)?.name ?? w.tag : '';
+  const scopeName = w.scope.startsWith('category:') ? catMap.get(w.scope.slice(9))?.name ?? 'Collection' : ({ read: 'Recently read', important: 'Important', inbox: 'Inbox' } as Record<string,string>)[w.scope] ?? w.scope;
+  const hasExternalFilters = w.scope !== 'all' || Boolean(w.tag);
   useEffect(() => setPagination(old => old.pageIndex < totalPages ? old : {...old,pageIndex:totalPages-1}), [totalPages]);
   useEffect(() => setPagination(old => old.pageIndex === 0 ? old : {...old,pageIndex:0}), [w.scope,w.tag,query,filters,sorting]);
-  function reset() { setFilters([]); setQuery(''); w.setTag(''); }
+  useEffect(() => {
+    const element = tableScrollRef.current;
+    if (!element) { setTableOverflow(false); return; }
+    const update = () => setTableOverflow(element.scrollWidth > element.clientWidth + 1);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    window.addEventListener('resize', update);
+    return () => { observer.disconnect(); window.removeEventListener('resize', update); };
+  }, [view, hidden, sizing, compact, papers.length]);
+  function reset() { setFilters([]); setQuery(''); w.setTag(''); w.setScope('all'); }
 
   function folderPaper(paper: Paper) {
     return <div key={paper.id} className="folder-paper grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t px-3 py-2 text-sm sm:grid-cols-[minmax(0,3fr)_minmax(0,1.15fr)_auto_auto]">
@@ -172,17 +188,23 @@ export default function Library() {
         <div className="v1-library-toolbar-row">
           <div className="flex items-center gap-2">
             <TabsList aria-label="View mode"><TabsTrigger value="table"><LayoutList />Table</TabsTrigger><TabsTrigger value="folders"><FolderTree />Folders</TabsTrigger></TabsList>
-            {w.scope !== 'all' && <button type="button" className="action-button action-button--sm" onClick={() => w.setScope('all')}>Clear scope {w.scope.startsWith('category:') ? '· ' + catMap.get(w.scope.slice(9))?.name : ''}</button>}
+            {w.scope !== 'all' && <button type="button" className="v1-filter-chip" onClick={() => w.setScope('all')} aria-label={`Clear collection filter ${scopeName}`}>
+              <span>{w.scope.startsWith('category:') ? 'Collection' : 'Scope'}: {scopeName}</span><X aria-hidden="true" />
+            </button>}
+            {w.tag && <button type="button" className="v1-filter-chip" onClick={() => w.setTag('')} aria-label={`Clear tag filter ${tagName}`}>
+              <span>Tag: {tagName}</span><X aria-hidden="true" />
+            </button>}
+            {hasExternalFilters && <span className="v1-filter-count" aria-live="polite">{resultCount} {resultCount === 1 ? 'paper' : 'papers'}</span>}
           </div>
           <div className="flex items-center gap-2">
             <button type="button" className="action-button action-button--sm" onClick={() => w.add('arxiv')}><CloudDownload aria-hidden="true" />Import arXiv</button>
             <button type="button" className="action-button action-button--sm" data-active={compact ? 'true' : undefined} aria-pressed={compact} onClick={() => setCompact(!compact)}>Compact</button>
           </div>
         </div>
-        <DataTableToolbar table={table} filters={facets.filter(filter => filter.columnId !== 'Status')} tableView={view === 'table'} onReset={reset} showFacets />
+        <DataTableToolbar table={table} filters={facets.filter(filter => filter.columnId !== 'Status')} tableView={view === 'table'} onReset={reset} showFacets externalFilters={hasExternalFilters} />
         <div className="v1-facets-mobile" aria-label="Filters">
           {facets.map(filter => <DataTableFacetedFilter key={filter.columnId} column={table.getColumn(filter.columnId)} title={filter.title} options={filter.options} />)}
-          {filters.length > 0 && <button type="button" className="action-button action-button--sm" onClick={reset}>Reset</button>}
+          {(filters.length > 0 || hasExternalFilters) && <button type="button" className="action-button action-button--sm" onClick={reset}>Clear filters</button>}
         </div>
         {w.client && selected.length > 0 && <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>{selected.length} selected</span><Button variant="outline" size="sm" onClick={() => w.setDialog({type:'batch',ids:selected})}>Batch edit</Button>
@@ -190,7 +212,7 @@ export default function Library() {
         </div>}
         <TabsContent value="table" className="flex flex-col gap-3">
           <div className="surface-panel v1-library-panel" data-flat="true">
-            <div className="v1-table-scroll" role="region" aria-label="Library papers table" tabIndex={0}>
+            <div ref={tableScrollRef} className="v1-table-scroll" data-overflow={tableOverflow ? 'true' : undefined} role="region" aria-label="Library papers table" tabIndex={0}>
             <Table className="table-fixed" style={{minWidth:table.getVisibleLeafColumns().reduce((sum,col) => sum + (col.id === 'Title' && !sizing.Title ? 255 : col.getSize()),0)}}>
               <colgroup>{table.getVisibleLeafColumns().map(col => <col key={col.id} style={{width:col.id === 'Title' && !sizing.Title ? undefined : col.getSize()}} />)}</colgroup>
               <TableHeader>{table.getHeaderGroups().map(group => <TableRow key={group.id}>
@@ -207,6 +229,7 @@ export default function Library() {
               </TableRow>) : <TableRow><TableCell colSpan={table.getVisibleLeafColumns().length} className="h-24 text-center text-muted-foreground">{papers.length ? 'No matching papers.' : 'Your library is empty.'}</TableCell></TableRow>}</TableBody>
             </Table>
             </div>
+            {tableOverflow && <p className="v1-table-overflow-hint" role="status">Scroll horizontally for more columns</p>}
           </div>
           <DataTablePagination table={table} className="v1-pagination" />
         </TabsContent>

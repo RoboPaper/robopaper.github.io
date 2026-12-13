@@ -51,20 +51,19 @@ test.describe('UI/UX audit regressions', () => {
     await expect(page.locator('.v1-context-label').filter({ hasText: 'Paper details' })).toHaveCount(0);
     await expect(page.locator('.v1-context-label').filter({ hasText: 'Metadata' })).toBeVisible();
 
-    const native = await page.locator('embedpdf-viewer').evaluate(host => {
+    const nativeBars = await page.locator('embedpdf-viewer').evaluate(host => {
       const visible = (element: Element) => { const rect = element.getBoundingClientRect(); return rect.width > 0 && rect.height > 0; };
-      return [...host.shadowRoot!.querySelectorAll<HTMLElement>('button[aria-label]')]
-        .filter(visible).map(element => element.getAttribute('aria-label'));
+      return [...host.shadowRoot!.querySelectorAll<HTMLElement>('[data-bar="main"], [role="toolbar"]')].filter(visible).length;
     });
-    // The native bar keeps auxiliary tools, while page/zoom/fit belong to the
-    // single RoboPaper toolbar above the stage.
-    expect(native).toContain('Thumbnails');
-    expect(native).toContain('Outline');
-    expect(native).not.toContain('Previous Page');
-    expect(native).not.toContain('Next Page');
-    expect(native).not.toContain('Zoom In');
-    expect(native).not.toContain('Fit to Width');
-    expect(native).not.toContain('Fit to Page');
+    // The custom RoboPaper toolbar is the single PDF chrome; auxiliary native
+    // tools moved into PDF options when the native main bar was removed.
+    expect(nativeBars).toBe(0);
+    await expect(page.getByRole('toolbar', { name: 'PDF controls' })).toHaveCount(1);
+    await page.getByRole('button', { name: 'PDF options' }).click();
+    for (const name of ['Search in paper', 'Outline', 'Thumbnails']) {
+      await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
 
     const fit = await page.locator('.v1-pdf-panel').evaluate(panel => {
       const tools = document.querySelector<HTMLElement>('.v1-pdf-tools')!.getBoundingClientRect();
@@ -123,6 +122,7 @@ test.describe('UI/UX audit regressions', () => {
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/#/library');
+    await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible();
     await page.keyboard.press('Tab');
     for (let index = 0; index < 10; index++) {
       const focus = await page.evaluate(() => {
@@ -130,6 +130,7 @@ test.describe('UI/UX audit regressions', () => {
         const style = getComputedStyle(element);
         return { tag: element.tagName, outline: style.outlineStyle, width: style.outlineWidth, inShell: Boolean(element.closest('.v1-shell')) };
       });
+      if (focus.tag === 'BODY') break;
       expect(focus.outline).not.toBe('none');
       if (focus.inShell) expect(focus.width).toBe('2px');
       await page.keyboard.press('Tab');

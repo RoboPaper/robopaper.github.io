@@ -140,7 +140,7 @@ export default function PdfReader({ load, name, size, initial = baseProgress, vi
       <Choice label="PDF page colors" className="h-8 w-auto px-2 text-xs" value={bodyTheme}
         options={[{value:'auto',label:'Auto'},{value:'original',label:'Original'},{value:'night',label:'Night'},{value:'sepia',label:'Sepia'}]}
         onChange={value => setBodyTheme(value as typeof bodyTheme)} />
-      <Button variant="ghost" size="icon" className="size-8" aria-label="Download PDF" title="Download original" disabled={!file} onClick={() => { if (file) download(file, name); }}><Download /></Button>
+      <Button variant="ghost" size="icon" className="size-8" aria-label="Download PDF (original)" title="Download PDF (original)" disabled={!file} onClick={() => { if (file) download(file, name); }}><Download /></Button>
       <Button variant="ghost" size="icon" className="size-8" aria-label="Fullscreen" title="Fullscreen" onClick={() => {
         const task = document.fullscreenElement ? document.exitFullscreen?.() : outer.current?.requestFullscreen?.();
         if (!task) { setFullscreenError('Fullscreen is unavailable in this browser.'); return; }

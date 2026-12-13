@@ -23,5 +23,5 @@ export function CardLink({ className, children, ...props }: ComponentProps<'a'>)
 }
 
 export function CardHead({ label, icon, aside }: { label: string; icon?: ReactNode; aside?: ReactNode }) {
-  return <div className="v1-card-head"><p className="v1-card-label">{icon}{label}</p>{aside}</div>;
+  return <div className="v1-card-head"><h2 className="v1-card-label">{icon}{label}</h2>{aside}</div>;
 }
