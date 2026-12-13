@@ -7,6 +7,7 @@ import { GitHub, GitHubError } from '../services/github';
 import type { Change, Target } from '../services/github';
 import { clearConnection, readSavedConnection, saveConnection } from '../services/connectionStore';
 import { emptyLibrary, now } from '../services/model';
+import { pdfIdentity } from '../services/pdfIdentity';
 import type { Library, Paper } from '../services/model';
 import { readPref } from './preferences';
 
@@ -164,21 +165,21 @@ function useWorkspaceState() {
   function commit(message: string, change: Change, status?: string) {
     return transact(message, api => api.commit(message, change), status);
   }
-  async function syncReading(id: string, pdfHash: string, progress: Paper['reading_progress']) {
+  async function syncReading(id: string, attachmentIdentity: string, progress: Paper['reading_progress']) {
     const api = active.current;
     if (!api) throw new Error('Connect your private GitHub library in Settings.');
     const stamp = now();
     const reading = await api.commit('Sync reading position', fresh => {
       const paper = fresh.papers.find(item => item.id === id);
-      if (!paper || paper.pdf.sha256 !== pdfHash) throw new Error('The PDF changed. Reopen the document.');
+      if (!paper || pdfIdentity(paper.pdf) !== attachmentIdentity) throw new Error('The PDF changed. Reopen the document.');
       if (paper.last_read_at && paper.last_read_at > stamp) return { library: fresh };
       return paperPatch(fresh, id, { reading_progress: progress, last_read_at: stamp });
     });
     const saved = reading.papers.find(item => item.id === id);
-    if (active.current !== api || !saved?.last_read_at || saved.pdf.sha256 !== pdfHash) return;
+    if (active.current !== api || !saved?.last_read_at || pdfIdentity(saved.pdf) !== attachmentIdentity) return;
     setLibrary(current => {
       const paper = current.papers.find(item => item.id === id);
-      if (!paper || paper.pdf.sha256 !== pdfHash || (paper.last_read_at && paper.last_read_at >= saved.last_read_at!)) return current;
+      if (!paper || pdfIdentity(paper.pdf) !== attachmentIdentity || (paper.last_read_at && paper.last_read_at >= saved.last_read_at!)) return current;
       return { ...current, papers: current.papers.map(item => item.id === id
         ? { ...item, last_read_at: saved.last_read_at, reading_progress: saved.reading_progress,
           updated_at: item.updated_at > saved.updated_at ? item.updated_at : saved.updated_at }
@@ -192,7 +193,7 @@ function useWorkspaceState() {
   async function pdf(paper: Paper, signal?: AbortSignal, progress?: (bytes: number) => void) {
     const api = active.current;
     if (!api) throw new Error('Connect to GitHub to load this PDF.');
-    const key = paper.pdf.sha256;
+    const key = pdfIdentity(paper.pdf);
     const cached = recent.current.get(key);
     if (cached) {
       recent.current.delete(key);

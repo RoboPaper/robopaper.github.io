@@ -5,6 +5,7 @@ const title = z.string().trim().min(1).max(1000);
 const line = z.string().max(1000);
 const iso = z.iso.datetime({ offset: true });
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
+const revision = z.string().trim().min(1).max(200);
 const fullRepo = z.string().regex(/^[\w.-]+\/[\w.-]+$/);
 const filePath = z.string().min(1).max(500).regex(/^pdfs\/(?:[^/\\]+\/)*[^/\\]+\.pdf$/)
   .refine(value => value.split('/').every(segment => segment && segment !== '.' && segment !== '..' && !/[\u0000-\u001f]/.test(segment)), 'Invalid PDF path');
@@ -22,7 +23,7 @@ export const editableSchema = z.object({
   status: z.enum(statuses), links: linksSchema,
 });
 export const paperSchema = editableSchema.extend({
-  id, pdf: z.object({ repository: fullRepo, path: filePath, sha256: hash, size_bytes: z.number().int().min(1).max(100 * 1024 * 1024) }),
+  id, pdf: z.object({ repository: fullRepo, path: filePath, sha256: hash.optional(), revision: revision.optional(), size_bytes: z.number().int().min(1).max(100 * 1024 * 1024) }),
   reading_progress: z.object({ page: z.number().int().min(1), zoom: z.union([z.number().min(.1).max(10), z.enum(['page-width', 'page-fit'])]), rotation: z.number().int().multipleOf(90).min(0).max(270).optional() }),
   created_at: iso, updated_at: iso, last_read_at: iso.nullable(), notes: z.string().max(100000).optional(),
 });
@@ -80,7 +81,6 @@ export function validateLibrary(library: Library) {
       !unique(p.category_ids) || !unique(p.tag_ids)) throw new Error(`Invalid collection or tag reference on “${p.title}”.`);
   }
   if (!unique(library.papers.map(p => p.arxiv_id?.toLowerCase() ?? null))) throw new Error('An arXiv record already exists.');
-  if (!unique(library.papers.map(p => p.pdf.sha256))) throw new Error('This PDF already exists in the library.');
   if (!unique(library.papers.map(p => `${p.pdf.repository.toLowerCase()}/${p.pdf.path}`))) throw new Error('A PDF path is referenced more than once.');
   return library;
 }

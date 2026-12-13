@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { base64, digest } from '../src/services/github';
+import { base64 } from '../src/services/github';
+import { pdfIdentity, pdfStorageIds } from '../src/services/pdfIdentity';
 import { fixtureLibrary, makePdf } from './fixtures/library';
 import { bibtex, parseArxiv, validateLibrary } from '../src/services/model';
 import { pdfPathFor, uniquePdfPath } from '../src/services/pdfPaths';
 import { paperPatch } from '../src/app/workspace';
 
-describe('Versioned library data', () => {
+describe('Library data', () => {
   it('parses modern and legacy arXiv identifiers and restricts external hosts', () => {
     expect(parseArxiv('https://arxiv.org/pdf/2307.15818v2.pdf?source=test')).toEqual({ id: '2307.15818', version: 2 });
     expect(parseArxiv('https://arxiv.org/abs/2307.15818v2/')).toEqual({ id: '2307.15818', version: 2 });
@@ -34,10 +35,34 @@ describe('Versioned library data', () => {
     fresh.papers[0].tag_ids.push('missing');
     expect(() => validateLibrary(fresh)).toThrow(/reference/);
   });
-  it('rejects a second record for the same attachment', () => {
+  it('rejects a second record for the same PDF path', () => {
     const fresh = structuredClone(fixtureLibrary);
-    fresh.papers[1].pdf.sha256 = fresh.papers[0].pdf.sha256;
-    expect(() => validateLibrary(fresh)).toThrow(/already exists/);
+    fresh.papers[1].pdf.path = fresh.papers[0].pdf.path;
+    expect(() => validateLibrary(fresh)).toThrow(/path is referenced/);
+  });
+  it('reads legacy checksums, opaque revisions and records with neither field', () => {
+    const legacy = structuredClone(fixtureLibrary);
+    expect(validateLibrary(legacy)).toBe(legacy);
+
+    const revisioned = structuredClone(fixtureLibrary);
+    delete revisioned.papers[0].pdf.sha256;
+    revisioned.papers[0].pdf.revision = 'revision-2026-12-13';
+    expect(validateLibrary(revisioned)).toBe(revisioned);
+
+    const plain = structuredClone(fixtureLibrary);
+    delete plain.papers[0].pdf.sha256;
+    expect(validateLibrary(plain)).toBe(plain);
+  });
+  it('prefers a revision, preserves legacy keys and has a stable no-checksum fallback', () => {
+    const pdf = fixtureLibrary.papers[0].pdf;
+    expect(pdfIdentity({ ...pdf, revision: 'opaque-1' })).toBe('revision:opaque-1');
+    expect(pdfIdentity({ ...pdf, sha256: 'a'.repeat(64) })).toBe('a'.repeat(64));
+    const plain = { ...pdf };
+    delete plain.sha256;
+    const identity = pdfIdentity(plain);
+    expect(identity).toBe(`file:${plain.repository.toLowerCase()}/${plain.path}/${plain.size_bytes}`);
+    expect(pdfIdentity({ ...plain })).toBe(identity);
+    expect(pdfStorageIds({ ...pdf, revision: 'opaque-1' })).toContain(pdf.sha256);
   });
   it('applies narrow changes to current data and rejects stale field edits', () => {
     const fresh = structuredClone(fixtureLibrary);
@@ -51,11 +76,9 @@ describe('Versioned library data', () => {
   it('preserves Unicode citations and escapes BibTeX punctuation', () => {
     expect(bibtex({ ...fixtureLibrary.papers[0], title: '触觉 & {机器人}' })).toContain('触觉 \\& \\{机器人\\}');
   });
-  it('hashes and base64-encodes a multi-megabyte PDF byte-for-byte', async () => {
+  it('base64-encodes a multi-megabyte PDF byte-for-byte', () => {
     const bytes = makePdf('Test', 1, 2 * 1024 * 1024);
     expect(Buffer.from(base64(bytes), 'base64')).toEqual(Buffer.from(bytes));
-    expect(await digest(bytes)).toMatch(/^[a-f0-9]{64}$/);
-    expect(await digest(bytes)).toBe(await digest(bytes.slice()));
   });
 });
 

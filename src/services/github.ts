@@ -283,12 +283,9 @@ export class GitHub {
   }
 }
 
-export async function digest(data: Uint8Array) {
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data.slice().buffer));
-  return Array.from(hash, value => value.toString(16).padStart(2, '0')).join('');
-}
-async function checkedPDF(data: Uint8Array, pdf: Paper['pdf']) {
-  if (data.length !== pdf.size_bytes || decoder.decode(data.subarray(0, 5)) !== '%PDF-' ||
-      await digest(data) !== pdf.sha256) throw new Error('The PDF does not match the library index. Refresh and retry.');
+function checkedPDF(data: Uint8Array, pdf: Paper['pdf']) {
+  if (data.length !== pdf.size_bytes || decoder.decode(data.subarray(0, 5)) !== '%PDF-') {
+    throw new Error('The PDF does not match the library index. Refresh and retry.');
+  }
   return data;
 }

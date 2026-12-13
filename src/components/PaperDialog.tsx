@@ -2,7 +2,7 @@ import { CloudDownload, FileText, Loader2, UploadCloud } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { messages, paperPatch, useWorkspace } from '../app/workspace';
-import { digest } from '../services/github';
+import { legacyPdfSha256 } from '../services/legacyPdfChecksum';
 import { blankEditable, categorySchema, editableSchema, now, parseArxiv, statuses, tagSchema } from '../services/model';
 import { pdfPathFor, uniquePdfPath } from '../services/pdfPaths';
 import type { Editable, Paper, Tag } from '../services/model';
@@ -17,7 +17,7 @@ import { ArxivBatchImport } from './ArxivBatchImport';
 import { MAX_ARXIV_BATCH } from '../services/arxivImport';
 
 const PdfReader = lazy(() => import('./PdfReader'));
-type Attachment = { data: Uint8Array; name: string; hash: string };
+type Attachment = { data: Uint8Array; name: string; revision: string };
 const lines = (value: string) => value.split(/[\r\n;]+/).map(v => v.trim()).filter(Boolean);
 const newTagNames = (value: string) => value.split(/[,，\n]/).map(v => v.trim()).filter(Boolean);
 
@@ -49,9 +49,7 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
     try {
       const { inspectPDF } = await import('../services/pdfEngine');
       const result = await inspectPDF(file);
-      const hash = await digest(result.data);
-      if (w.library.papers.some(p => p.id !== paper?.id && p.pdf.sha256 === hash)) throw new Error('This PDF already exists in the library.');
-      setAttachment({ data: result.data, name: file.name, hash });
+      setAttachment({ data: result.data, name: file.name, revision: crypto.randomUUID() });
       setValues(old => ({ ...old, title: old.title || result.title, abstract: old.abstract || result.abstract, year: old.year ?? result.year }));
       if (!authors && result.authors) setAuthors(result.authors.replace(/;\s*/g, '\n'));
     } catch (e) { setError(messages(e)); }
@@ -89,6 +87,9 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
       const editable = editableSchema.parse({ ...values, authors: lines(authors), doi, links: {
         ...values.links, doi: doi ? `https://doi.org/${encodeURIComponent(doi).replaceAll('%2F','/')}` : '',
       } });
+      // The private index still requires sha256. Keep this compatibility value
+      // out of reader identity, cache keys and duplicate/replacement decisions.
+      const attachmentSha256 = attachment ? await legacyPdfSha256(attachment.data) : null;
       if (mode === 'arxiv') {
         if (!resolved) throw new Error('Fetch and confirm arXiv metadata first.');
         const same = w.library.papers.find(p => p.arxiv_id?.toLowerCase() === editable.arxiv_id?.toLowerCase());
@@ -111,11 +112,6 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
         const id = paper?.id ?? operationId.current;
         const stamp = now();
         await w.commit(paper ? 'Updated paper' : 'Added paper', library => {
-          const duplicate = library.papers.find(p => p.id === id);
-          if (duplicate && !paper) {
-            if (duplicate.pdf.sha256 === attachment?.hash) return { library };
-            throw new Error('This upload already exists with different data.');
-          }
           const nextTags = [...editable.tag_ids];
           for (const name of newTagNames(newTags)) {
             const existing = library.tags.find(t => t.name.toLowerCase() === name.toLowerCase());
@@ -136,11 +132,16 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
           const final = { ...editable, category_ids: nextCategories, tag_ids: nextTags };
           const used = new Set(library.papers.filter(p => p.id !== id).map(p => p.pdf.path.toLowerCase()));
           const desiredPath = uniquePdfPath(pdfPathFor(final, library.categories), used);
+          const duplicate = library.papers.find(p => p.id === id);
+          if (duplicate && !paper) {
+            if (duplicate.pdf.path === desiredPath && duplicate.pdf.size_bytes === attachment?.data.length) return { library };
+            throw new Error('This upload conflicts with an existing paper.');
+          }
           const patch = paper ? Object.fromEntries(Object.entries(final).filter(([key, value]) =>
             JSON.stringify(value) !== JSON.stringify(paper[key as keyof Editable]))) as Partial<Paper> : {};
           const files: { path: string; data: Uint8Array | null; from?: string }[] = [];
-          if (attachment && attachment.hash !== paper?.pdf.sha256) {
-            patch.pdf = { repository: repo, path: desiredPath, size_bytes: attachment.data.length, sha256: attachment.hash };
+          if (attachment) {
+            patch.pdf = { repository: repo, path: desiredPath, size_bytes: attachment.data.length, sha256: attachmentSha256! };
             patch.reading_progress = { page: 1, zoom: 'page-width' };
             files.push({ path: desiredPath, data: attachment.data });
             if (paper?.pdf.repository.toLowerCase() === repo.toLowerCase() && paper.pdf.path !== desiredPath)
@@ -188,7 +189,7 @@ export function PaperDialog({ paper, close, initialMode = 'upload' }: { paper?: 
           {attachment && <Button variant="ghost" size="sm" type="button" onClick={() => setPreview(!preview)}>{preview ? 'Hide preview' : 'Preview'}</Button>}
           <Button variant="outline" size="sm" type="button" onClick={() => fileInput.current?.click()}>{paper || attachment ? 'Choose file' : 'Browse files'}</Button>
         </div>}
-        {preview && attachment && mode === 'upload' && <div className="flex h-80 overflow-hidden rounded-md border"><Suspense><PdfReader key={attachment.hash} load={async () => attachment.data} name={attachment.name} /></Suspense></div>}
+        {preview && attachment && mode === 'upload' && <div className="flex h-80 overflow-hidden rounded-md border"><Suspense><PdfReader key={attachment.revision} load={async () => attachment.data} name={attachment.name} /></Suspense></div>}
         {!batch && arxivUpdate && <p className="text-sm text-muted-foreground">This version replaces the PDF and preserves your reading progress, classification, rating, status and notes.</p>}
         {formReady && <div className="grid gap-4 sm:grid-cols-2">
           <Label className="grid gap-2 sm:col-span-2">Full title<Input value={values.title} required maxLength={1000} onChange={e => set('title',e.target.value)} /></Label>

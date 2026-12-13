@@ -23,8 +23,9 @@ function prepare(library: Library, pages = 5, attachmentSize = 0) {
 }
 
 /** Serve a private-library fixture through the same API shape as GitHub. */
-export async function mockGitHub(page: Page, source: Library = fixtureLibrary, options: { writable?: boolean; pages?: number; attachmentSize?: number } = {}) {
+export async function mockGitHub(page: Page, source: Library = fixtureLibrary, options: { writable?: boolean; pages?: number; attachmentSize?: number; sha256?: boolean } = {}) {
   const { library, pdfs } = prepare(source, options.pages, options.attachmentSize);
+  if (options.sha256 === false) for (const paper of library.papers) delete paper.pdf.sha256;
   const blobs = new Map<string, Buffer>();
   const files = new Map<string, string>();
   for (const [path, bytes] of pdfs) {

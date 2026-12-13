@@ -1430,6 +1430,55 @@ test('saves a local PDF through the add form using isolated GitHub writes', asyn
   expect(library.papers.some(paper => paper.title==='Add form integration' && paper.pdf.size_bytes>0)).toBe(true);
 });
 
+test('reads a record without sha256 and keeps its reading state usable', async ({ page }) => {
+  const source = structuredClone(fixtureLibrary);
+  const { library } = await mockGitHub(page, source, { sha256: false });
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
+  await expect(page.locator('.app-page-field')).toContainText('/ 5', { timeout: 15_000 });
+  expect(library.papers[0].pdf.sha256).toBeUndefined();
+  await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeEnabled();
+});
+
+test('keeps PDF bytes stable for metadata edits and replaces them with a new attachment', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { makePdf } = await import('./fixtures/library');
+  const source = structuredClone(fixtureLibrary);
+  const { library } = await mockGitHub(page, source, { writable: true });
+  await page.goto('/#/library');
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(8);
+  const row = page.getByRole('table').locator('tbody tr').first();
+  const openEdit = async () => {
+    await row.getByRole('button', { name: 'Open paper actions' }).click();
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+    return page.getByRole('dialog', { name: 'Edit paper', exact: true });
+  };
+
+  const before = { ...library.papers.find(paper => paper.id === 'demo-1')!.pdf };
+  let dialog = await openEdit();
+  await dialog.getByLabel('Short title', { exact: true }).fill('Metadata only edit');
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  const afterMetadata = library.papers.find(paper => paper.id === 'demo-1')!;
+  expect(afterMetadata.short_title).toBe('Metadata only edit');
+  expect(afterMetadata.pdf.sha256).toBe(before.sha256);
+  expect(afterMetadata.pdf.size_bytes).toBe(before.size_bytes);
+
+  dialog = await openEdit();
+  await dialog.getByLabel('Choose PDF file').setInputFiles({
+    name: 'replacement.pdf', mimeType: 'application/pdf', buffer: Buffer.from(makePdf('Replacement attachment', 2, 4096)),
+  });
+  await expect(dialog.getByText('replacement.pdf', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  const afterReplacement = library.papers.find(paper => paper.id === 'demo-1')!;
+  expect(afterReplacement.pdf.size_bytes).not.toBe(before.size_bytes);
+  expect(afterReplacement.pdf.sha256).toMatch(/^[a-f0-9]{64}$/);
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
+  await expect(page.locator('.app-page-field')).toContainText('/ 2', { timeout: 15_000 });
+});
+
 test('confirms an arXiv version update through the import form with mocked Actions', async ({page}) => {
   const source=structuredClone(fixtureLibrary); source.papers[0].arxiv_id='2401.00001'; source.papers[0].arxiv_version=1;
   const {library}=await mockGitHub(page,source);

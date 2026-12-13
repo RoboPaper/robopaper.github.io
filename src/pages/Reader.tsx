@@ -16,6 +16,7 @@ import type { Paper } from '../services/model';
 import { forgetView } from '../components/pdfViewState';
 import PaperContextPanel from '../components/PaperContextPanel';
 import { rememberPageCount, savedPageCount } from '../lib/reading';
+import { pdfIdentity, pdfProgressKey, pdfReaderKey } from '../services/pdfIdentity';
 
 const PdfWorkspace = lazy(() => import('../components/PdfWorkspace'));
 
@@ -61,7 +62,8 @@ function ReadingProgress({ paper, handlerRef }: { paper: Paper; handlerRef: { cu
   const branch = useRef(w.client);
   const latest = useRef<Paper>(paper);
   latest.current = paper;
-  const progressKey = (w.client?.repository ?? 'local') + '/' + (w.client?.target.branch ?? '') + '/' + paper.pdf.sha256 + '/' + paper.id;
+  const scope = (w.client?.repository ?? 'local') + '/' + (w.client?.target.branch ?? '');
+  const progressKey = pdfProgressKey(scope, paper.id, paper.pdf);
   const lastReported = useRef<Progress | undefined>(undefined);
   const [sync, setSync] = useState<'saved' | 'local' | 'syncing' | 'error'>(() => sessionProgress.has(progressKey) ? 'local' : 'saved');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -102,7 +104,7 @@ function ReadingProgress({ paper, handlerRef }: { paper: Paper; handlerRef: { cu
     active.current = true;
     if (mounted.current) setSync('syncing');
     try {
-      await state.syncReading(latest.current.id, latest.current.pdf.sha256, value);
+      await state.syncReading(latest.current.id, pdfIdentity(latest.current.pdf), value);
       if (revision === generation.current) { dirty.current = false; sessionProgress.delete(progressKey); }
       if (mounted.current) setSync(dirty.current ? 'local' : 'saved');
     } catch (error) {
@@ -167,8 +169,9 @@ export default function Reader({ id }: { id?: string }) {
   const routed = id ? w.library.papers.find(paper => paper.id === id) : undefined;
   const singlePaper = routed ?? (!id ? openPapers[0] : undefined);
   const singleTabs = singlePaper && !openPapers.some(open => open.id === singlePaper.id) ? [...openPapers, singlePaper] : openPapers;
-  const keyFor = (item: Paper) => `${w.client?.repository ?? 'local'}/${w.client?.target.branch ?? ''}/${item.id}/${item.pdf.sha256}`;
-  const progressKeyFor = (item: Paper) => `${w.client?.repository ?? 'local'}/${w.client?.target.branch ?? ''}/${item.pdf.sha256}/${item.id}`;
+  const scope = `${w.client?.repository ?? 'local'}/${w.client?.target.branch ?? ''}`;
+  const keyFor = (item: Paper) => pdfReaderKey(scope, item.id, item.pdf);
+  const progressKeyFor = (item: Paper) => pdfProgressKey(scope, item.id, item.pdf);
   const initialFor = (item: Paper) => w.readPositions.get(progressKeyFor(item)) ?? item.reading_progress;
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [contextSheet, setContextSheet] = useState(false);
@@ -425,7 +428,7 @@ export default function Reader({ id }: { id?: string }) {
       <div className="app-reader-top-actions">{readerTools}</div>
     </div>
     <div className={splitActive ? 'app-reader-body app-reader-split' : 'app-reader-body'} data-context={!splitActive && contextCollapsed ? 'collapsed' : undefined}>
-      {splitActive ? <section className="surface-panel app-pdf-panel app-pdf-split" data-flat="true" aria-label="Split reading workspace">
+      {splitActive ? <section className="surface-panel app-pdf-panel app-pdf-split" aria-label="Split reading workspace">
         <Group className="reader-split" id="reader-documents" orientation="horizontal"
           defaultLayout={{'reading-pane-0':safeSplitRatio,'reading-pane-1':100-safeSplitRatio}}
           onLayoutChanged={(layout, meta) => { if (meta.isUserInteraction) setSplitRatio(layout['reading-pane-0']); }}>
@@ -456,13 +459,13 @@ export default function Reader({ id }: { id?: string }) {
         </Group>
       </section>
         : paper ? <>
-          <section className="surface-panel app-pdf-panel" data-flat="true">
+          <section className="surface-panel app-pdf-panel">
             {paneContent(paper, singleTabs, 'reader-single-panel', <ReaderTabs papers={singleTabs} active={paper.id} idPrefix="reader-single" panelId="reader-single-panel" onSelect={w.open} onClose={closeSingleTab} />, 'PDF controls', `reader-single-tab-${paper.id}`)}
           </section>
           {!contextCollapsed && <PaperContextPanel paper={paper} page={contextPaperPage} pages={contextPaperPages}
             onDetails={() => setDetailsOpen(true)} onCollapse={() => setContextCollapsed(true)} />}
         </>
-          : <section className="surface-panel app-pdf-panel" data-flat="true">
+          : <section className="surface-panel app-pdf-panel">
             <div className="app-reader-empty"><FileText /><h2>{id ? 'Paper unavailable' : 'Open a paper'}</h2><p>{!w.client ? 'Connect your library in Settings to read private papers.' : 'Select a paper from the library to start reading.'}</p><SearchButton /></div>
           </section>}
     </div>

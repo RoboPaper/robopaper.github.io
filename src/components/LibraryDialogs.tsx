@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { messages, paperPatch, useWorkspace } from '../app/workspace';
 import type { Dialog } from '../app/workspace';
 import { categorySchema, now, statuses, tagSchema } from '../services/model';
+import { pdfIdentity } from '../services/pdfIdentity';
 import type { Status } from '../services/model';
 import { Choice, ErrorText, Modal, MultiChoice, statusLabel } from './Controls';
 import { withinCategory } from './Explorer';
@@ -72,7 +73,7 @@ function Maintenance({ spec, close }: { spec: Dialog; close: () => void }) {
         await w.commit('Deleted paper', library => {
           const current = library.papers.find(item => item.id === p.id);
           if (!current) return { library };
-          if (current.pdf.sha256 !== p.pdf.sha256) throw new Error('The PDF changed on another device. Review the latest record before deleting.');
+          if (pdfIdentity(current.pdf) !== pdfIdentity(p.pdf)) throw new Error('The PDF changed on another device. Review the latest record before deleting.');
           library.papers = library.papers.filter(item => item.id !== p.id);
           return { library, files: deleteFiles && current.pdf.repository.toLowerCase() === repo.toLowerCase() ? [{ path: current.pdf.path, data: null }] : [] };
         }, 'Deleting paper and PDF…');

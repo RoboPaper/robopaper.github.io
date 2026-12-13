@@ -14,18 +14,26 @@ import { Button } from './ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { documentIdFor, evictionVictim, MAX_OPEN_DOCUMENTS } from './pdfWorkspacePolicy';
+import { pdfIdentity, pdfStorageIds } from '../services/pdfIdentity';
 import { consumeViewReset, flushSavedViews, rememberView, resumeView, savedViewFor } from './pdfViewState';
 const BOOKMARK_KEY = 'rp:pdf-bookmark:';
 function readBookmark(paper: Paper): number | null {
-  try {
-    const value = JSON.parse(localStorage.getItem(BOOKMARK_KEY + paper.pdf.sha256) ?? 'null');
-    return Number.isInteger(value) && value > 0 ? value : null;
-  } catch { return null; }
+  for (const id of pdfStorageIds(paper.pdf)) {
+    try {
+      const value = JSON.parse(localStorage.getItem(BOOKMARK_KEY + id) ?? 'null');
+      if (Number.isInteger(value) && value > 0) return value;
+    } catch { /* Try the next compatible key. */ }
+  }
+  return null;
 }
 function storeBookmark(paper: Paper, page: number | null) {
   try {
-    if (page) localStorage.setItem(BOOKMARK_KEY + paper.pdf.sha256, JSON.stringify(page));
-    else localStorage.removeItem(BOOKMARK_KEY + paper.pdf.sha256);
+    const ids = pdfStorageIds(paper.pdf);
+    if (page) localStorage.setItem(BOOKMARK_KEY + pdfIdentity(paper.pdf), JSON.stringify(page));
+    for (const id of ids) {
+      if (page && id === pdfIdentity(paper.pdf)) continue;
+      localStorage.removeItem(BOOKMARK_KEY + id);
+    }
   } catch { /* Optional preference. */ }
 }
 function zoomStateOf(stage: Stage) {
@@ -60,7 +68,7 @@ export type OutlineEntry = { key: number; title: string; depth: number; page?: n
 function PdfToolButton({ label, active, className, children, ...props }: ComponentProps<'button'> & { label: string; active?: boolean }) {
   return <Tooltip>
     <TooltipTrigger asChild>
-      <button type="button" className={className ?? 'v1-tool-button'} aria-label={label} data-active={active ? 'true' : undefined} {...props}>{children}</button>
+      <button type="button" className={className ?? 'app-tool-button'} aria-label={label} data-active={active ? 'true' : undefined} {...props}>{children}</button>
     </TooltipTrigger>
     <TooltipContent>{label}</TooltipContent>
   </Tooltip>;
@@ -401,11 +409,11 @@ export default function PdfWorkspace({ papers, active, toolbar, toolbarLabel = '
     else { setBookmark(page); storeBookmark(active, page); }
   }
   return <section className={`pdf-shell pdf-${bodyTheme}`} aria-label="PDF reader" data-open-documents={openCount} data-document-opens={documentOpens} data-viewer-session={session.current}>
-    <div className="v1-pdf-toolbar" role="toolbar" aria-label={toolbarLabel}>
-      <div className="v1-pdf-tabs">{toolbar}</div>
-      <div className="v1-pdf-tools">
+    <div className="app-pdf-toolbar" role="toolbar" aria-label={toolbarLabel}>
+      <div className="app-pdf-tabs">{toolbar}</div>
+      <div className="app-pdf-tools">
         <PdfToolButton label="Previous page" disabled={page <= 1} onClick={() => goToPage(page - 1)}><ChevronLeft /></PdfToolButton>
-        <label className="v1-page-field" title="Current page">
+        <label className="app-page-field" title="Current page">
           <span className="sr-only">Page number</span>
           <input ref={pageInput} aria-label="Page number" inputMode="numeric" value={pageField} onChange={event => setPageField(event.target.value.replace(/[^0-9]/g, ''))}
             onBlur={() => goToPage(Number(pageField))} onKeyDown={event => {
@@ -413,23 +421,23 @@ export default function PdfWorkspace({ papers, active, toolbar, toolbarLabel = '
               if (event.key === 'Enter') { event.preventDefault(); goToPage(Number(pageField)); }
             }} />
           <span>/ {pages || '—'}</span>
-          <button type="button" className="v1-page-jump" aria-label={`${page} / ${pages || '—'}`} title="Edit page number" onClick={() => { pageInput.current?.focus(); pageInput.current?.select(); }}>{page} / {pages || '—'}</button>
+          <button type="button" className="app-page-jump" aria-label={`${page} / ${pages || '—'}`} title="Edit page number" onClick={() => { pageInput.current?.focus(); pageInput.current?.select(); }}>{page} / {pages || '—'}</button>
         </label>
         <PdfToolButton label="Next page" disabled={!pages || page >= pages} onClick={() => goToPage(page + 1)}><ChevronRight /></PdfToolButton>
-        <span className="v1-tool-sep" aria-hidden="true" />
+        <span className="app-tool-sep" aria-hidden="true" />
         <PdfToolButton label="Zoom out" onClick={() => stage?.zoomOut()}><Minus /></PdfToolButton>
-        <span className="v1-zoom-value" aria-label={`Zoom ${Math.round(zoom * 100)} percent`}>{Math.round(zoom * 100)}%</span>
+        <span className="app-zoom-value" aria-label={`Zoom ${Math.round(zoom * 100)} percent`}>{Math.round(zoom * 100)}%</span>
         <PdfToolButton label="Zoom in" onClick={() => stage?.zoomIn()}><Plus /></PdfToolButton>
-        <PdfToolButton label="Fit page" active={zoomMode === 'page-fit'} onClick={() => stage?.fitPage()}><Maximize /><span className="v1-tool-label">Fit page</span></PdfToolButton>
-        <PdfToolButton label="Fit width" active={zoomMode === 'page-width'} onClick={() => stage?.fitWidth()}><MoveHorizontal /><span className="v1-tool-label">Fit width</span></PdfToolButton>
-        <span className="v1-tool-sep" aria-hidden="true" />
+        <PdfToolButton label="Fit page" active={zoomMode === 'page-fit'} onClick={() => stage?.fitPage()}><Maximize /><span className="app-tool-label">Fit page</span></PdfToolButton>
+        <PdfToolButton label="Fit width" active={zoomMode === 'page-width'} onClick={() => stage?.fitWidth()}><MoveHorizontal /><span className="app-tool-label">Fit width</span></PdfToolButton>
+        <span className="app-tool-sep" aria-hidden="true" />
         <PdfToolButton label={bookmark === page ? 'Remove bookmark' : 'Bookmark page'} active={Boolean(bookmark)} onClick={toggleBookmark}>{bookmark === page ? <BookmarkCheck /> : <Bookmark />}</PdfToolButton>
         <PdfToolButton label="Download PDF (original)" disabled={!activeBytes} onClick={() => { if (activeBytes) download(new File([activeBytes.slice().buffer], activeName, { type: 'application/pdf' }), activeName); }}><Download /></PdfToolButton>
         <PdfToolButton label="Fullscreen" onClick={onFullscreen}><Maximize /></PdfToolButton>
         <DropdownMenu>
           <Tooltip>
             <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild><button type="button" className="v1-tool-button" aria-label="PDF options"><span aria-hidden="true">⋯</span></button></DropdownMenuTrigger>
+              <DropdownMenuTrigger asChild><button type="button" className="app-tool-button" aria-label="PDF options"><span aria-hidden="true">⋯</span></button></DropdownMenuTrigger>
             </TooltipTrigger>
             <TooltipContent>PDF options</TooltipContent>
           </Tooltip>
