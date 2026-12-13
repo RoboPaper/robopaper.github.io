@@ -1472,11 +1472,10 @@ svg {
   background: var(--surface);
 }
 
-/* The PDF workspace is a flat reading canvas, not a nested card. */
+/* Framed workspace: one quiet boundary owns toolbar, canvas and status. */
 .v1-pdf-panel {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  overflow: hidden;
+  overflow: clip;
 }
 
 .v1-pane {
@@ -1812,7 +1811,10 @@ svg {
 
 .reader-split-divider {
   position: relative;
+  z-index: 2;
   flex: 0 0 9px;
+  min-inline-size: 9px;
+  background: var(--surface-secondary);
   cursor: col-resize;
 }
 
@@ -1882,11 +1884,9 @@ svg {
   height: auto;
 }
 
-/* Cap the reading column on ultra-wide screens without touching Split or zoom. */
+/* The toolbar owns the full workspace width; pages keep a readable column. */
 .pdf-shell {
   width: 100%;
-  max-inline-size: 1240px;
-  margin-inline: auto;
   container-type: inline-size;
   container-name: pdf-pane;
 }
@@ -1894,8 +1894,11 @@ svg {
 .embedpdf-stage {
   position: relative;
   flex: 1;
+  width: 100%;
+  max-inline-size: 1240px;
   min-width: 0;
   min-height: 0;
+  margin-inline: auto;
   overflow: hidden;
 }
 

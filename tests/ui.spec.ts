@@ -1600,7 +1600,7 @@ test('stops the arXiv queue after the current paper and resumes remaining import
   expect(jobs.calls.filter(call=>call.stage==='import')).toHaveLength(2);
 });
 
-test('keeps the Reader header compact and the PDF status outside a flat canvas', async ({ page }) => {
+test('keeps the Reader header compact and frames the PDF workspace', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#/reader/demo-1');
@@ -1616,10 +1616,12 @@ test('keeps the Reader header compact and the PDF status outside a flat canvas',
     const actions = rect('.v1-reader-top-actions');
     const panel = rect('.v1-pdf-panel');
     const reader = rect('.v1-reader');
+    const toolbar = rect('.v1-pdf-toolbar');
     const status = rect('.reader-status');
     const stage = rect('.embedpdf-stage');
     const statusElement = document.querySelector<HTMLElement>('.reader-status')!;
     const panelStyle = style('.v1-pdf-panel');
+    const toolbarStyle = style('.v1-pdf-toolbar');
     const statusStyle = style('.reader-status');
     return {
       header: { top: header.top, height: header.height },
@@ -1627,8 +1629,10 @@ test('keeps the Reader header compact and the PDF status outside a flat canvas',
       actionsCenter: actions.top + actions.height / 2,
       actionsRight: actions.right,
       readerRight: reader.right,
-      panel: { radius: panelStyle.borderRadius, border: panelStyle.borderTopWidth, shadow: panelStyle.boxShadow, background: panelStyle.backgroundColor },
-      status: { top: status.top, bottom: status.bottom, height: status.height, position: statusStyle.position, parent: statusElement.parentElement?.className ?? '', inShell: Boolean(statusElement.closest('.pdf-shell')), inCenter: Boolean(statusElement.closest('.reader-center')), inStage: Boolean(statusElement.closest('.embedpdf-stage')) },
+      panel: { top: panel.top, left: panel.left, right: panel.right, bottom: panel.bottom, radius: panelStyle.borderRadius, border: panelStyle.borderTopWidth, shadow: panelStyle.boxShadow, background: panelStyle.backgroundColor, overflow: panelStyle.overflow },
+      toolbar: { top: toolbar.top, left: toolbar.left, right: toolbar.right, radius: toolbarStyle.borderRadius, shadow: toolbarStyle.boxShadow, borderBottom: toolbarStyle.borderBottomWidth },
+      status: { top: status.top, bottom: status.bottom, left: status.left, right: status.right, height: status.height, radius: statusStyle.borderRadius, position: statusStyle.position, parent: statusElement.parentElement?.className ?? '', inShell: Boolean(statusElement.closest('.pdf-shell')), inCenter: Boolean(statusElement.closest('.reader-center')), inStage: Boolean(statusElement.closest('.embedpdf-stage')), inWorkspace: Boolean(statusElement.closest('.v1-pdf-panel')) },
+      stage: { top: stage.top, bottom: stage.bottom, radius: style('.embedpdf-stage').borderRadius },
       stageBottom: stage.bottom,
       panelBottom: panel.bottom,
       doc: document.documentElement.scrollWidth - innerWidth,
@@ -1639,18 +1643,50 @@ test('keeps the Reader header compact and the PDF status outside a flat canvas',
   expect(single.header.height).toBe(44);
   expect(Math.abs(single.titleCenter - single.actionsCenter)).toBeLessThanOrEqual(1);
   expect(single.actionsRight).toBeLessThanOrEqual(single.readerRight + 1);
-  expect(single.panel).toEqual({ radius: '0px', border: '0px', shadow: 'none', background: 'rgba(0, 0, 0, 0)' });
+  expect(single.panel).toMatchObject({ radius: '12px', border: '1px', shadow: 'none', background: 'rgb(255, 255, 255)' });
+  expect(single.panel.overflow).toBe('clip');
+  expect(single.toolbar.left).toBeCloseTo(single.panel.left + 1, 0);
+  expect(single.toolbar.right).toBeCloseTo(single.panel.right - 1, 0);
+  expect(single.toolbar.radius).toBe('0px');
+  expect(single.toolbar.shadow).toBe('none');
+  expect(single.toolbar.borderBottom).toBe('1px');
+  expect(single.stage.radius).toBe('0px');
+  expect(single.stage.top).toBeCloseTo(single.toolbar.top + 73, 0);
+  expect(single.status.left).toBeCloseTo(single.panel.left + 1, 0);
+  expect(single.status.right).toBeCloseTo(single.panel.right - 1, 0);
   expect(single.status.height).toBeGreaterThanOrEqual(28);
   expect(single.status.height).toBeLessThanOrEqual(32);
+  expect(single.status.radius).toBe('0px');
   expect(single.status.position).toBe('static');
   expect(single.status.parent).toContain('v1-pane');
   expect(single.status.inShell).toBe(false);
   expect(single.status.inCenter).toBe(false);
   expect(single.status.inStage).toBe(false);
+  expect(single.status.inWorkspace).toBe(true);
   expect(single.status.top).toBeGreaterThanOrEqual(single.stageBottom - 0.5);
   expect(single.status.bottom).toBeLessThanOrEqual(single.panelBottom + 0.5);
   expect(single.text).toMatch(/^Reading position /);
   expect(single.doc).toBe(0);
+
+  // Floating menus and tooltips come from portals, so the framed clip must not cut them.
+  await page.getByRole('button', { name: 'PDF options' }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  const menuBox = await menu.boundingBox();
+  expect(menuBox).toBeTruthy();
+  expect(menuBox!.x).toBeGreaterThanOrEqual(0);
+  expect(menuBox!.y).toBeGreaterThanOrEqual(0);
+  expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(1440);
+  expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(900);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Next page', exact: true }).hover();
+  const tooltip = page.getByRole('tooltip', { name: 'Next page', exact: true });
+  await expect(tooltip).toBeVisible();
+  const tooltipBox = await tooltip.boundingBox();
+  expect(tooltipBox).toBeTruthy();
+  expect(tooltipBox!.y).toBeGreaterThanOrEqual(0);
+  expect(tooltipBox!.y + tooltipBox!.height).toBeLessThanOrEqual(900);
+  await page.mouse.move(8, 8);
 
   // Exercise the real sync action instead of relying on a static success label.
   const syncNow = page.getByRole('button', { name: 'Sync now', exact: true });
@@ -1678,6 +1714,7 @@ test('keeps the Reader header compact and the PDF status outside a flat canvas',
         return { parent: status.parentElement?.className ?? '', stageBottom: stage.getBoundingClientRect().bottom, top: status.getBoundingClientRect().top, inPdf: Boolean(status.closest('.pdf-shell, .reader-center, .embedpdf-stage')), paneId: pane.id };
       }),
       panes: panes.map(pane => ({ radius: getComputedStyle(pane).borderRadius, border: getComputedStyle(pane).borderTopWidth })),
+      frame: (() => { const panel = document.querySelector<HTMLElement>('.v1-pdf-panel')!; const divider = document.querySelector<HTMLElement>('.reader-split-divider')!; return { radius: getComputedStyle(panel).borderRadius, border: getComputedStyle(panel).borderTopWidth, dividerWidth: divider.getBoundingClientRect().width, dividerBackground: getComputedStyle(divider).backgroundColor }; })(),
       doc: document.documentElement.scrollWidth - innerWidth,
     };
   });
@@ -1689,6 +1726,8 @@ test('keeps the Reader header compact and the PDF status outside a flat canvas',
     expect(status.paneId).toMatch(/reader-pane-[01]-panel/);
   }
   expect(split.panes.every(pane => pane.radius === '0px' && pane.border === '0px')).toBe(true);
+  expect(split.frame).toMatchObject({ radius: '12px', border: '1px', dividerWidth: 9 });
+  expect(split.frame.dividerBackground).not.toBe('rgba(0, 0, 0, 0)');
   expect(split.doc).toBe(0);
 
   for (const [width, height] of [[1280, 800], [1920, 1080], [2560, 1440]] as const) {
@@ -1717,7 +1756,7 @@ test('keeps the Reader header compact and the PDF status outside a flat canvas',
   }
 });
 
-test('keeps PDF paper white on the dark flat canvas', async ({ page }) => {
+test('keeps PDF paper white on the dark framed canvas', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('rp:theme', JSON.stringify('dark')));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#/reader/demo-1');
@@ -1730,7 +1769,7 @@ test('keeps PDF paper white on the dark flat canvas', async ({ page }) => {
     return {
       shellClass: shell.className,
       canvas: getComputedStyle(canvas).backgroundColor,
-      panel: { radius: getComputedStyle(panel).borderRadius, border: getComputedStyle(panel).borderTopWidth },
+      panel: { radius: getComputedStyle(panel).borderRadius, border: getComputedStyle(panel).borderTopWidth, background: getComputedStyle(panel).backgroundColor },
       text: document.querySelector<HTMLElement>('.reader-status')?.innerText.trim() ?? '',
     };
   });
@@ -1738,7 +1777,7 @@ test('keeps PDF paper white on the dark flat canvas', async ({ page }) => {
   expect(dark.shellClass).toContain('pdf-original');
   expect(filter).toBe('none');
   expect(dark.canvas).not.toBe('rgb(255, 255, 255)');
-  expect(dark.panel).toEqual({ radius: '0px', border: '0px' });
+  expect(dark.panel).toEqual({ radius: '12px', border: '1px', background: 'rgb(22, 23, 25)' });
   expect(dark.text).toMatch(/^Reading position /);
 });
 

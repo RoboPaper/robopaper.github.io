@@ -1,3 +1,5 @@
+> **Follow-up (2026-12-13):** The PDF workspace outer frame was restored after review in [reader-workspace-frame-report.md](reader-workspace-frame-report.md). The compact header, independent status strip and paper-white pages below remain current.
+
 # Reader Refinement — Compact Header, Independent Status Strip, Flat PDF Canvas
 
 - **Date:** 2026-12-13 (Asia/Shanghai)
