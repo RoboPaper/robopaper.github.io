@@ -56,7 +56,7 @@ test('uses one restrained radius scale across shell, cards, tables and reader', 
     tool: getComputedStyle(document.querySelector('.v1-tool-button')!).borderRadius,
     split: getComputedStyle(document.querySelector('.reader-view-switch')!).borderRadius,
   }));
-  expect(reader.panel).toBe('12px');
+  expect(reader.panel).toBe('0px');
   expect(reader.field).toBe('6px');
   expect(reader.tool).toBe('6px');
   expect(reader.split).toBe('8px');

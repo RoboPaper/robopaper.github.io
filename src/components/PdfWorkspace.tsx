@@ -98,7 +98,7 @@ export default function PdfWorkspace({ papers, active, toolbar, toolbarLabel = '
   activeKeyRef.current = activeKey;
 
   const { resolvedTheme } = useTheme();
-  const [bodyTheme, setBodyTheme] = usePref<'original' | 'night' | 'sepia' | 'auto'>('pdf-theme', 'auto');
+  const [bodyTheme, setBodyTheme] = usePref<'original' | 'night' | 'sepia' | 'auto'>('pdf-theme', 'original');
   const [viewer, setViewer] = useState<Viewer | null>(null);
   const [loading, setLoading] = useState('Loading PDF…');
   const [error, setError] = useState('');

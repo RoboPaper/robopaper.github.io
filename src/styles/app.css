@@ -1396,23 +1396,25 @@ svg {
   --reader-details-width: clamp(290px, 24vw, 360px);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  height: calc(100dvh - 48px);
+  height: calc(100dvh - 16px);
   min-height: 0;
-  padding-block: 0;
+  padding-block: 16px 0;
 }
 
 .v1-reader-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 28px;
+  gap: 16px;
+  min-height: 44px;
+  height: 44px;
 }
 
 .v1-breadcrumb {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
   gap: 6px;
   min-width: 0;
@@ -1421,11 +1423,13 @@ svg {
 }
 
 .v1-reader-title {
+  flex: none;
   color: var(--text-primary);
   font-size: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
   font-weight: 650;
   line-height: 1.2;
   letter-spacing: -0.025em;
+  white-space: nowrap;
 }
 
 .v1-tool-button.v1-context-mobile-toggle {
@@ -1434,8 +1438,10 @@ svg {
 
 .v1-reader-top-actions {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  margin-inline-start: auto;
 }
 
 .v1-reader-body {
@@ -1466,6 +1472,13 @@ svg {
   background: var(--surface);
 }
 
+/* The PDF workspace is a flat reading canvas, not a nested card. */
+.v1-pdf-panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
 .v1-pane {
   display: flex;
   flex: 1;
@@ -1474,6 +1487,12 @@ svg {
   min-width: 0;
   min-height: 0;
   height: 100%;
+}
+
+.v1-pane > .reader-center {
+  flex: 1;
+  height: auto;
+  min-height: 0;
 }
 
 .v1-pane > .pdf-shell,
@@ -1738,7 +1757,7 @@ svg {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: 28px;
+  height: 32px;
   padding: 2px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -1753,8 +1772,8 @@ svg {
   z-index: 1;
   display: grid;
   place-items: center;
-  min-width: 38px;
-  height: 22px;
+  min-width: 40px;
+  height: 26px;
   padding-inline: 5px;
   border-radius: var(--radius-xs);
 }
@@ -1786,13 +1805,9 @@ svg {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-}
-
-.reader-split-pane[data-active='true'] {
-  border-color: var(--border-strong);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .reader-split-divider {
@@ -1856,6 +1871,17 @@ svg {
   background: var(--surface-secondary);
 }
 
+.reader-center {
+  flex: 1;
+  height: auto;
+  overflow: hidden;
+}
+
+.reader-center > .pdf-shell {
+  flex: 1;
+  height: auto;
+}
+
 /* Cap the reading column on ultra-wide screens without touching Split or zoom. */
 .pdf-shell {
   width: 100%;
@@ -1900,6 +1926,59 @@ svg {
 
 .pdf-shell.pdf-sepia {
   --rp-page-filter: sepia(0.38) brightness(0.97);
+}
+
+
+/* Reader footer: a real layout-flow status strip beneath the PDF canvas. */
+.reader-status {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 max(12px, calc((100% - 1240px) / 2));
+  border-top: 1px solid var(--border-subtle);
+  overflow: hidden;
+  background: var(--surface-secondary);
+  color: var(--text-tertiary);
+  font-size: var(--text-2xs);
+  line-height: 1.2;
+}
+
+.reader-status-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.reader-status-state > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reader-status-state > svg {
+  flex: none;
+}
+
+.reader-status[data-state='saved'] .reader-status-state > svg {
+  color: var(--success);
+}
+
+.reader-status[data-state='error'] .reader-status-state {
+  color: var(--danger);
+}
+
+.reader-status button {
+  flex: none;
+  min-height: 24px;
+  height: 24px;
+  padding-inline: 8px;
+  color: var(--text-secondary);
+  font-size: var(--text-2xs);
 }
 
 .reader-tabs-row {

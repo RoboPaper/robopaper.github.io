@@ -1,4 +1,4 @@
-import { FileText, Maximize2, Minimize2, PanelRight, Search } from 'lucide-react';
+import { Check, Cloud, CloudOff, FileText, Loader2, Maximize2, Minimize2, PanelRight, Search } from 'lucide-react';
 import { lazy, Suspense, Fragment, useEffect, useRef, useState } from 'react';
 import type { DragEvent, ReactNode } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
@@ -117,8 +117,13 @@ function ReadingProgress({ paper, handlerRef }: { paper: Paper; handlerRef: { cu
   }, [sync]);
 
   if (!w.client) return null;
-  return <div className="reading-sync"><span>{sync === 'saved' ? 'Reading position synced' : sync === 'syncing' ? 'Syncing reading position…' : sync === 'error' ? 'Reading position not synced' : 'Reading position saved in this session'}</span>
-    {(sync === 'local' || sync === 'error') && <Button variant="ghost" size="sm" className="h-6" onClick={() => void flush.current?.()}>Sync now</Button>}</div>;
+  return <div className="reader-status" data-slot="reader-status" data-state={sync}>
+    <span className="reader-status-state" role="status" aria-live="polite" aria-atomic="true">
+      {sync === 'saved' ? <Check size={12} aria-hidden="true" /> : sync === 'syncing' ? <Loader2 size={12} aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : sync === 'error' ? <CloudOff size={12} aria-hidden="true" /> : <Cloud size={12} aria-hidden="true" />}
+      <span>{sync === 'saved' ? 'Reading position synced' : sync === 'syncing' ? 'Syncing reading position…' : sync === 'error' ? 'Reading position sync failed' : 'Reading position saved locally'}</span>
+    </span>
+    {(sync === 'local' || sync === 'error') && <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={() => void flush.current?.()}>Sync now</Button>}
+  </div>;
 }
 
 type PaneContentProps = {
@@ -135,13 +140,15 @@ type PaneContentProps = {
 
 function ReaderPaneContent({ paper, papers, toolbar, toolbarLabel, onFullscreen, onView, keyFor, initialFor, load }: PaneContentProps) {
   const progressHandler = useRef<(value: Progress) => void>(() => {});
-  return <div className="reader-center">
-    <Suspense fallback={<div className="pdf-overlay">Starting PDF reader…</div>}>
-      <PdfWorkspace papers={papers} active={paper} toolbar={toolbar} toolbarLabel={toolbarLabel} onFullscreen={onFullscreen} onView={onView} keyFor={keyFor} initialFor={initialFor} load={load}
-        onProgress={(item, value) => { if (item.id === paper.id) progressHandler.current(value); }} />
-    </Suspense>
+  return <>
+    <div className="reader-center">
+      <Suspense fallback={<div className="pdf-overlay">Starting PDF reader…</div>}>
+        <PdfWorkspace papers={papers} active={paper} toolbar={toolbar} toolbarLabel={toolbarLabel} onFullscreen={onFullscreen} onView={onView} keyFor={keyFor} initialFor={initialFor} load={load}
+          onProgress={(item, value) => { if (item.id === paper.id) progressHandler.current(value); }} />
+      </Suspense>
+    </div>
     <ReadingProgress key={keyFor(paper)} paper={paper} handlerRef={progressHandler} />
-  </div>;
+  </>;
 }
 
 function ViewSwitch({ split, disabled, onChange }: { split: boolean; disabled: boolean; onChange: (split: boolean) => void }) {

@@ -1599,3 +1599,157 @@ test('stops the arXiv queue after the current paper and resumes remaining import
   await expect(dialog.getByRole('listitem',{name:'Paper on line 2'}).getByRole('status')).toHaveText('Imported');
   expect(jobs.calls.filter(call=>call.stage==='import')).toHaveLength(2);
 });
+
+test('keeps the Reader header compact and the PDF status outside a flat canvas', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#/reader/demo-1');
+  await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
+  await expect(page.locator('.v1-page-field')).toContainText('/ 5', { timeout: 15_000 });
+  await expect(page.locator('.reader-status')).toHaveCount(1);
+
+  const single = await page.evaluate(() => {
+    const rect = (selector: string) => document.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
+    const style = (selector: string) => getComputedStyle(document.querySelector<HTMLElement>(selector)!);
+    const header = rect('.v1-reader-top');
+    const title = rect('.v1-reader-title');
+    const actions = rect('.v1-reader-top-actions');
+    const panel = rect('.v1-pdf-panel');
+    const reader = rect('.v1-reader');
+    const status = rect('.reader-status');
+    const stage = rect('.embedpdf-stage');
+    const statusElement = document.querySelector<HTMLElement>('.reader-status')!;
+    const panelStyle = style('.v1-pdf-panel');
+    const statusStyle = style('.reader-status');
+    return {
+      header: { top: header.top, height: header.height },
+      titleCenter: title.top + title.height / 2,
+      actionsCenter: actions.top + actions.height / 2,
+      actionsRight: actions.right,
+      readerRight: reader.right,
+      panel: { radius: panelStyle.borderRadius, border: panelStyle.borderTopWidth, shadow: panelStyle.boxShadow, background: panelStyle.backgroundColor },
+      status: { top: status.top, bottom: status.bottom, height: status.height, position: statusStyle.position, parent: statusElement.parentElement?.className ?? '', inShell: Boolean(statusElement.closest('.pdf-shell')), inCenter: Boolean(statusElement.closest('.reader-center')), inStage: Boolean(statusElement.closest('.embedpdf-stage')) },
+      stageBottom: stage.bottom,
+      panelBottom: panel.bottom,
+      doc: document.documentElement.scrollWidth - innerWidth,
+      text: statusElement.innerText.trim(),
+    };
+  });
+  expect(single.header.top).toBe(16);
+  expect(single.header.height).toBe(44);
+  expect(Math.abs(single.titleCenter - single.actionsCenter)).toBeLessThanOrEqual(1);
+  expect(single.actionsRight).toBeLessThanOrEqual(single.readerRight + 1);
+  expect(single.panel).toEqual({ radius: '0px', border: '0px', shadow: 'none', background: 'rgba(0, 0, 0, 0)' });
+  expect(single.status.height).toBeGreaterThanOrEqual(28);
+  expect(single.status.height).toBeLessThanOrEqual(32);
+  expect(single.status.position).toBe('static');
+  expect(single.status.parent).toContain('v1-pane');
+  expect(single.status.inShell).toBe(false);
+  expect(single.status.inCenter).toBe(false);
+  expect(single.status.inStage).toBe(false);
+  expect(single.status.top).toBeGreaterThanOrEqual(single.stageBottom - 0.5);
+  expect(single.status.bottom).toBeLessThanOrEqual(single.panelBottom + 0.5);
+  expect(single.text).toMatch(/^Reading position /);
+  expect(single.doc).toBe(0);
+
+  // Exercise the real sync action instead of relying on a static success label.
+  const syncNow = page.getByRole('button', { name: 'Sync now', exact: true });
+  if (await syncNow.isVisible()) {
+    await syncNow.click();
+    await expect(page.locator('.reader-status')).toHaveAttribute('data-state', 'saved', { timeout: 15_000 });
+    await expect(page.locator('.reader-status-state')).toContainText('Reading position synced');
+  }
+
+  await page.getByRole('switch', { name: 'Split view' }).click();
+  const right = page.getByRole('region', { name: 'Reading pane 2' });
+  await right.getByText('Click this pane, then open a paper from the library').click();
+  await page.getByRole('complementary', { name: 'Library explorer' }).getByRole('button', { name: /^Touch before Motion/ }).click();
+  await expect(page.locator('.reader-status')).toHaveCount(2);
+  await expect.poll(() => page.locator('.reader-split-pane embedpdf-viewer img[src]').count(), { timeout: firstRasterTimeout }).toBeGreaterThanOrEqual(2);
+
+  const split = await page.evaluate(() => {
+    const statuses = [...document.querySelectorAll<HTMLElement>('.reader-status')];
+    const panes = [...document.querySelectorAll<HTMLElement>('.reader-split-pane')];
+    return {
+      statuses: statuses.map(status => {
+        const panel = status.closest<HTMLElement>('.v1-pdf-panel')!;
+        const stage = panel.querySelector<HTMLElement>('.embedpdf-stage')!;
+        const pane = status.closest<HTMLElement>('.v1-pane')!;
+        return { parent: status.parentElement?.className ?? '', stageBottom: stage.getBoundingClientRect().bottom, top: status.getBoundingClientRect().top, inPdf: Boolean(status.closest('.pdf-shell, .reader-center, .embedpdf-stage')), paneId: pane.id };
+      }),
+      panes: panes.map(pane => ({ radius: getComputedStyle(pane).borderRadius, border: getComputedStyle(pane).borderTopWidth })),
+      doc: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+  expect(split.statuses).toHaveLength(2);
+  for (const status of split.statuses) {
+    expect(status.parent).toContain('v1-pane');
+    expect(status.inPdf).toBe(false);
+    expect(status.top).toBeGreaterThanOrEqual(status.stageBottom - 0.5);
+    expect(status.paneId).toMatch(/reader-pane-[01]-panel/);
+  }
+  expect(split.panes.every(pane => pane.radius === '0px' && pane.border === '0px')).toBe(true);
+  expect(split.doc).toBe(0);
+
+  for (const [width, height] of [[1280, 800], [1920, 1080], [2560, 1440]] as const) {
+    await page.setViewportSize({ width, height });
+    const resized = await page.evaluate(() => {
+      const header = document.querySelector<HTMLElement>('.v1-reader-top')!.getBoundingClientRect();
+      const statuses = [...document.querySelectorAll<HTMLElement>('.reader-status')];
+      return {
+        header: { top: header.top, height: header.height },
+        statuses: statuses.map(status => {
+          const panel = status.closest<HTMLElement>('.v1-pdf-panel')!;
+          const stage = panel.querySelector<HTMLElement>('.embedpdf-stage')!;
+          return { top: status.getBoundingClientRect().top, stageBottom: stage.getBoundingClientRect().bottom, parent: status.parentElement?.className ?? '', inPdf: Boolean(status.closest('.pdf-shell, .reader-center, .embedpdf-stage')) };
+        }),
+        doc: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    expect(resized.header).toEqual({ top: 16, height: 44 });
+    expect(resized.statuses).toHaveLength(2);
+    for (const status of resized.statuses) {
+      expect(status.parent).toContain('v1-pane');
+      expect(status.inPdf).toBe(false);
+      expect(status.top).toBeGreaterThanOrEqual(status.stageBottom - 0.5);
+    }
+    expect(resized.doc).toBe(0);
+  }
+});
+
+test('keeps PDF paper white on the dark flat canvas', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('rp:theme', JSON.stringify('dark')));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#/reader/demo-1');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(raster(page)).toBeVisible({ timeout: firstRasterTimeout });
+  const dark = await page.evaluate(() => {
+    const shell = document.querySelector<HTMLElement>('.pdf-shell')!;
+    const canvas = document.querySelector<HTMLElement>('.reader-center')!;
+    const panel = document.querySelector<HTMLElement>('.v1-pdf-panel')!;
+    return {
+      shellClass: shell.className,
+      canvas: getComputedStyle(canvas).backgroundColor,
+      panel: { radius: getComputedStyle(panel).borderRadius, border: getComputedStyle(panel).borderTopWidth },
+      text: document.querySelector<HTMLElement>('.reader-status')?.innerText.trim() ?? '',
+    };
+  });
+  const filter = await raster(page).evaluate(image => getComputedStyle(image).filter);
+  expect(dark.shellClass).toContain('pdf-original');
+  expect(filter).toBe('none');
+  expect(dark.canvas).not.toBe('rgb(255, 255, 255)');
+  expect(dark.panel).toEqual({ radius: '0px', border: '0px' });
+  expect(dark.text).toMatch(/^Reading position /);
+});
+
+test('shows a truthful retryable failure when reading sync fails', async ({ page }) => {
+  await page.route('https://api.github.com/repos/RoboPaper/paper-library/git/commits', route => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'sync unavailable' }) }));
+  await page.goto('/#/reader/demo-1');
+  await expect(page.locator('.reader-status')).toBeVisible();
+  const syncNow = page.getByRole('button', { name: 'Sync now', exact: true });
+  await expect(syncNow).toBeVisible({ timeout: 15_000 });
+  await syncNow.click();
+  await expect(page.locator('.reader-status')).toHaveAttribute('data-state', 'error', { timeout: 15_000 });
+  await expect(page.locator('.reader-status-state')).toContainText('Reading position sync failed');
+  await expect(page.getByRole('button', { name: 'Sync now', exact: true })).toBeVisible();
+});
