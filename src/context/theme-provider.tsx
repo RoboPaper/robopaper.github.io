@@ -30,6 +30,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.classList.remove('light', 'dark')
     root.classList.add(resolvedTheme)
     root.dataset.theme = resolvedTheme
+    root.style.colorScheme = resolvedTheme
+
+    // Native form controls, scrollbars and browser chrome must follow the
+    // resolved theme, not just the user's stored preference.
+    document.querySelector("meta[name='color-scheme']")?.setAttribute('content', resolvedTheme)
+    document.querySelector("meta[name='theme-color']")?.setAttribute('content', resolvedTheme === 'dark' ? '#0f1011' : '#f6f6f7')
   }, [resolvedTheme])
 
   return <ThemeContext value={{ theme, resolvedTheme, setTheme }}>{children}</ThemeContext>

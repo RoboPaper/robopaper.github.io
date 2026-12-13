@@ -28,10 +28,9 @@ test.describe('UI/UX audit regressions', () => {
       return { blur: style.backdropFilter, background: style.backgroundColor };
     });
     const sidebarMaterial = await page.locator('.v1-sidebar').evaluate(element => getComputedStyle(element).backdropFilter);
-    expect(libraryMaterial.blur).toContain('10px');
-    expect(libraryMaterial.blur).not.toContain('24px');
-    expect(sidebarMaterial).toContain('24px');
-    expect(libraryMaterial.background).toContain('248, 246, 241');
+    expect(libraryMaterial.blur).toBe('none');
+    expect(sidebarMaterial).toBe('none');
+    expect(libraryMaterial.background).toBe('rgb(255, 255, 255)');
 
     // The first checkbox is 16px visually but its hit target is 24px.
     const checkbox = page.locator('tbody tr').first().getByRole('checkbox').first();

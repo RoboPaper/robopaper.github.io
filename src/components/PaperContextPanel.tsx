@@ -25,7 +25,7 @@ export default function PaperContextPanel({ paper, page, pages, outline, onDetai
   const current = total ? Math.min(page, total) : page;
   const percent = readingProgress(current, total);
   const abstract = paper.abstract?.trim();
-  return <aside className={embedded ? 'v1-context-embedded' : 'glass-v1 v1-context-panel'} aria-label="Paper details" data-flat="true">
+  return <aside className={embedded ? 'v1-context-embedded' : 'surface-panel v1-context-panel'} aria-label="Paper details" data-flat="true">
     <div className="v1-context-head">
       <h2>Paper details</h2>
       <div className="flex items-center gap-1">

@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef } from "react";
+import { Component } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X, ArrowUpRight } from "lucide-react";
@@ -111,37 +111,7 @@ export function LightSurface({
   children: ReactNode;
   className?: string;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (
-      !el ||
-      !matchMedia("(hover:hover) and (pointer:fine)").matches ||
-      matchMedia("(prefers-reduced-motion:reduce)").matches
-    )
-      return;
-    let frame = 0;
-    const move = (event: PointerEvent) => {
-      if (frame) return;
-      const { clientX: x, clientY: y } = event;
-      frame = requestAnimationFrame(() => {
-        const rect = el.getBoundingClientRect();
-        el.style.setProperty("--light-x", `${x - rect.left}px`);
-        el.style.setProperty("--light-y", `${y - rect.top}px`);
-        frame = 0;
-      });
-    };
-    el.addEventListener("pointermove", move, { passive: true });
-    return () => {
-      el.removeEventListener("pointermove", move);
-      cancelAnimationFrame(frame);
-    };
-  }, []);
-  return (
-    <div ref={ref} className={"nw-glass nw-light " + className}>
-      {children}
-    </div>
-  );
+  return <div className={"nw-surface " + className}>{children}</div>;
 }
 export const date = (value: string | null) =>
   value

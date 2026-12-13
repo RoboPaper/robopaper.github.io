@@ -92,6 +92,9 @@ export default function App() {
       const actual =
         theme === "system" ? (media.matches ? "dark" : "light") : theme;
       document.documentElement.dataset.theme = actual;
+      document.documentElement.style.colorScheme = actual;
+      document.querySelector("meta[name='color-scheme']")?.setAttribute("content", actual);
+      document.querySelector("meta[name='theme-color']")?.setAttribute("content", actual === "dark" ? "#0f1011" : "#f6f6f7");
       setResolved(actual);
     };
     localStorage.setItem("rpn:theme", theme);
@@ -221,7 +224,6 @@ export default function App() {
         (mobile ? "nav-mobile-open" : "")
       }
     >
-      <div className="nw-ambient" aria-hidden="true" />
       <a
         className="nw-skip"
         href="#nw-content"
@@ -279,7 +281,7 @@ export default function App() {
                 navigate(
                   key === "reader" && w.papers.length
                     ? "reader/" +
-                        [...w.papers].sort((a, b) =>
+                        w.papers.toSorted((a, b) =>
                           (b.last_read_at ?? "").localeCompare(
                             a.last_read_at ?? "",
                           ),
@@ -368,7 +370,7 @@ export default function App() {
       <main
         tabIndex={-1}
         id="nw-content"
-        className={"nw-main nw-glass " + (page === "reader" ? "reading" : "")}
+        className={"nw-main nw-surface " + (page === "reader" ? "reading" : "")}
       >
         <div className="nw-topbar">
           <Button

@@ -470,7 +470,7 @@ export default function Graph({
           </svg>
         )}
         {chosen && (
-          <aside className="nw-graph-detail nw-glass">
+          <aside className="nw-graph-detail nw-surface">
             <span className="nw-eyebrow">
               {chosen.kind === "author" ? "Researcher" : "Publication"}
             </span>

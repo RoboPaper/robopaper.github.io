@@ -43,6 +43,16 @@ export async function mockGitHub(page: Page, source: Library = fixtureLibrary, o
       headers: {...cors, 'content-type': 'application/json'},
       body: JSON.stringify(value),
     });
+    if (!options.writable && request.method() === 'POST' && path === `${repository}/git/blobs`) {
+      const payload = request.postDataJSON();
+      const bytes = Buffer.from(payload.content, 'base64');
+      return json({sha: createHash('sha1').update(bytes).digest('hex')});
+    }
+    if (!options.writable && request.method() === 'POST' && path === `${repository}/git/trees`) return json({sha:'d'.repeat(40)});
+    if (!options.writable && request.method() === 'POST' && path === `${repository}/git/commits`) return json({sha: 'c'.repeat(40)});
+    if (!options.writable && request.method() === 'PATCH' && path === `${repository}/git/refs/heads/main`) return json({object:{sha:'c'.repeat(40)}});
+    if (request.method() === 'GET' && path === `${repository}/git/commits/${head}`) return json({tree:{sha:'b'.repeat(40)}});
+    if (request.method() === 'GET' && path === `${repository}/git/trees/${'b'.repeat(40)}`) return json({tree:[...files].map(([path,sha]) => ({path,sha,type:'blob'}))});
     if (options.writable) {
       const payload = request.method() === 'GET' ? null : request.postDataJSON();
       if (path === `${repository}/git/commits/${head}`) return json({tree:{sha:'b'.repeat(40)}});

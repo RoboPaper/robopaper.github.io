@@ -415,13 +415,13 @@ export default function Reader({ id }: { id?: string }) {
   const contextPaperPages = paper ? (w.readerView?.id === paper.id ? w.readerView.pages : savedPageCount(paper)) : 0;
   const contextOutline = paper && outline.paperId === paper.id ? outline.entries : [];
 
-  return <Main ref={readerRoot} id="main" tabIndex={-1} fixed fluid className="v1-page v1-reader" data-mode={immersive ? 'immersive' : 'spatial'} data-split={splitActive ? 'true' : undefined} data-chrome-hidden={chromeHidden}>
+  return <Main ref={readerRoot} id="main" tabIndex={-1} fixed fluid className="v1-page v1-reader" data-page="reader" data-mode={immersive ? 'immersive' : 'spatial'} data-split={splitActive ? 'true' : undefined} data-chrome-hidden={chromeHidden}>
     <div className="v1-reader-top">
       <nav className="v1-breadcrumb" aria-label="Breadcrumb"><span className="v1-reader-title" aria-current="page">Reader</span></nav>
       <div className="v1-reader-top-actions">{readerTools}</div>
     </div>
     <div className={splitActive ? 'v1-reader-body v1-reader-split' : 'v1-reader-body'} data-context={!splitActive && contextCollapsed ? 'collapsed' : undefined}>
-      {splitActive ? <section className="glass-v1 v1-pdf-panel v1-pdf-split" data-flat="true" aria-label="Split reading workspace">
+      {splitActive ? <section className="surface-panel v1-pdf-panel v1-pdf-split" data-flat="true" aria-label="Split reading workspace">
         <Group className="reader-split" id="reader-documents" orientation="horizontal"
           defaultLayout={{'reading-pane-0':safeSplitRatio,'reading-pane-1':100-safeSplitRatio}}
           onLayoutChanged={(layout, meta) => { if (meta.isUserInteraction) setSplitRatio(layout['reading-pane-0']); }}>
@@ -451,13 +451,13 @@ export default function Reader({ id }: { id?: string }) {
         </Group>
       </section>
         : paper ? <>
-          <section className="glass-v1 v1-pdf-panel" data-flat="true">
+          <section className="surface-panel v1-pdf-panel" data-flat="true">
             {paneContent(paper, singleTabs, `reader-tabpanel-${paper.id}`, <ReaderTabs papers={singleTabs} active={paper.id} onSelect={w.open} onClose={closeSingleTab} />)}
           </section>
           {!contextCollapsed && <PaperContextPanel paper={paper} page={contextPaperPage} pages={contextPaperPages} outline={contextOutline}
             onDetails={() => setDetailsOpen(true)} onCollapse={() => setContextCollapsed(true)} />}
         </>
-          : <section className="glass-v1 v1-pdf-panel" data-flat="true">
+          : <section className="surface-panel v1-pdf-panel" data-flat="true">
             <div className="v1-reader-empty"><FileText /><h2>{id ? 'Paper unavailable' : 'Open a paper'}</h2><p>{!w.client ? 'Connect your library in Settings to read private papers.' : 'Select a paper from the library to start reading.'}</p><SearchButton /></div>
           </section>}
     </div>

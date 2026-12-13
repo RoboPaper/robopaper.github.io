@@ -1,0 +1,17 @@
+{
+  "browser": "159.0.8154.6",
+  "theme": "light",
+  "backgroundRequests": [],
+  "searchDurationsMs": [
+    84.37375000000247,
+    83.3350840000021,
+    99.85074999999779
+  ],
+  "frameTiming": {
+    "medianMs": 16.699999999999818,
+    "p95Ms": 16.700000000000273,
+    "over32ms": 0
+  },
+  "cumulativeLayoutShift": 0.028658596797571583,
+  "errors": []
+}

@@ -35,9 +35,10 @@ test("opens a real overview with six collections, useful links and arXiv add", a
     await expect(
       page.locator(".v1-research-links-card").getByRole("link", { name }),
     ).toHaveAttribute("href", url);
-  await expect(page.locator(".v1-scene-photo")).toHaveCSS(
+  await expect(page.locator(".v1-scene-photo")).toHaveCount(0);
+  await expect(page.locator(".app-background")).toHaveCSS(
     "background-image",
-    /autumn\.jpeg/,
+    "none",
   );
   await page.screenshot({
     path: `${shots}/${info.project.name}-overview-dark.png`,
@@ -198,6 +199,6 @@ test("keeps overview and sidebar usable in light, small and reduced-motion layou
   expect(
     await page
       .locator(".app-background")
-      .evaluate((el) => getComputedStyle(el, "::after").animationName),
+      .evaluate((el) => getComputedStyle(el).animationName),
   ).toBe("none");
 });

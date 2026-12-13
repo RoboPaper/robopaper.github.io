@@ -3,7 +3,7 @@ import { useWorkspace } from '@/app/workspace';
 import { Main } from '@/components/layout/main';
 import { StatusPill } from '@/components/Controls';
 import { withinCategory } from '@/components/Explorer';
-import { CardHead, CardLink } from '@/components/v1/Glass';
+import { CardHead, CardLink } from '@/components/v1/Surface';
 import { PageHeader } from '@/components/v1/PageHeader';
 import { recentPapers, sortCollections } from '@/services/libraryPresentation';
 
@@ -21,13 +21,13 @@ export default function Overview() {
   const collections = sortCollections(categories).slice(0, 5);
   const unfiled = papers.filter(p => !p.category_ids.length);
   const completed = papers.filter(p => p.status === 'completed').length;
-  const recent = [...papers].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '')).slice(0, 5);
+  const recent = papers.toSorted((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '')).slice(0, 5);
   const library = (scope: typeof w.scope = 'all') => { w.setScope(scope); w.setTag(''); location.hash = '/library'; };
 
   return <Main id="main" tabIndex={-1} className="v1-page v1-overview">
     <PageHeader title="Overview" subtitle="A quiet research workspace for the papers, collections and threads you are following." />
     <div className="v1-overview-grid">
-      <section className="glass-v1 v1-card v1-rhythm" aria-label="Reading rhythm">
+      <section className="surface-panel v1-card v1-rhythm" aria-label="Reading rhythm">
         <CardHead label="Reading rhythm" aside={<button type="button" className="v1-card-link" onClick={() => library('read')}>Library <ArrowUpRight /></button>} />
         <div className="v1-rhythm-total"><strong>{papers.length}</strong><span>papers in your library</span></div>
         <div className="v1-metrics">
@@ -47,7 +47,7 @@ export default function Overview() {
         <p className="v1-week-note">Based on each paper&apos;s most recent visit</p>
       </section>
 
-      <section className="glass-v1 v1-card v1-collections-card" aria-label="Research collections">
+      <section className="surface-panel v1-card v1-collections-card" aria-label="Research collections">
         <CardHead label="Research collections" icon={<Folder />} aside={<CardLink href="#/library" onClick={event => { event.preventDefault(); library(); }}>View library <ArrowRight /></CardLink>} />
         <div className="v1-collection-list">
           {collections.map(category => {
@@ -61,7 +61,7 @@ export default function Overview() {
         </div>
       </section>
 
-      <section className="glass-v1 v1-card v1-recent-card" aria-label="Recently added">
+      <section className="surface-panel v1-card v1-recent-card" aria-label="Recently added">
         <CardHead label="Recently added" icon={<LibraryBig />} aside={<CardLink href="#/library" onClick={event => { event.preventDefault(); library('added'); }}>View all <ArrowRight /></CardLink>} />
         <div className="v1-recent-list">
           {recent.map(paper => <button type="button" key={paper.id} className="v1-recent-row" onClick={() => w.open(paper.id)}>
@@ -74,18 +74,18 @@ export default function Overview() {
       </section>
 
       <div className="v1-shortcuts">
-        <section className="glass-v1 v1-card v1-shortcut-card v1-index" aria-label="Index">
+        <section className="surface-panel v1-card v1-shortcut-card v1-index" aria-label="Index">
           <CardHead label="Index" icon={<Inbox />} />
           <div className="v1-index-body">
             <div className="v1-index-main">
               <strong>{unfiled.length}</strong>
               <p>{unfiled.length === 1 ? 'paper is' : 'papers are'} waiting in Inbox.</p>
             </div>
-            <button type="button" className="glass-pill v1-index-action" onClick={() => library('inbox')}>Organize Inbox <ArrowRight /></button>
+            <button type="button" className="action-button v1-index-action" onClick={() => library('inbox')}>Organize Inbox <ArrowRight /></button>
           </div>
         </section>
 
-        <section className="glass-v1 v1-card v1-shortcut-card v1-research-links-card" aria-label="Research links">
+        <section className="surface-panel v1-card v1-shortcut-card v1-research-links-card" aria-label="Research links">
           <CardHead label="Research links" icon={<AppWindow />} />
           <div className="v1-research-links">
             {researchLinks.map(({ id, name, href, Icon }) => <a key={id} data-link-id={id} className="v1-research-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={name} title={`${name} (opens in a new tab)`}>

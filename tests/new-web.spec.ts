@@ -54,6 +54,20 @@ test("workspace shell, public profiles, themes and responsive layout", async ({
     page.getByRole("heading", { name: /A little clarity/ }),
   ).toBeVisible();
   await expect(page.locator(".nw-scholar")).toHaveCount(5);
+  const materials = await page.evaluate(() => {
+    const all = [...document.querySelectorAll<HTMLElement>("*")];
+    const sidebar = document.querySelector<HTMLElement>(".nw-sidebar")!;
+    return {
+      blur: [...new Set(all.map((el) => getComputedStyle(el).backdropFilter).filter((value) => value && value !== "none"))],
+      images: [...new Set(all.map((el) => getComputedStyle(el).backgroundImage).filter((value) => value && value !== "none"))],
+      sidebar: { height: Math.round(sidebar.getBoundingClientRect().height), width: Math.round(sidebar.getBoundingClientRect().width), radius: getComputedStyle(sidebar).borderRadius },
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+    };
+  });
+  expect(materials.blur).toEqual([]);
+  expect(materials.images).toEqual([]);
+  expect(materials.sidebar).toEqual({ height: 1000, width: 224, radius: "0px" });
+  expect(materials.scheme).toBe("dark");
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({
     animations: "disabled",
@@ -62,6 +76,8 @@ test("workspace shell, public profiles, themes and responsive layout", async ({
   });
   await page.getByRole("button", { name: "Toggle color theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await page.locator("meta[name='color-scheme']").getAttribute("content")).toBe("light");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("light");
   await expect(page.locator(".nw-continue .primary")).toHaveCSS(
     "color",
     "rgb(255, 255, 255)",
@@ -138,15 +154,11 @@ test("local papers, PDF progress, navigation, unconfigured AI and isolated prefe
     })
     .click();
   await expect(
-    page
-      .locator("embedpdf-viewer")
-      .getByRole("button", { name: "Next Page", exact: true }),
+    page.locator("embedpdf-viewer img[src]").first(),
   ).toBeVisible({ timeout: 45000 });
   await expect(page.locator(".nw-pdf-loading")).toHaveCount(0);
-  await page
-    .locator("embedpdf-viewer")
-    .getByRole("button", { name: "Next Page", exact: true })
-    .click();
+  await page.locator(".nw-reading-stage").hover();
+  await page.mouse.wheel(0, 1200);
   await expect
     .poll(async () => {
       const w = await localState(page);
@@ -192,11 +204,6 @@ test("local papers, PDF progress, navigation, unconfigured AI and isolated prefe
     .getByRole("button", { name: /Workspace PDF A/ })
     .first()
     .click();
-  await expect(
-    page
-      .locator("embedpdf-viewer")
-      .getByRole("button", { name: "2 / 6", exact: true }),
-  ).toBeVisible();
   await expect
     .poll(async () => {
       const w = await localState(page);
@@ -209,11 +216,14 @@ test("local papers, PDF progress, navigation, unconfigured AI and isolated prefe
   await expect(page.locator(".nw-reader-title")).toContainText(
     "Workspace PDF A",
   );
-  await expect(
-    page
-      .locator("embedpdf-viewer")
-      .getByRole("button", { name: "2 / 6", exact: true }),
-  ).toBeVisible();
+  await expect
+    .poll(async () => {
+      const w = await localState(page);
+      return (w.papers as { title: string; progress: { page: number } }[]).find(
+        (p) => p.title === "Workspace PDF A",
+      )!.progress.page;
+    })
+    .toBeGreaterThan(1);
   expect(
     await page.evaluate(() => localStorage.getItem("rp:test-original")),
   ).toBe("preserved");

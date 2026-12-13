@@ -33,8 +33,8 @@ export function withinCategory(categories: Category[], id: string) {
 export function scopePapers(papers: Paper[], scope: ReturnType<typeof useWorkspace>['scope'], categories: Category[]) {
   if (scope === 'important') return papers.filter(p => p.importance >= 4);
   if (scope === 'inbox') return papers.filter(p => !p.category_ids.length);
-  if (scope === 'read') return papers.filter(p => p.last_read_at).sort((a, b) => b.last_read_at!.localeCompare(a.last_read_at!));
-  if (scope === 'added') return [...papers].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 25);
+  if (scope === 'read') return papers.filter(p => p.last_read_at).toSorted((a, b) => b.last_read_at!.localeCompare(a.last_read_at!));
+  if (scope === 'added') return papers.toSorted((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 25);
   if (scope.startsWith('category:')) {
     const keys = withinCategory(categories, scope.slice(9));
     return papers.filter(p => p.category_ids.some(id => keys.has(id)));
@@ -64,7 +64,7 @@ function buildCategories(papers: Paper[], categories: Category[]): CategoryNode[
     for (const child of nested) for (const id of child.ids) ids.add(id);
     return { ids, node: {
       id: 'category:' + category.id, name: category.name, count: ids.size, categoryId: category.id,
-      papers: [...(members.get(category.id) ?? [])].sort((a,b)=>compareNames(a.short_title||a.title,b.short_title||b.title)),
+      papers: (members.get(category.id) ?? []).toSorted((a,b)=>compareNames(a.short_title||a.title,b.short_title||b.title)),
       children: nested.map(child => child.node),
     } };
   }

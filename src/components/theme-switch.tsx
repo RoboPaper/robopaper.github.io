@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { Check, Moon, Sun } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/context/theme-provider'
@@ -11,16 +10,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 export function ThemeSwitch({ className }: { className?: string }) {
-  const { theme, setTheme, resolvedTheme } = useTheme()
-
-  /* Update theme-color meta tag
-   * when theme is updated */
-  useEffect(() => {
-    const themeColor = resolvedTheme === 'dark' ? '#0B0E10' : '#ECEBE6'
-    const metaThemeColor = document.querySelector("meta[name='theme-color']")
-    if (metaThemeColor) metaThemeColor.setAttribute('content', themeColor)
-  }, [resolvedTheme])
-
+  const { theme, setTheme } = useTheme()
   const mode = theme === 'system' ? 'System' : theme === 'dark' ? 'Dark' : 'Light'
 
   return (

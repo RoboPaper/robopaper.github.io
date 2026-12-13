@@ -29,7 +29,7 @@ export const readerPlugins: ViewerConfig['plugins'] = {
 export const pageRasters = 'div[style*="--epdf-page-background"] img[draggable="false"][alt=""]';
 export const viewerStyle = { height: '100%', width: '100%', display: 'block' };
 export const pdfTokens = {
-  background: 'transparent', surface: 'var(--glass-toolbar)', 'surface-raised': 'var(--surface-floating)', canvas: 'transparent',
+  background: 'transparent', surface: 'var(--surface)', 'surface-raised': 'var(--surface-elevated)', canvas: 'transparent',
   'page-shadow': 'var(--pdf-page-shadow)',
   text: 'var(--foreground)', 'text-muted': 'var(--muted-foreground)', border: 'var(--border)', hover: 'var(--accent)',
   radius: 'var(--radius-sm)', font: 'inherit',

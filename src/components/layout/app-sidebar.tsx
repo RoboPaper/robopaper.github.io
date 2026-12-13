@@ -75,7 +75,7 @@ function SidebarContents({ page, selected, onNavigate }: { page: WorkspacePage; 
 
 function MobileBar() {
   const { setOpenMobile } = useSidebar();
-  return <div className="v1-mobile-bar glass-v1" data-flat="true">
+  return <div className="v1-mobile-bar surface-panel" data-flat="true">
     <Brand />
     <button type="button" className="v1-mobile-menu" aria-label="Open workspace navigation" onClick={() => setOpenMobile(true)}><Menu /></button>
   </div>;
@@ -124,7 +124,7 @@ export function FloatingSidebar({ page, selected, children }: { page: WorkspaceP
   };
   return <SidebarProvider className="v1-provider" defaultOpen>
     <div className="v1-shell" data-resizing={resizing ? 'true' : undefined} style={{ '--v1-sidebar-width': `${width}px` } as CSSProperties}>
-      <aside className="v1-sidebar glass-v1" aria-label="Workspace navigation" data-slot="sidebar" data-state="expanded">
+      <aside className="v1-sidebar surface-panel" aria-label="Workspace navigation" data-slot="sidebar" data-state="expanded">
         <SidebarContents page={page} selected={selected} />
         <div className="v1-sidebar-resize" role="separator" aria-label="Resize navigation" aria-orientation="vertical" aria-valuemin={SIDEBAR_MIN} aria-valuemax={SIDEBAR_MAX} aria-valuenow={width} tabIndex={0} title="Drag to resize · double-click to reset"
           onPointerDown={startResize} onPointerMove={moveResize} onPointerUp={endResize} onPointerCancel={endResize} onDoubleClick={() => setStoredWidth(292)} onKeyDown={resizeWithKeyboard} />

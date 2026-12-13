@@ -161,7 +161,7 @@ export default function LibraryPage({
         <Scholars data={data} w={w} profile={profile} error="" />
       </details>
       {selected.length > 0 && (
-        <div className="nw-batch nw-glass">
+        <div className="nw-batch nw-surface">
           <strong>{selected.length} selected</strong>
           <select
             aria-label="Set selected reading status"

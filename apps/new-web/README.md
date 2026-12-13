@@ -2,7 +2,7 @@
 
 Independent experimental research workspace at **https://robopaper.github.io/new-web/**. The original application remains at `/`.
 
-New Web is a local-first React/TypeScript application, with Aurora Glass and Ethereal Light themes, a personal paper library, PDFium-powered reader, verified public researcher profiles and paper/author graphs. Following the user's December 11 refinement, **notes, bookmarks and PDF annotation editing are excluded**. AI controls explicitly show the unconfigured state; no generated answers are simulated.
+New Web is a local-first React/TypeScript application, with Graphite and Paper minimal themes, a personal paper library, PDFium-powered reader, verified public researcher profiles and paper/author graphs. Following the user's December 11 refinement, **notes, bookmarks and PDF annotation editing are excluded**. AI controls explicitly show the unconfigured state; no generated answers are simulated.
 
 ## Run and build
 

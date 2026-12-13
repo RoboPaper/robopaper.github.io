@@ -1,11 +1,11 @@
 import { Plus } from 'lucide-react';
 import { useWorkspace } from '@/app/workspace';
-import { GlassSearch, PrimaryAction } from './Glass';
+import { SearchButton, PrimaryAction } from './Surface';
 
 export function PageActions({ onAdd }: { onAdd?: () => void }) {
   const w = useWorkspace();
   return <div className="v1-page-actions">
-    <GlassSearch onClick={() => w.setDialog({ type: 'search' })} />
+    <SearchButton onClick={() => w.setDialog({ type: 'search' })} />
     <PrimaryAction onClick={onAdd ?? (() => w.add())}><Plus aria-hidden="true" /><span>Add paper</span></PrimaryAction>
   </div>;
 }

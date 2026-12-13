@@ -161,7 +161,7 @@ export default function Library() {
     <PageHeader title="Library" subtitle="Manage, filter and explore every paper in your research library." />
     <div className="v1-stat-bar" aria-label="Library statistics">{stats.map(([label, count, key]) => {
       const active = key === 'all' ? w.scope === 'all' && !filters.some(f => f.id === 'Status') : filters.some(f => f.id === 'Status' && Array.isArray(f.value) && f.value.includes(key));
-      return <button type="button" className="v1-stat" key={key} data-active={active ? 'true' : undefined} onClick={() => {
+      return <button type="button" className="v1-stat" key={key} data-active={active ? 'true' : undefined} aria-pressed={active} onClick={() => {
         w.setTag('');
         if (key === 'all') { w.setScope('all'); setFilters([]); }
         else { w.setScope('all'); setFilters([{ id: 'Status', value: [key] }]); }
@@ -172,25 +172,25 @@ export default function Library() {
         <div className="v1-library-toolbar-row">
           <div className="flex items-center gap-2">
             <TabsList aria-label="View mode"><TabsTrigger value="table"><LayoutList />Table</TabsTrigger><TabsTrigger value="folders"><FolderTree />Folders</TabsTrigger></TabsList>
-            {w.scope !== 'all' && <button type="button" className="glass-pill glass-pill--sm" onClick={() => w.setScope('all')}>Clear scope {w.scope.startsWith('category:') ? '· ' + catMap.get(w.scope.slice(9))?.name : ''}</button>}
+            {w.scope !== 'all' && <button type="button" className="action-button action-button--sm" onClick={() => w.setScope('all')}>Clear scope {w.scope.startsWith('category:') ? '· ' + catMap.get(w.scope.slice(9))?.name : ''}</button>}
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" className="glass-pill glass-pill--sm" onClick={() => w.add('arxiv')}><CloudDownload aria-hidden="true" />Import arXiv</button>
-            <button type="button" className="glass-pill glass-pill--sm" data-active={compact ? 'true' : undefined} aria-pressed={compact} onClick={() => setCompact(!compact)}>Compact</button>
+            <button type="button" className="action-button action-button--sm" onClick={() => w.add('arxiv')}><CloudDownload aria-hidden="true" />Import arXiv</button>
+            <button type="button" className="action-button action-button--sm" data-active={compact ? 'true' : undefined} aria-pressed={compact} onClick={() => setCompact(!compact)}>Compact</button>
           </div>
         </div>
         <DataTableToolbar table={table} filters={facets.filter(filter => filter.columnId !== 'Status')} tableView={view === 'table'} onReset={reset} showFacets />
         <div className="v1-facets-mobile" aria-label="Filters">
           {facets.map(filter => <DataTableFacetedFilter key={filter.columnId} column={table.getColumn(filter.columnId)} title={filter.title} options={filter.options} />)}
-          {filters.length > 0 && <button type="button" className="glass-pill glass-pill--sm" onClick={reset}>Reset</button>}
+          {filters.length > 0 && <button type="button" className="action-button action-button--sm" onClick={reset}>Reset</button>}
         </div>
         {w.client && selected.length > 0 && <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>{selected.length} selected</span><Button variant="outline" size="sm" onClick={() => w.setDialog({type:'batch',ids:selected})}>Batch edit</Button>
           <Button variant="ghost" size="sm" onClick={() => setSelection({})}>Clear selection</Button>
         </div>}
         <TabsContent value="table" className="flex flex-col gap-3">
-          <div className="glass-v1 v1-library-panel" data-flat="true">
-            <div className="v1-table-scroll">
+          <div className="surface-panel v1-library-panel" data-flat="true">
+            <div className="v1-table-scroll" role="region" aria-label="Library papers table" tabIndex={0}>
             <Table className="table-fixed" style={{minWidth:table.getVisibleLeafColumns().reduce((sum,col) => sum + (col.id === 'Title' && !sizing.Title ? 255 : col.getSize()),0)}}>
               <colgroup>{table.getVisibleLeafColumns().map(col => <col key={col.id} style={{width:col.id === 'Title' && !sizing.Title ? undefined : col.getSize()}} />)}</colgroup>
               <TableHeader>{table.getHeaderGroups().map(group => <TableRow key={group.id}>
@@ -215,14 +215,14 @@ export default function Library() {
             <Button variant="outline" size="sm" onClick={() => setFolders(Object.fromEntries(categories.map(c => [c.id,true])))}>Expand all</Button>
             <Button variant="outline" size="sm" onClick={() => setFolders(Object.fromEntries(categories.map(c => [c.id,false])))}>Collapse all</Button>
           </div>
-          <div className="glass-v1 v1-library-panel" data-flat="true">
+          <div className="surface-panel v1-library-panel" data-flat="true">
             {sortCollections(categories.filter(c => !c.parent_id)).map(folder)}
             {catalogue.filter(p => !p.category_ids.length).map(folderPaper)}
             {!catalogue.length && <p className="px-3 py-8 text-center text-sm text-muted-foreground">No papers in this view.</p>}
           </div>
         </TabsContent>
       </Tabs>
-      <aside className="glass-v1 v1-rail" aria-label="Library filters">
+      <aside className="surface-panel v1-rail" aria-label="Library filters">
         <div className="v1-rail-section">
           <p className="v1-rail-title">Reading status</p>
           <DataTableFacetedFilter column={table.getColumn('Status')} title="Status" options={facets.find(f => f.columnId === 'Status')!.options} />
@@ -230,8 +230,8 @@ export default function Library() {
         <div className="v1-rail-section">
           <p className="v1-rail-title">Collections</p>
           <div className="v1-rail-list">
-            <button type="button" className="v1-rail-item" data-active={w.scope === 'all' ? 'true' : undefined} onClick={() => { w.setScope('all'); w.setTag(''); }}><Folder /><span>All library papers</span><small>{papers.length}</small></button>
-            {sortCollections(categories).map(category => <button type="button" key={category.id} className="v1-rail-item" data-active={w.scope === `category:${category.id}` ? 'true' : undefined}
+            <button type="button" className="v1-rail-item" data-active={w.scope === 'all' ? 'true' : undefined} aria-pressed={w.scope === 'all'} onClick={() => { w.setScope('all'); w.setTag(''); }}><Folder /><span>All library papers</span><small>{papers.length}</small></button>
+            {sortCollections(categories).map(category => <button type="button" key={category.id} className="v1-rail-item" data-active={w.scope === `category:${category.id}` ? 'true' : undefined} aria-pressed={w.scope === `category:${category.id}`}
               onClick={() => { w.setScope(`category:${category.id}`); w.setTag(''); }}>
               <Folder /><span className="truncate">{category.name}</span><small>{papers.filter(p => p.category_ids.some(id => descendants.get(category.id)?.has(id))).length}</small>
             </button>)}
@@ -240,8 +240,8 @@ export default function Library() {
         <div className="v1-rail-section">
           <p className="v1-rail-title">Quick filters</p>
           <div className="v1-rail-list">
-            <button type="button" className="v1-rail-item" data-active={w.scope === 'important' ? 'true' : undefined} onClick={() => w.setScope('important')}><Star /><span>Important</span><small>{papers.filter(p => p.importance >= 4).length}</small></button>
-            <button type="button" className="v1-rail-item" data-active={w.scope === 'inbox' ? 'true' : undefined} onClick={() => w.setScope('inbox')}><Inbox /><span>Inbox</span><small>{papers.filter(p => !p.category_ids.length).length}</small></button>
+            <button type="button" className="v1-rail-item" data-active={w.scope === 'important' ? 'true' : undefined} aria-pressed={w.scope === 'important'} onClick={() => w.setScope('important')}><Star /><span>Important</span><small>{papers.filter(p => p.importance >= 4).length}</small></button>
+            <button type="button" className="v1-rail-item" data-active={w.scope === 'inbox' ? 'true' : undefined} aria-pressed={w.scope === 'inbox'} onClick={() => w.setScope('inbox')}><Inbox /><span>Inbox</span><small>{papers.filter(p => !p.category_ids.length).length}</small></button>
           </div>
         </div>
       </aside>

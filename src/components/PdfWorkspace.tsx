@@ -386,7 +386,10 @@ export default function PdfWorkspace({ papers, active, toolbar, onFullscreen, on
         <label className="v1-page-field" title="Current page">
           <span className="sr-only">Page number</span>
           <input ref={pageInput} aria-label="Page number" inputMode="numeric" value={pageField} onChange={event => setPageField(event.target.value.replace(/[^0-9]/g, ''))}
-            onBlur={() => goToPage(Number(pageField))} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); goToPage(Number(pageField)); } }} />
+            onBlur={() => goToPage(Number(pageField))} onKeyDown={event => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+              if (event.key === 'Enter') { event.preventDefault(); goToPage(Number(pageField)); }
+            }} />
           <span>/ {pages || '—'}</span>
           <button type="button" className="v1-page-jump" aria-label={`${page} / ${pages || '—'}`} onClick={() => { pageInput.current?.focus(); pageInput.current?.select(); }}>{page} / {pages || '—'}</button>
         </label>
@@ -429,7 +432,7 @@ export default function PdfWorkspace({ papers, active, toolbar, onFullscreen, on
     <div className="embedpdf-stage">
       <PDFViewer elementRef={element} style={viewerStyle} onReady={ready}
         readOnly features={pdfFeatures} engine={engine} layout={readerLayout} plugins={readerPlugins} warnBeforeLeaving={false} locale="en"
-        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#E7954F' : '#C8793E', tokens: pdfTokens }} />
+        theme={{ preference: resolvedTheme, accent: resolvedTheme === 'dark' ? '#9fceb9' : '#245044', tokens: pdfTokens }} />
       {(loading || error) && <div className={`pdf-overlay ${error ? '' : 'pdf-loading'}`}>
         {error ? <><ErrorText error={error} /><Button variant="outline" onClick={() => setRetry(value => value + 1)}>Retry</Button></>
           : <><Loader2 className="animate-spin" size={24} /><span role="status">{loading}</span></>}

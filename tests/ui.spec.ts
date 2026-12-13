@@ -1094,7 +1094,7 @@ test('serves the brand identity and keeps theme-color in sync', async ({ page, r
   }
   await page.goto('/#/library');
   await expect(page).toHaveTitle('RoboPaper — Personal Research Workspace');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#ECEBE6');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f6f6f7');
   await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
   const home = page.getByRole('link', {name:'RoboPaper home'});
   await expect(home).toBeVisible();
@@ -1102,11 +1102,11 @@ test('serves the brand identity and keeps theme-color in sync', async ({ page, r
   await page.getByRole('button', {name:'Toggle theme'}).click();
   await page.getByRole('menuitem', {name:'Dark'}).click();
   await expect(page.locator('html')).toHaveClass(/(^|\s)dark(\s|$)/);
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0B0E10');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0f1011');
   await page.setViewportSize({width:410, height:900});
   await expect(page.locator('.v1-mobile-bar').getByRole('link', {name:'RoboPaper home'})).toBeVisible();
 });
-test('aligns the floating sidebar and workspace panels', async ({ page }) => {
+test('aligns the full-height sidebar and workspace panels', async ({ page }) => {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({colorScheme});
     await page.goto('/#/library');
@@ -1116,33 +1116,25 @@ test('aligns the floating sidebar and workspace panels', async ({ page }) => {
       const workspace = document.querySelector('.v1-workspace')!.getBoundingClientRect();
       return { sidebar: {top:sidebar.top,bottom:sidebar.bottom,width:sidebar.width}, workspace:{top:workspace.top,paddingTop:getComputedStyle(document.querySelector('.v1-workspace')!).paddingTop,right:workspace.right}, scrollWidth:document.documentElement.scrollWidth, height:innerHeight, innerWidth };
     });
-    expect(geometry.sidebar.top).toBe(26);
-    expect(geometry.sidebar.bottom).toBe(geometry.height - 26);
+    expect(geometry.sidebar.top).toBe(0);
+    expect(geometry.sidebar.bottom).toBe(geometry.height);
     expect(geometry.sidebar.width).toBeGreaterThanOrEqual(280);
     expect(geometry.sidebar.width).toBeLessThanOrEqual(300);
-    expect(geometry.workspace.paddingTop).toBe('28px');
+    expect(geometry.workspace.paddingTop).toBe('0px');
     expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.innerWidth);
   }
 });
-test('loads a single local wallpaper per theme and falls back for increased contrast', async ({page,browserName},testInfo) => {
+test('uses a static neutral canvas without wallpaper requests', async ({page}) => {
   const images:string[]=[];
   page.on('request',request=>{if(request.url().includes('/backgrounds/') && request.resourceType()==='image')images.push(request.url());});
-  await page.emulateMedia({colorScheme:'light'});
-  await page.goto('/#/library');
-  const background=page.locator('.v1-scene-photo');
-  await expect(background).toHaveCSS('background-image',/autumn\.jpeg/);
-  await expect.poll(()=>images.length).toBe(1);
-  await page.emulateMedia({colorScheme:'dark'});
-  await expect(background).toHaveCSS('background-image',/autumn\.jpeg/);
-  await expect.poll(()=>images.length).toBe(1);
-  expect(images.every(url=>new URL(url).origin===new URL(page.url()).origin)).toBe(true);
-  await page.emulateMedia({colorScheme:'dark',contrast:'more'});
-  if (browserName === 'firefox') {
-    // Gecko's Playwright contrast override updates matchMedia but leaves already-parsed sheets stale.
-    testInfo.annotations.push({type:'emulation-limit',description:'Firefox contrast is set before stylesheet load; native forced-colors is tested separately.'});
-    await page.reload();
+  for (const colorScheme of ['light','dark'] as const) {
+    await page.emulateMedia({colorScheme});
+    await page.goto('/#/library');
+    await expect(page.locator('.v1-scene-photo')).toHaveCount(0);
+    await expect(page.locator('.app-background')).toHaveCSS('background-image','none');
+    await expect(page.locator('.app-background')).toHaveCSS('background-color', colorScheme === 'light' ? 'rgb(246, 246, 247)' : 'rgb(15, 16, 17)');
   }
-  await expect(background).toBeHidden();
+  expect(images).toEqual([]);
 });
 
 test('keeps one PDF session while toggling paper details and split reading', async ({ page }) => {
@@ -1238,7 +1230,7 @@ test('edits core details fields on the active split document and syncs with the 
   await page.locator('.v1-sidebar').getByRole('link',{name:'Library',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Library',exact:true})).toBeVisible();
 });
-test('captures spatial themes, backgrounds and responsive material audit', async ({page},testInfo) => {
+test('captures minimal themes and responsive material audit', async ({page},testInfo) => {
   test.skip(testInfo.project.name !== 'chromium' || !process.env.ROBOPAPER_SCREENSHOTS);
   test.setTimeout(90_000);
   const output = resolve(process.env.ROBOPAPER_SCREENSHOTS!,'audit'); mkdirSync(output,{recursive:true});
@@ -1246,7 +1238,7 @@ test('captures spatial themes, backgrounds and responsive material audit', async
   await page.goto('/#/reader/demo-1');
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
   await nav(page,'Fit to Page').click();
-  await pdf(page).locator('[part~=toolbar-pager]').first().screenshot({path:resolve(output,'controls-detail.png'),animations:'disabled'});
+  await page.locator('.v1-pdf-toolbar').screenshot({path:resolve(output,'controls-detail.png'),animations:'disabled'});
   const info = page.getByRole('button',{name:'Open full paper details'});
   const capture = async (name:string) => page.screenshot({path:resolve(output,name+'.png'),animations:'disabled'});
   for (const theme of ['light','dark'] as const) {
@@ -1259,12 +1251,6 @@ test('captures spatial themes, backgrounds and responsive material audit', async
     await page.getByRole('button',{name:'Enter immersive reading'}).click();
     await capture(`immersive-fit-page-${theme}`);
     await page.getByRole('button',{name:'Exit immersive reading'}).click();
-    for (const background of ['cool-light-1','cool-light-2','cool-dark-1','cool-dark-2','silver','teal']) {
-      await page.evaluate(file => document.documentElement.style.setProperty('--background-image',`url('/backgrounds/${file}.webp')`),background);
-      await page.locator('.app-background').evaluate(async el => {const url=getComputedStyle(el).backgroundImage.slice(5,-2); const img=new Image(); img.src=url; await img.decode();});
-      await capture(`background-${theme}-${background}`);
-    }
-    await page.evaluate(() => document.documentElement.style.removeProperty('--background-image'));
   }
   await page.emulateMedia({colorScheme:'light'});
   for (const width of [1920,1024,390]) {
@@ -1291,7 +1277,6 @@ test('renders solid materials under native Firefox forced colors', async ({playw
     await page.goto(process.env.ROBOPAPER_BASE_URL ?? 'http://127.0.0.1:4173');
     expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
     await expect(page.locator('.app-background')).toHaveCSS('background-image','none');
-    await expect(page.locator('[data-slot="sidebar-inner"]')).toHaveCSS('backdrop-filter',/^(none|blur\(0px\))/);
   } finally { await browser.close(); }
 });
 
@@ -1421,17 +1406,16 @@ test('defaults new visits to dark and preserves saved light and system appearanc
   } finally { await context.close(); }
 });
 
-test('keeps glass motion optional and navigation usable with reduced motion', async ({ page }) => {
+test('keeps motion optional and navigation usable with reduced motion', async ({ page }) => {
   const errors:string[] = []; page.on('pageerror',error => errors.push(error.message));
   await page.goto('/#/library');
   const surface = page.locator('.v1-sidebar');
-  await expect(surface).toHaveCSS('border-radius','28px');
-  await expect(surface).toHaveCSS('backdrop-filter',/blur/);
+  await expect(surface).toHaveCSS('border-radius','0px');
+  await expect(surface).toHaveCSS('backdrop-filter','none');
   await page.getByRole('link',{name:'Reader',exact:true}).click();
   await expect(page).toHaveURL(/#\/reader/);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(page.locator('.app-background')).toHaveCSS('animation-name','none');
-  expect(await page.locator('.app-background').evaluate(element => getComputedStyle(element,'::after').animationName)).toBe('none');
   await page.keyboard.press('Control+k');
   const search = page.getByRole('dialog',{name:'Search papers'});
   await expect(search.getByRole('combobox')).toBeFocused();
@@ -1442,10 +1426,10 @@ test('keeps glass motion optional and navigation usable with reduced motion', as
   expect(errors).toEqual([]);
 });
 
-test('audits Liquid Glass themes, controls, content contrast and responsive surfaces', async ({page,browserName},testInfo) => {
+test('audits minimal themes, controls, content contrast and responsive surfaces', async ({page,browserName},testInfo) => {
   test.skip(testInfo.project.name !== 'chromium' || !process.env.ROBOPAPER_SCREENSHOTS);
   test.setTimeout(90_000);
-  const output = resolve(process.env.ROBOPAPER_SCREENSHOTS!,'liquid-audit'); mkdirSync(output,{recursive:true});
+  const output = resolve(process.env.ROBOPAPER_SCREENSHOTS!,'minimal-audit'); mkdirSync(output,{recursive:true});
   await page.setViewportSize({width:1440,height:1000});
   const errors:string[]=[]; page.on('pageerror',error => errors.push(error.message));
   const capture = async (name:string) => {
@@ -1461,7 +1445,7 @@ test('audits Liquid Glass themes, controls, content contrast and responsive surf
       const rgb = (name:string) => {const probe=document.createElement('span');probe.style.color=root.getPropertyValue(name);document.body.append(probe);const value=getComputedStyle(probe).color;probe.remove();return value;};
       const luminance=(value:string) => value.match(/[\d.]+/g)!.slice(0,3).map(Number).map(n=>{const v=n/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
       const ratio=(a:string,b:string) => {const x=luminance(rgb(a)),y=luminance(rgb(b));return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
-      return {primary:ratio('--foreground','--card'),secondary:ratio('--muted-foreground','--card'),button:ratio('--primary-foreground','--primary'),panelRadius:getComputedStyle(document.querySelector('[data-slot="sidebar-inner"]')!).borderRadius};
+      return {primary:ratio('--foreground','--card'),secondary:ratio('--muted-foreground','--card'),button:ratio('--primary-foreground','--primary'),panelRadius:getComputedStyle(document.querySelector('.v1-sidebar')!).borderRadius};
     });
     const stats=themes[theme] as {primary:number;secondary:number;button:number};
     for (const value of [stats.primary,stats.secondary,stats.button]) expect(value).toBeGreaterThanOrEqual(4.5);
@@ -1482,32 +1466,32 @@ test('audits Liquid Glass themes, controls, content contrast and responsive surf
     await capture('overview-'+width);
   }
   await page.setViewportSize({width:1440,height:1000}); await page.emulateMedia({contrast:'more',reducedMotion:'reduce'}); await page.goto('/#/library');
-  await expect(page.locator('[data-slot="sidebar-inner"]')).toHaveCSS('backdrop-filter',/^(none|blur\(0px\))/); await capture('increased-contrast');
+  await expect(page.locator('.v1-sidebar')).toHaveCSS('backdrop-filter','none'); await capture('increased-contrast');
   const {writeFileSync}=await import('node:fs'); writeFileSync(resolve(output,'audit.json'),JSON.stringify({browser:browserName,themes,errors},null,2));
   expect(errors).toEqual([]);
 });
 
-test('saves a local PDF through the glass form using isolated GitHub writes', async ({page}) => {
+test('saves a local PDF through the add form using isolated GitHub writes', async ({page}) => {
   const {makePdf} = await import('./fixtures/library');
   const {library} = await mockGitHub(page,fixtureLibrary,{writable:true});
   await page.goto('/#/library');
   await page.getByRole('button',{name:'Add paper',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Add paper',exact:true});
   await dialog.getByRole('tab',{name:'Upload PDF',exact:true}).click();
-  await dialog.getByLabel('Choose PDF file').setInputFiles({name:'glass-form.pdf',mimeType:'application/pdf',buffer:Buffer.from(makePdf('Glass form integration',3))});
-  await expect(dialog.getByText('glass-form.pdf',{exact:true})).toBeVisible();
-  await dialog.getByLabel('Full title',{exact:true}).fill('Glass form integration');
+  await dialog.getByLabel('Choose PDF file').setInputFiles({name:'add-form.pdf',mimeType:'application/pdf',buffer:Buffer.from(makePdf('Add form integration',3))});
+  await expect(dialog.getByText('add-form.pdf',{exact:true})).toBeVisible();
+  await dialog.getByLabel('Full title',{exact:true}).fill('Add form integration');
   await dialog.getByRole('button',{name:'Save paper',exact:true}).click();
   await expect(dialog).toHaveCount(0);
   await expect(raster(page)).toBeVisible({timeout:firstRasterTimeout});
-  expect(library.papers.some(paper => paper.title==='Glass form integration' && paper.pdf.size_bytes>0)).toBe(true);
+  expect(library.papers.some(paper => paper.title==='Add form integration' && paper.pdf.size_bytes>0)).toBe(true);
 });
 
-test('confirms an arXiv version update through the glass import form with mocked Actions', async ({page}) => {
+test('confirms an arXiv version update through the import form with mocked Actions', async ({page}) => {
   const source=structuredClone(fixtureLibrary); source.papers[0].arxiv_id='2401.00001'; source.papers[0].arxiv_version=1;
   const {library}=await mockGitHub(page,source);
   const {editableSchema}=await import('../src/services/model');
-  const metadata=editableSchema.parse({...source.papers[0],title:'Glass arXiv version update',arxiv_version:2});
+  const metadata=editableSchema.parse({...source.papers[0],title:'Imported arXiv version update',arxiv_version:2});
   let stage='preview';
   const headers={'access-control-allow-origin':'*','content-type':'application/json'};
   await page.route('https://api.github.com/**/actions/**', async route => {

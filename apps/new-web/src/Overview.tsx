@@ -33,7 +33,7 @@ export default function Overview({
   chooseCollection: (id: string) => void;
   profile: (id: string) => void;
 }) {
-  const recent = [...w.papers].sort((a, b) =>
+  const recent = w.papers.toSorted((a, b) =>
       (b.last_read_at ?? b.updated_at).localeCompare(
         a.last_read_at ?? a.updated_at,
       ),

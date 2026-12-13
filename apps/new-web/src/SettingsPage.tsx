@@ -70,7 +70,7 @@ export default function SettingsPage({
       </header>
       <SettingsSection
         title="Appearance"
-        subtitle="A distinct material and palette for each environment."
+        subtitle="A calm palette that follows your environment."
       >
         <div className="nw-theme-options">
           {(["dark", "light", "system"] as const).map((t) => (
@@ -83,9 +83,9 @@ export default function SettingsPage({
               <div />
               <strong>
                 {t === "dark"
-                  ? "Aurora Glass"
+                  ? "Graphite"
                   : t === "light"
-                    ? "Ethereal Light"
+                    ? "Paper"
                     : "Follow system"}
               </strong>
             </button>
