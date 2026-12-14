@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-11T00:47:30.309619Z",
+  "updatedAt": "2026-12-14T19:46:06.739583Z",
   "researchers": [
     {
       "id": "https://openalex.org/A5035555714",
@@ -20,10 +20,10 @@
         "https://openalex.org/W7116303404",
         "https://openalex.org/W7117736774"
       ],
-      "citations": 35917,
-      "worksCount": 51,
+      "citations": 36182,
+      "worksCount": 50,
       "source": "https://openalex.org/A5035555714",
-      "updatedAt": "2026-12-11T00:47:30.309619Z",
+      "updatedAt": "2026-12-14T19:46:06.739583Z",
       "selectionReason": "Contributions to open vision-language-action models and generalist robot policies, selected through OpenVLA authorship."
     },
     {
@@ -42,10 +42,10 @@
         "https://openalex.org/W4413917131",
         "https://openalex.org/W4413924994"
       ],
-      "citations": 17845,
+      "citations": 17962,
       "worksCount": 23,
       "source": "https://openalex.org/A5041306134",
-      "updatedAt": "2026-12-11T00:47:30.309619Z",
+      "updatedAt": "2026-12-14T19:46:06.739583Z",
       "selectionReason": "Accessible bimanual robot learning and imitation learning."
     },
     {
@@ -66,10 +66,10 @@
         "https://openalex.org/W7125496427",
         "https://openalex.org/W4417293723"
       ],
-      "citations": 13603,
+      "citations": 13721,
       "worksCount": 14,
       "source": "https://openalex.org/A5061514595",
-      "updatedAt": "2026-12-11T00:47:30.309619Z",
+      "updatedAt": "2026-12-14T19:46:06.739583Z",
       "selectionReason": "Open vision-language-action models and reproducible robot learning."
     },
     {
@@ -89,10 +89,10 @@
         "https://openalex.org/W7204808299",
         "https://openalex.org/W7155019052"
       ],
-      "citations": 20280,
-      "worksCount": 21,
+      "citations": 20413,
+      "worksCount": 20,
       "source": "https://openalex.org/A5101664820",
-      "updatedAt": "2026-12-11T00:47:30.309619Z",
+      "updatedAt": "2026-12-14T19:46:06.739583Z",
       "selectionReason": "Flow-based action generation for general-purpose robotics."
     },
     {
@@ -113,10 +113,10 @@
         "https://openalex.org/W7225147091",
         "https://openalex.org/W7214753102"
       ],
-      "citations": 15284,
-      "worksCount": 104,
+      "citations": 15392,
+      "worksCount": 103,
       "source": "https://openalex.org/A5100340050",
-      "updatedAt": "2026-12-11T00:47:30.309619Z",
+      "updatedAt": "2026-12-14T19:46:06.739583Z",
       "selectionReason": "Physical world models and manipulation planning across material types."
     }
   ]
